@@ -19,13 +19,16 @@ object MirrorCoordinateMapper {
         videoHeight: Int,
     ): RemotePoint? {
         val viewport = viewport(surfaceWidth, surfaceHeight, videoWidth, videoHeight) ?: return null
-        if (x < viewport.left || y < viewport.top) return null
-        if (x > viewport.left + viewport.width || y > viewport.top + viewport.height) return null
 
-        val remoteX = ((x - viewport.left) / viewport.width * videoWidth)
+        // 手指从画面内拖到画面外再松开时，坐标会越界。这里不能丢弃事件，否则远端
+        // 收不到这次的 MOVE/UP，指针会一直停在按下状态；夹到可视区域边缘后照常发送。
+        val clampedX = x.coerceIn(viewport.left, viewport.right)
+        val clampedY = y.coerceIn(viewport.top, viewport.bottom)
+
+        val remoteX = ((clampedX - viewport.left) / viewport.width * videoWidth)
             .roundToInt()
             .coerceIn(0, videoWidth - 1)
-        val remoteY = ((y - viewport.top) / viewport.height * videoHeight)
+        val remoteY = ((clampedY - viewport.top) / viewport.height * videoHeight)
             .roundToInt()
             .coerceIn(0, videoHeight - 1)
 
@@ -65,5 +68,8 @@ object MirrorCoordinateMapper {
         val top: Float,
         val width: Float,
         val height: Float,
-    )
+    ) {
+        val right: Float get() = left + width
+        val bottom: Float get() = top + height
+    }
 }

@@ -5,7 +5,6 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ScrcpyProtocolTest {
@@ -69,17 +68,21 @@ class ScrcpyProtocolTest {
     }
 
     @Test
-    fun mapper_ignoresLetterboxAndMapsContent() {
-        assertNull(
-            MirrorCoordinateMapper.map(
-                x = 10f,
-                y = 10f,
-                surfaceWidth = 390,
-                surfaceHeight = 844,
-                videoWidth = 1920,
-                videoHeight = 1080,
-            ),
+    fun mapper_clampsLetterboxPointIntoVideoContent() {
+        // 画面 1920x1080 居中在 390x844 的容器里，上下是大片黑边；
+        // 黑边内的点不再被丢弃，而是夹到视频内容边缘，避免拖动松开时丢失 UP。
+        val letterboxPoint = MirrorCoordinateMapper.map(
+            x = 10f,
+            y = 10f,
+            surfaceWidth = 390,
+            surfaceHeight = 844,
+            videoWidth = 1920,
+            videoHeight = 1080,
         )
+
+        assertNotNull(letterboxPoint)
+        assertEquals(49, letterboxPoint?.x)
+        assertEquals(0, letterboxPoint?.y)
 
         assertNotNull(
             MirrorCoordinateMapper.map(

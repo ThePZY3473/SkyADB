@@ -684,6 +684,7 @@
 
     <!-- ViewModel operation status: Mirror (control mode) -->
     <string name="mirror_starting">Starting control mode</string>
+    <string name="mirror_reconnecting">Reconnecting control mode</string>
     <string name="mirror_invalid_surface">The display surface is invalid. Please re-enter control mode.</string>
     <string name="mirror_disconnected">Control mode disconnected</string>
     <string name="mirror_reenter_hint">Please re-enter control mode.</string>

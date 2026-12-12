@@ -53,6 +53,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.qwadb.app.R
 import com.qwadb.app.model.OperationStatus
@@ -75,6 +77,11 @@ fun MirrorScreen(
 
     DisposableEffect(Unit) {
         onDispose { viewModel.stop() }
+    }
+
+    // 切回前台时自动重连：后台期间连接可能已被系统断开，无需用户手动重新进入控制模式。
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.onAppForeground()
     }
 
     // 隐藏全部按钮后：单击返回键/侧滑返回一次 -> 重新显示右上角按钮；
@@ -220,8 +227,8 @@ private fun MirrorSideControls(
         }
         if (bottomVisible) {
             MirrorLabeledButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.action_back), stringResource(R.string.action_back)) { onKey(KeyEvent.KEYCODE_BACK) }
-            MirrorLabeledButton(Icons.Outlined.Home, stringResource(R.string.mirror_label_home), "Home") { onKey(KeyEvent.KEYCODE_HOME) }
             MirrorLabeledButton(Icons.Outlined.Apps, stringResource(R.string.mirror_label_recent), stringResource(R.string.mirror_recent_tasks_desc)) { onKey(KeyEvent.KEYCODE_APP_SWITCH) }
+            MirrorLabeledButton(Icons.Outlined.Home, stringResource(R.string.mirror_label_home), "Home") { onKey(KeyEvent.KEYCODE_HOME) }
             MirrorLabeledButton(Icons.Outlined.PowerSettingsNew, stringResource(R.string.mirror_label_power), stringResource(R.string.remote_power_title)) { onKey(KeyEvent.KEYCODE_POWER) }
             MirrorLabeledButton(Icons.AutoMirrored.Outlined.VolumeDown, stringResource(R.string.mirror_label_volume_down), stringResource(R.string.mirror_volume_down_desc)) { onKey(KeyEvent.KEYCODE_VOLUME_DOWN) }
             MirrorLabeledButton(Icons.AutoMirrored.Outlined.VolumeUp, stringResource(R.string.mirror_label_volume_up), stringResource(R.string.mirror_volume_up_desc)) { onKey(KeyEvent.KEYCODE_VOLUME_UP) }

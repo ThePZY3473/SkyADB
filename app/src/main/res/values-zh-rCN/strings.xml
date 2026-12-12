@@ -684,6 +684,7 @@
 
     <!-- ViewModel operation status: Mirror (控制模式) -->
     <string name="mirror_starting">正在启动控制模式</string>
+    <string name="mirror_reconnecting">正在重新连接控制模式</string>
     <string name="mirror_invalid_surface">画面表面无效，请重新进入控制模式。</string>
     <string name="mirror_disconnected">控制模式已断开</string>
     <string name="mirror_reenter_hint">请重新进入控制模式。</string>

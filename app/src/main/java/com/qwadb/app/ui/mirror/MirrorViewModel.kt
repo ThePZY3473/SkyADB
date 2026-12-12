@@ -20,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,18 +49,24 @@ class MirrorViewModel(
     private var started = false
     private var latestSurface: Surface? = null
 
+    /** 用户是否希望保持镜像；意外断开后用于回到前台时自动重连。 */
+    private var mirroring = false
+
+    private var reconnectAttempts = 0
+
     init {
         controlScope.launch { processControlCommands() }
     }
 
     fun onSurfaceCreated(surface: Surface) {
         latestSurface = surface
-        if (repository.isRunning()) {
+        if (repository.isRunning() && state.value.status !is OperationStatus.Failed) {
             repository.setSurface(surface)
             return
         }
         if (started) return
-        start(surface)
+        // 断线后 Surface 重建：按“重新连接”提示，而不是首次启动文案。
+        start(surface, reconnecting = mirroring)
     }
 
     fun onSurfaceDestroyed() {
@@ -67,10 +74,36 @@ class MirrorViewModel(
         repository.clearSurface()
     }
 
-    private fun start(surface: Surface) {
+    /** 回到前台时自动恢复控制模式：后台期间被系统断开的连接无需用户重新进入。 */
+    fun onAppForeground() {
+        if (!mirroring) return
+        reconnectAttempts = 0
+        if (started) return
+        val surface = latestSurface?.takeIf { it.isValid } ?: return
+        start(surface, reconnecting = true)
+    }
+
+    /** 流意外断开后自动重试；连续失败达到上限后保留错误提示，避免无限重连。 */
+    private fun scheduleReconnect() {
+        if (!mirroring || reconnectAttempts >= MaxReconnectAttempts) return
+        reconnectAttempts++
+        viewModelScope.launch {
+            delay(ReconnectDelayMillis)
+            if (!mirroring || started) return@launch
+            val surface = latestSurface?.takeIf { it.isValid } ?: return@launch
+            start(surface, reconnecting = true)
+        }
+    }
+
+    private fun start(surface: Surface, reconnecting: Boolean = false) {
         if (started) return
         started = true
-        state.value = state.value.copy(status = OperationStatus.Running(appString(R.string.mirror_starting)))
+        mirroring = true
+        state.value = state.value.copy(
+            status = OperationStatus.Running(
+                appString(if (reconnecting) R.string.mirror_reconnecting else R.string.mirror_starting),
+            ),
+        )
         viewModelScope.launch {
             val settings = settingsStore.settings.first()
             val audioEnabled = settings.mirrorAudioEnabled
@@ -118,10 +151,12 @@ class MirrorViewModel(
                                 suggestion = error.message ?: appString(R.string.mirror_reenter_hint),
                             ),
                         )
+                        scheduleReconnect()
                     },
                 )
             ) {
                 is AdbOperationResult.Success -> {
+                    reconnectAttempts = 0
                     latestSurface?.takeIf { it.isValid }?.let { repository.setSurface(it) }
                     state.value = state.value.copy(status = OperationStatus.Success(appString(R.string.mirror_active)))
                 }
@@ -172,6 +207,7 @@ class MirrorViewModel(
 
     fun stop() {
         started = false
+        mirroring = false
         latestSurface = null
         state.value = MirrorUiState()
         repository.requestStop()
@@ -179,6 +215,7 @@ class MirrorViewModel(
 
     override fun onCleared() {
         started = false
+        mirroring = false
         latestSurface = null
         controlCommands.close()
         controlScope.cancel()
@@ -235,5 +272,13 @@ class MirrorViewModel(
         data class Touch(val events: List<MirrorTouchEvent>) : ControlCommand
         data class Key(val keyCode: Int) : ControlCommand
         data class ScreenPower(val on: Boolean) : ControlCommand
+    }
+
+    private companion object {
+        /** 意外断开后的自动重连次数上限，避免设备离线时无限重试。 */
+        const val MaxReconnectAttempts = 3
+
+        /** 断开后等待连接彻底释放再重连的间隔。 */
+        const val ReconnectDelayMillis = 1_000L
     }
 }
