@@ -481,6 +481,22 @@ class KadbManager {
         }
     }
 
+    suspend fun makeDirectories(remotePath: String): AdbOperationResult<Unit> = withContext(Dispatchers.IO) {
+        when (val result = shell("mkdir -p ${shellQuote(remotePath)}")) {
+            is AdbOperationResult.Failure -> result
+            is AdbOperationResult.Success -> {
+                if (result.data.exitCode == 0) {
+                    AdbOperationResult.Success(Unit)
+                } else {
+                    AdbOperationResult.Failure(
+                        message = appString(R.string.kadb_mkdir_failed),
+                        suggestion = result.data.errorOutput.ifBlank { appString(R.string.kadb_mkdir_suggestion) },
+                    )
+                }
+            }
+        }
+    }
+
     suspend fun deleteFile(remotePath: String, isDirectory: Boolean): AdbOperationResult<Unit> = withContext(Dispatchers.IO) {
         val command = if (isDirectory) "rmdir ${shellQuote(remotePath)}" else "rm -f ${shellQuote(remotePath)}"
         when (val result = shell(command)) {

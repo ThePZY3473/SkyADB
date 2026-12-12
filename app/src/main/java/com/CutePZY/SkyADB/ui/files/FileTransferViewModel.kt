@@ -47,7 +47,9 @@ data class FileTransferUiState(
     val local: FilePaneState = FilePaneState(path = ""),
     val remote: FilePaneState = FilePaneState(path = DefaultRemotePath),
     val activePane: FilePaneId = FilePaneId.Local,
-    val selectedPaths: Set<String> = emptySet(),
+    /** 选择按栏独立保存：两侧路径可能相同（默认都是 /sdcard），共用一份会串选。 */
+    val localSelectedPaths: Set<String> = emptySet(),
+    val remoteSelectedPaths: Set<String> = emptySet(),
     val jumpDialogVisible: Boolean = false,
     val jumpInput: String = "",
     val jumpError: String? = null,
@@ -62,13 +64,15 @@ data class FileTransferUiState(
 ) {
     fun pane(id: FilePaneId): FilePaneState = if (id == FilePaneId.Local) local else remote
 
+    fun selectedPaths(pane: FilePaneId): Set<String> =
+        if (pane == FilePaneId.Local) localSelectedPaths else remoteSelectedPaths
+
+    val activeSelectedPaths: Set<String> get() = selectedPaths(activePane)
+
     val active: FilePaneState get() = pane(activePane)
 
     val selectedEntries: List<RemoteFileEntry>
-        get() = active.entries.filter { it.path in selectedPaths }
-
-    val selectedFiles: List<RemoteFileEntry>
-        get() = selectedEntries.filter { !it.isDirectory }
+        get() = active.entries.filter { it.path in activeSelectedPaths }
 
     val pendingDeleteLabel: String?
         get() {
@@ -81,7 +85,8 @@ data class FileTransferUiState(
         }
 }
 
-private const val DefaultRemotePath = "/sdcard/Download"
+private const val StorageRoot = "/sdcard"
+private const val DefaultRemotePath = StorageRoot
 
 class FileTransferViewModel(
     private val fileManager: LocalFileManager = AppServices.localFileManager,
@@ -101,9 +106,18 @@ class FileTransferViewModel(
     private var statusClearJob: Job? = null
     private var lastProgressEmitMs: Long = 0L
 
+    /** 上一次选择动作是否由横向滑动触发，以及滑动锚点，用于连续滑动时的区间选择。 */
+    private var lastSelectionWasSwipe = false
+    private var lastSwipePane: FilePaneId? = null
+    private var lastSwipePath: String? = null
+
     fun refreshAll() {
         loadPane(FilePaneId.Local, state.value.local.path)
         loadPane(FilePaneId.Remote, state.value.remote.path)
+    }
+
+    fun refreshPane(pane: FilePaneId) {
+        loadPane(pane, state.value.pane(pane).path)
     }
 
     fun onStoragePermissionResult() {
@@ -116,86 +130,112 @@ class FileTransferViewModel(
 
     fun setActivePane(pane: FilePaneId) {
         if (state.value.activePane == pane) return
+        // 切换焦点不清空已选文件；选择本身按栏独立保存。
+        // 传输进行中保留进度状态，避免滑动列表时进度条被清掉。
+        val status = state.value.operationStatus
         state.value = state.value.copy(
             activePane = pane,
-            selectedPaths = emptySet(),
-            operationStatus = OperationStatus.Idle,
+            operationStatus = if (status is OperationStatus.Running) status else OperationStatus.Idle,
         )
+    }
+
+    private fun updateSelection(pane: FilePaneId, paths: Set<String>) {
+        state.value = if (pane == FilePaneId.Local) {
+            state.value.copy(localSelectedPaths = paths)
+        } else {
+            state.value.copy(remoteSelectedPaths = paths)
+        }
+    }
+
+    private fun resetSwipeAnchor() {
+        lastSelectionWasSwipe = false
+        lastSwipePane = null
+        lastSwipePath = null
+    }
+
+    /** 点击条目：没有选中项时文件夹进入目录，否则点击一律切换选中（含文件夹）。 */
+    fun handleEntryClick(pane: FilePaneId, entry: RemoteFileEntry) {
+        setActivePane(pane)
+        val hasSelection = state.value.selectedPaths(pane).isNotEmpty()
+        if (entry.isDirectory && !hasSelection) {
+            resetSwipeAnchor()
+            loadPane(pane, entry.path)
+            return
+        }
+        selectEntry(pane, entry)
+    }
+
+    /** 横向滑动条目：选中该项；若上一次选择动作也是滑动，则把两次之间的条目一并选中。 */
+    fun swipeSelect(pane: FilePaneId, entry: RemoteFileEntry) {
+        setActivePane(pane)
+        val paneState = state.value.pane(pane)
+        val current = state.value.selectedPaths(pane)
+        val anchorPath = lastSwipePath
+        val canRange = lastSelectionWasSwipe && lastSwipePane == pane && anchorPath != null
+        val updated = if (canRange) {
+            val start = paneState.entries.indexOfFirst { it.path == anchorPath }
+            val end = paneState.entries.indexOfFirst { it.path == entry.path }
+            if (start >= 0 && end >= 0) {
+                val from = minOf(start, end)
+                val to = maxOf(start, end)
+                current + paneState.entries.subList(from, to + 1).map { it.path }
+            } else {
+                current + entry.path
+            }
+        } else {
+            current + entry.path
+        }
+        state.value = state.value.copy(operationStatus = OperationStatus.Idle)
+        updateSelection(pane, updated)
+        lastSelectionWasSwipe = true
+        lastSwipePane = pane
+        lastSwipePath = entry.path
     }
 
     fun selectEntry(pane: FilePaneId, entry: RemoteFileEntry) {
         setActivePane(pane)
-        if (entry.isDirectory) return
-        val current = state.value.selectedPaths
-        state.value = state.value.copy(
-            selectedPaths = if (entry.path in current) current - entry.path else current + entry.path,
-            operationStatus = OperationStatus.Idle,
-        )
+        val current = state.value.selectedPaths(pane)
+        state.value = state.value.copy(operationStatus = OperationStatus.Idle)
+        updateSelection(pane, if (entry.path in current) current - entry.path else current + entry.path)
+        // 点击属于非滑动选择：下一次滑动不触发区间选择。
+        resetSwipeAnchor()
     }
 
     fun clearSelection() {
-        state.value = state.value.copy(selectedPaths = emptySet())
+        updateSelection(state.value.activePane, emptySet())
+        resetSwipeAnchor()
     }
 
     fun toggleSelectAll() {
         val current = state.value
-        val files = current.active.entries.filter { !it.isDirectory }
-        if (files.isEmpty()) return
-        val allSelected = files.all { it.path in current.selectedPaths }
-        state.value = current.copy(
-            selectedPaths = if (allSelected) emptySet() else files.map { it.path }.toSet(),
-            operationStatus = OperationStatus.Idle,
-        )
-    }
-
-    fun openEntry(pane: FilePaneId, entry: RemoteFileEntry) {
-        setActivePane(pane)
-        if (entry.isDirectory) {
-            state.value = state.value.copy(selectedPaths = emptySet())
-            loadPane(pane, entry.path)
-        } else {
-            selectEntry(pane, entry)
-        }
+        val pane = current.activePane
+        val entries = current.active.entries
+        if (entries.isEmpty()) return
+        val selected = current.selectedPaths(pane)
+        val allSelected = entries.all { it.path in selected }
+        state.value = current.copy(operationStatus = OperationStatus.Idle)
+        updateSelection(pane, if (allSelected) emptySet() else entries.map { it.path }.toSet())
+        resetSwipeAnchor()
     }
 
     fun goUp(pane: FilePaneId = state.value.activePane) {
         if (state.value.activePane != pane) {
-            state.value = state.value.copy(activePane = pane, selectedPaths = emptySet())
+            state.value = state.value.copy(activePane = pane)
         }
         val current = state.value.pane(pane).path.trimEnd('/', '\\')
         val parent = File(current).parent ?: return
         if (pane == FilePaneId.Remote && (current == "/" || current.isBlank())) return
-        state.value = state.value.copy(selectedPaths = emptySet())
+        updateSelection(pane, emptySet())
+        resetSwipeAnchor()
         loadPane(pane, if (pane == FilePaneId.Remote) normalizeRemotePath(parent) else parent)
     }
 
-    fun syncPathFromOther() {
-        val current = state.value
-        val storageRoot = Environment.getExternalStorageDirectory().absolutePath.trimEnd('/', '\\')
-        when (current.activePane) {
-            FilePaneId.Local -> {
-                val remote = current.remote.path.trimEnd('/')
-                val mapped = when {
-                    remote == "/sdcard" || remote.startsWith("/sdcard/") ->
-                        storageRoot + remote.removePrefix("/sdcard")
-                    remote.startsWith(storageRoot) -> remote
-                    else -> remote
-                }
-                state.value = current.copy(selectedPaths = emptySet())
-                loadPane(FilePaneId.Local, mapped.ifBlank { storageRoot })
-            }
-            FilePaneId.Remote -> {
-                val local = current.local.path.trimEnd('/', '\\')
-                val mapped = when {
-                    local == storageRoot -> "/sdcard"
-                    local.startsWith(storageRoot) ->
-                        "/sdcard" + local.removePrefix(storageRoot).replace('\\', '/')
-                    else -> local.replace('\\', '/')
-                }
-                state.value = current.copy(selectedPaths = emptySet())
-                loadPane(FilePaneId.Remote, normalizeRemotePath(mapped))
-            }
-        }
+    /** 让当前焦点栏跳转发存储根目录（/sdcard），不刷新另一栏。 */
+    fun jumpToStorageRoot() {
+        val pane = state.value.activePane
+        updateSelection(pane, emptySet())
+        resetSwipeAnchor()
+        loadPane(pane, StorageRoot)
     }
 
     fun showJumpDialog() {
@@ -229,7 +269,9 @@ class FileTransferViewModel(
                 return
             }
         }
-        state.value = state.value.copy(jumpDialogVisible = false, selectedPaths = emptySet())
+        state.value = state.value.copy(jumpDialogVisible = false)
+        updateSelection(pane, emptySet())
+        resetSwipeAnchor()
         loadPane(pane, raw)
     }
 
@@ -346,7 +388,8 @@ class FileTransferViewModel(
                     result.fold(
                         onSuccess = {
                             publishStatus(OperationStatus.Success(appString(R.string.files_renamed_to, newName)))
-                            state.value = state.value.copy(selectedPaths = emptySet())
+                            updateSelection(FilePaneId.Local, emptySet())
+                            resetSwipeAnchor()
                             loadPane(FilePaneId.Local, parent)
                         },
                         onFailure = { error ->
@@ -363,7 +406,8 @@ class FileTransferViewModel(
                     when (val result = adbRepository.renameFile(entry.path, newName)) {
                         is AdbOperationResult.Success -> {
                             publishStatus(OperationStatus.Success(appString(R.string.files_renamed_to, newName)))
-                            state.value = state.value.copy(selectedPaths = emptySet())
+                            updateSelection(FilePaneId.Remote, emptySet())
+                            resetSwipeAnchor()
                             loadPane(FilePaneId.Remote, parent)
                         }
                         is AdbOperationResult.Failure -> {
@@ -377,10 +421,10 @@ class FileTransferViewModel(
 
     fun requestDelete(pane: FilePaneId, entry: RemoteFileEntry) {
         setActivePane(pane)
-        val selected = state.value.selectedPaths
+        val selected = state.value.selectedPaths(pane)
         val targets = if (selected.isNotEmpty() && entry.path in selected) selected else setOf(entry.path)
+        updateSelection(pane, targets)
         state.value = state.value.copy(
-            selectedPaths = targets,
             pendingDeletePaths = targets,
             operationStatus = OperationStatus.Idle,
         )
@@ -398,9 +442,10 @@ class FileTransferViewModel(
         val entries = state.value.active.entries.filter { it.path in paths }
         state.value = state.value.copy(
             pendingDeletePaths = emptySet(),
-            selectedPaths = emptySet(),
             operationStatus = OperationStatus.Running(appString(R.string.files_deleting_count, paths.size)),
         )
+        updateSelection(pane, emptySet())
+        resetSwipeAnchor()
         viewModelScope.launch {
             var failed: String? = null
             for (entry in entries) {
@@ -437,8 +482,9 @@ class FileTransferViewModel(
 
     fun transferSelected() {
         val current = state.value
-        val files = current.selectedFiles
-        if (files.isEmpty()) {
+        val pane = current.activePane
+        val entries = current.selectedEntries
+        if (entries.isEmpty()) {
             publishStatus(
                 OperationStatus.Failed(
                     appString(R.string.files_no_file_selected),
@@ -448,27 +494,44 @@ class FileTransferViewModel(
             return
         }
         transferJob?.cancel()
-        state.value = state.value.copy(transferTotal = files.size)
+        val targetPath = if (pane == FilePaneId.Local) current.remote.path else current.local.path
         transferJob = viewModelScope.launch {
             try {
-                when (current.activePane) {
-                    FilePaneId.Local -> {
-                        files.forEachIndexed { index, entry ->
-                            ensureActive()
-                            pushLocalFile(entry, current.remote.path, index + 1, files.size)
+                val total = withContext(Dispatchers.IO) {
+                    var count = 0
+                    for (entry in entries) {
+                        count += when (pane) {
+                            FilePaneId.Local -> countLocalFiles(File(entry.path))
+                            FilePaneId.Remote -> countRemoteFiles(entry)
                         }
-                        publishStatus(OperationStatus.Success(appString(R.string.files_uploaded_count, files.size)))
-                        state.value = state.value.copy(selectedPaths = emptySet(), transferTotal = 0)
-                        loadPane(FilePaneId.Remote, current.remote.path)
+                    }
+                    count
+                }
+                if (total < 0) throw IllegalStateException(appString(R.string.files_no_file_selected))
+                state.value = state.value.copy(transferTotal = total)
+                val counter = TransferCounter(total)
+                when (pane) {
+                    FilePaneId.Local -> {
+                        for (entry in entries) {
+                            ensureActive()
+                            pushLocalEntry(File(entry.path), targetPath, counter)
+                        }
+                        publishStatus(OperationStatus.Success(appString(R.string.files_uploaded_count, total)))
+                        updateSelection(pane, emptySet())
+                        resetSwipeAnchor()
+                        state.value = state.value.copy(transferTotal = 0)
+                        loadPane(FilePaneId.Remote, targetPath)
                     }
                     FilePaneId.Remote -> {
-                        files.forEachIndexed { index, entry ->
+                        for (entry in entries) {
                             ensureActive()
-                            pullRemoteFile(entry, current.local.path, index + 1, files.size)
+                            pullRemoteEntry(entry, targetPath, counter)
                         }
-                        publishStatus(OperationStatus.Success(appString(R.string.files_downloaded_count, files.size)))
-                        state.value = state.value.copy(selectedPaths = emptySet(), transferTotal = 0)
-                        loadPane(FilePaneId.Local, current.local.path)
+                        publishStatus(OperationStatus.Success(appString(R.string.files_downloaded_count, total)))
+                        updateSelection(pane, emptySet())
+                        resetSwipeAnchor()
+                        state.value = state.value.copy(transferTotal = 0)
+                        loadPane(FilePaneId.Local, targetPath)
                     }
                 }
             } catch (_: CancellationException) {
@@ -494,18 +557,82 @@ class FileTransferViewModel(
         transferJob?.cancel()
     }
 
+    /** 展开后的文件总数，用于进度显示。 */
+    private class TransferCounter(val total: Int) {
+        var done: Int = 0
+    }
+
+    /** 本地选中项可能是文件夹：递归建远程目录并逐个上传文件。 */
+    private suspend fun pushLocalEntry(localFile: File, remoteDir: String, counter: TransferCounter) {
+        ensureActive()
+        if (localFile.isDirectory) {
+            val remotePath = buildRemotePath(remoteDir, localFile.name)
+            ensureRemoteDirectory(remotePath)
+            val children = withContext(Dispatchers.IO) {
+                localFile.listFiles()?.sortedBy { it.name }
+            }.orEmpty()
+            for (child in children) pushLocalEntry(child, remotePath, counter)
+            return
+        }
+        if (!localFile.isFile) error(appString(R.string.files_local_file_missing, localFile.name))
+        counter.done += 1
+        pushLocalFile(localFile, remoteDir, counter.done, counter.total)
+    }
+
+    /** 远程选中项可能是文件夹：递归在本地建目录并逐个下载文件。 */
+    private suspend fun pullRemoteEntry(entry: RemoteFileEntry, localDir: String, counter: TransferCounter) {
+        ensureActive()
+        if (entry.isDirectory) {
+            val destDir = File(localDir, entry.name)
+            withContext(Dispatchers.IO) { destDir.mkdirs() }
+            val children = when (val result = adbRepository.listFiles(entry.path)) {
+                is AdbOperationResult.Success -> result.data
+                is AdbOperationResult.Failure -> error(result.message)
+            }
+            for (child in children.sortedBy { it.name }) {
+                pullRemoteEntry(child, destDir.absolutePath, counter)
+            }
+            return
+        }
+        counter.done += 1
+        pullRemoteFile(entry, localDir, counter.done, counter.total)
+    }
+
+    private fun countLocalFiles(file: File): Int = when {
+        file.isDirectory -> file.walkTopDown().count { it.isFile }
+        file.isFile -> 1
+        else -> 0
+    }
+
+    private suspend fun countRemoteFiles(entry: RemoteFileEntry): Int {
+        if (!entry.isDirectory) return 1
+        val children = when (val result = adbRepository.listFiles(entry.path)) {
+            is AdbOperationResult.Success -> result.data
+            is AdbOperationResult.Failure -> return 0
+        }
+        var count = 0
+        for (child in children) count += countRemoteFiles(child)
+        return count
+    }
+
+    private suspend fun ensureRemoteDirectory(remotePath: String) {
+        when (val result = adbRepository.makeDirectories(remotePath)) {
+            is AdbOperationResult.Success -> Unit
+            is AdbOperationResult.Failure -> error(result.message)
+        }
+    }
+
     private suspend fun pushLocalFile(
-        entry: RemoteFileEntry,
+        localFile: File,
         remoteDir: String,
         index: Int,
         totalCount: Int,
     ) {
-        val localFile = File(entry.path)
-        if (!localFile.isFile) error(appString(R.string.files_local_file_missing, entry.name))
-        val remotePath = buildRemotePath(remoteDir, entry.name)
+        if (!localFile.isFile) error(appString(R.string.files_local_file_missing, localFile.name))
+        val remotePath = buildRemotePath(remoteDir, localFile.name)
         state.value = state.value.copy(
             operationStatus = OperationStatus.Running(
-                appString(R.string.files_uploading_progress, index, totalCount, entry.name),
+                appString(R.string.files_uploading_progress, index, totalCount, localFile.name),
             ),
         )
         when (

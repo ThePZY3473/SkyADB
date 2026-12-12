@@ -228,8 +228,9 @@
     <string name="files_permission_required">\"All files access\" permission is required</string>
     <string name="action_authorize">Authorize</string>
     <string name="files_nav_up_desc">Up</string>
-    <string name="files_sync_path_desc">Sync path from other pane</string>
-    <string name="files_transfer_to_other_desc">Transfer to other pane</string>
+    <string name="files_transfer_to_other_desc">Upload or download selected items</string>
+    <string name="files_clear_selection_desc">Clear selection</string>
+    <string name="files_jump_root_desc">Back to storage root (/sdcard)</string>
     <string name="files_new_folder_desc">New folder</string>
     <string name="files_empty_dir">Empty directory</string>
     <string name="files_dir_meta">Folder</string>

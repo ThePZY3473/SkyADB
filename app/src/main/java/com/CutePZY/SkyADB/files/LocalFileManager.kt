@@ -13,7 +13,7 @@ class LocalFileManager(
     private val context: Context,
 ) {
     fun defaultBrowsePath(): String =
-        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).absolutePath
+        Environment.getExternalStorageDirectory().absolutePath
 
     fun listDirectory(path: String): Result<List<RemoteFileEntry>> = runCatching {
         val dir = File(path)

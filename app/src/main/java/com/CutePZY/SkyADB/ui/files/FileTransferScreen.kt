@@ -16,6 +16,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -32,18 +33,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
+import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.DriveFileRenameOutline
 import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.SelectAll
-import androidx.compose.material.icons.outlined.SwapHoriz
-import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -57,20 +59,32 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -81,11 +95,14 @@ import com.CutePZY.SkyADB.ui.components.AppTopBar
 import com.CutePZY.SkyADB.ui.theme.AdbManagerTheme
 import com.CutePZY.SkyADB.ui.theme.AppDimens
 import java.util.Locale
+import kotlin.math.abs
 private val FileMotion = tween<Float>(durationMillis = 180, easing = FastOutSlowInEasing)
 private val FileMotionDp = tween<androidx.compose.ui.unit.Dp>(durationMillis = 180, easing = FastOutSlowInEasing)
 private val RowHeight = 44.dp
 private val BottomBarHeight = 48.dp
 private val IconSize = 22.dp
+private val PullRefreshThreshold = 64.dp
+private val SwipeSelectThreshold = 40.dp
 
 @Composable
 fun FileTransferScreen(
@@ -115,19 +132,20 @@ fun FileTransferScreen(
         uiState = uiState,
         bottomPadding = bottomPadding,
         onBackClick = onBackClick,
-        onRefreshClick = viewModel::refreshAll,
+        onRefreshPane = viewModel::refreshPane,
         onGoUpClick = { viewModel.goUp() },
         onGoUpPane = viewModel::goUp,
-        onSyncClick = viewModel::syncPathFromOther,
+        onJumpToRoot = viewModel::jumpToStorageRoot,
         onTransferClick = viewModel::transferSelected,
         onToggleSelectAll = viewModel::toggleSelectAll,
+        onClearSelection = viewModel::clearSelection,
         onCancelTransfer = viewModel::cancelTransfer,
         onNewFolderClick = viewModel::showNewFolderDialog,
         onRenameClick = viewModel::showRenameDialog,
         onPathClick = viewModel::showJumpDialog,
         onActivatePane = viewModel::setActivePane,
-        onOpenEntry = viewModel::openEntry,
-        onSelectEntry = viewModel::selectEntry,
+        onEntryClick = viewModel::handleEntryClick,
+        onSwipeSelect = viewModel::swipeSelect,
         onDeleteEntry = viewModel::requestDelete,
         onCancelDelete = viewModel::cancelDelete,
         onConfirmDelete = viewModel::confirmDelete,
@@ -157,19 +175,20 @@ private fun FileManagerContent(
     uiState: FileTransferUiState,
     bottomPadding: Dp = 0.dp,
     onBackClick: () -> Unit,
-    onRefreshClick: () -> Unit,
+    onRefreshPane: (FilePaneId) -> Unit,
     onGoUpClick: () -> Unit,
     onGoUpPane: (FilePaneId) -> Unit,
-    onSyncClick: () -> Unit,
+    onJumpToRoot: () -> Unit,
     onTransferClick: () -> Unit,
     onToggleSelectAll: () -> Unit,
+    onClearSelection: () -> Unit,
     onCancelTransfer: () -> Unit,
     onNewFolderClick: () -> Unit,
     onRenameClick: () -> Unit,
     onPathClick: () -> Unit,
     onActivatePane: (FilePaneId) -> Unit,
-    onOpenEntry: (FilePaneId, RemoteFileEntry) -> Unit,
-    onSelectEntry: (FilePaneId, RemoteFileEntry) -> Unit,
+    onEntryClick: (FilePaneId, RemoteFileEntry) -> Unit,
+    onSwipeSelect: (FilePaneId, RemoteFileEntry) -> Unit,
     onDeleteEntry: (FilePaneId, RemoteFileEntry) -> Unit,
     onCancelDelete: () -> Unit,
     onConfirmDelete: () -> Unit,
@@ -188,7 +207,7 @@ private fun FileManagerContent(
     val sideLabel = stringResource(
         if (uiState.activePane == FilePaneId.Local) R.string.files_side_local else R.string.files_side_remote,
     )
-    val selectedCount = uiState.selectedPaths.size
+    val selectedCount = uiState.activeSelectedPaths.size
     val titleKey = remember(uiState.activePane, active.path, active.entries.size, selectedCount) {
         listOf(sideLabel, active.path, active.entries.size.toString(), selectedCount.toString())
     }
@@ -255,8 +274,13 @@ private fun FileManagerContent(
                     ) {
                         Icon(Icons.Outlined.DriveFileRenameOutline, contentDescription = stringResource(R.string.action_rename))
                     }
-                    IconButton(onClick = onRefreshClick) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.action_refresh))
+                    if (selectedCount > 0) {
+                        IconButton(onClick = onClearSelection) {
+                            Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.files_clear_selection_desc))
+                        }
+                    }
+                    IconButton(onClick = onJumpToRoot) {
+                        Icon(Icons.Outlined.Home, contentDescription = stringResource(R.string.files_jump_root_desc))
                     }
                 }
             },
@@ -289,12 +313,12 @@ private fun FileManagerContent(
                     .fillMaxHeight(),
                 paneId = FilePaneId.Local,
                 pane = uiState.local,
-                selectedPaths = uiState.selectedPaths.takeIf { uiState.activePane == FilePaneId.Local }
-                    .orEmpty(),
+                selectedPaths = uiState.selectedPaths(FilePaneId.Local),
                 enabled = !transferring,
                 onActivate = onActivatePane,
-                onOpenEntry = onOpenEntry,
-                onSelectEntry = onSelectEntry,
+                onRefresh = { onRefreshPane(FilePaneId.Local) },
+                onEntryClick = onEntryClick,
+                onSwipeSelect = onSwipeSelect,
                 onDeleteEntry = onDeleteEntry,
                 onNavigateUp = { onGoUpPane(FilePaneId.Local) },
             )
@@ -304,12 +328,12 @@ private fun FileManagerContent(
                     .fillMaxHeight(),
                 paneId = FilePaneId.Remote,
                 pane = uiState.remote,
-                selectedPaths = uiState.selectedPaths.takeIf { uiState.activePane == FilePaneId.Remote }
-                    .orEmpty(),
+                selectedPaths = uiState.selectedPaths(FilePaneId.Remote),
                 enabled = !transferring,
                 onActivate = onActivatePane,
-                onOpenEntry = onOpenEntry,
-                onSelectEntry = onSelectEntry,
+                onRefresh = { onRefreshPane(FilePaneId.Remote) },
+                onEntryClick = onEntryClick,
+                onSwipeSelect = onSwipeSelect,
                 onDeleteEntry = onDeleteEntry,
                 onNavigateUp = { onGoUpPane(FilePaneId.Remote) },
             )
@@ -318,10 +342,11 @@ private fun FileManagerContent(
         ActivePaneIndicator(activePane = uiState.activePane)
 
         FileBottomBar(
+            activePane = uiState.activePane,
             canGoUp = active.canGoUp,
             enabled = !transferring,
             onGoUpClick = onGoUpClick,
-            onSyncClick = onSyncClick,
+            onRefreshClick = { onRefreshPane(uiState.activePane) },
             onTransferClick = onTransferClick,
             onSelectAllClick = onToggleSelectAll,
             onNewFolderClick = onNewFolderClick,
@@ -458,10 +483,11 @@ private fun ActivePaneIndicator(activePane: FilePaneId) {
 
 @Composable
 private fun FileBottomBar(
+    activePane: FilePaneId,
     canGoUp: Boolean,
     enabled: Boolean,
     onGoUpClick: () -> Unit,
-    onSyncClick: () -> Unit,
+    onRefreshClick: () -> Unit,
     onTransferClick: () -> Unit,
     onSelectAllClick: () -> Unit,
     onNewFolderClick: () -> Unit,
@@ -473,9 +499,14 @@ private fun FileBottomBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BottomBarIcon(Icons.Outlined.ArrowUpward, stringResource(R.string.files_nav_up_desc), enabled && canGoUp, onGoUpClick)
-        BottomBarIcon(Icons.Outlined.Sync, stringResource(R.string.files_sync_path_desc), enabled, onSyncClick)
+        BottomBarIcon(Icons.Outlined.Refresh, stringResource(R.string.action_refresh), enabled, onRefreshClick)
         BottomBarIcon(Icons.Outlined.SelectAll, stringResource(R.string.files_select_all_desc), enabled, onSelectAllClick)
-        BottomBarIcon(Icons.Outlined.SwapHoriz, stringResource(R.string.files_transfer_to_other_desc), enabled, onTransferClick)
+        BottomBarIcon(
+            icon = if (activePane == FilePaneId.Local) Icons.Outlined.ArrowUpward else Icons.Outlined.ArrowDownward,
+            contentDescription = stringResource(R.string.files_transfer_to_other_desc),
+            enabled = enabled,
+            onClick = onTransferClick,
+        )
         BottomBarIcon(Icons.Outlined.CreateNewFolder, stringResource(R.string.files_new_folder_desc), enabled, onNewFolderClick)
     }
 }
@@ -520,11 +551,64 @@ private fun FilePane(
     selectedPaths: Set<String>,
     enabled: Boolean,
     onActivate: (FilePaneId) -> Unit,
-    onOpenEntry: (FilePaneId, RemoteFileEntry) -> Unit,
-    onSelectEntry: (FilePaneId, RemoteFileEntry) -> Unit,
+    onRefresh: () -> Unit,
+    onEntryClick: (FilePaneId, RemoteFileEntry) -> Unit,
+    onSwipeSelect: (FilePaneId, RemoteFileEntry) -> Unit,
     onDeleteEntry: (FilePaneId, RemoteFileEntry) -> Unit,
     onNavigateUp: () -> Unit,
 ) {
+    val listState = rememberLazyListState()
+    val density = LocalDensity.current
+    val thresholdPx = with(density) { PullRefreshThreshold.toPx() }
+    val maxPullPx = with(density) { (PullRefreshThreshold * 1.5f).toPx() }
+    var pullOffset by remember { mutableFloatStateOf(0f) }
+    val currentRefresh by rememberUpdatedState(onRefresh)
+    val currentActivate by rememberUpdatedState(onActivate)
+    val currentPaneId by rememberUpdatedState(paneId)
+
+    // 拖动列表即把焦点切到该栏（滑动切换焦点）。
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.isScrollInProgress }.collect { scrolling ->
+            if (scrolling) currentActivate(currentPaneId)
+        }
+    }
+
+    val nestedScroll = remember(thresholdPx, maxPullPx, enabled) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                // 手指上滑时优先收回已经产生的下拉量。
+                if (available.y < 0f && pullOffset > 0f) {
+                    val consumed = minOf(-available.y, pullOffset)
+                    pullOffset -= consumed
+                    return Offset(0f, -consumed)
+                }
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                if (!enabled || available.y <= 0f) return Offset.Zero
+                if (listState.canScrollBackward) return Offset.Zero
+                val applied = minOf(available.y * 0.5f, maxPullPx - pullOffset)
+                if (applied <= 0f) return Offset.Zero
+                pullOffset += applied
+                currentActivate(currentPaneId)
+                return Offset(0f, applied)
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (pullOffset <= 0f) return Velocity.Zero
+                val shouldRefresh = pullOffset >= thresholdPx
+                pullOffset = 0f
+                if (shouldRefresh && enabled) currentRefresh()
+                return Velocity.Zero
+            }
+        }
+    }
+
     Box(modifier = modifier) {
         when {
             pane.loading && pane.entries.isEmpty() -> {
@@ -537,7 +621,15 @@ private fun FilePane(
             }
             else -> {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            translationY = pullOffset
+                            scaleY = 1f + (pullOffset / maxPullPx) * 0.05f
+                            transformOrigin = TransformOrigin(0.5f, 0f)
+                        }
+                        .nestedScroll(nestedScroll),
                     contentPadding = PaddingValues(vertical = 2.dp),
                 ) {
                     if (pane.canGoUp) {
@@ -572,15 +664,12 @@ private fun FilePane(
                                 entry = entry,
                                 selected = entry.path in selectedPaths,
                                 enabled = enabled,
-                                onClick = {
-                                    onActivate(paneId)
-                                    if (entry.isDirectory) onOpenEntry(paneId, entry)
-                                    else onSelectEntry(paneId, entry)
-                                },
+                                onClick = { onEntryClick(paneId, entry) },
                                 onLongClick = {
                                     onActivate(paneId)
                                     onDeleteEntry(paneId, entry)
                                 },
+                                onSwipe = { onSwipeSelect(paneId, entry) },
                             )
                         }
                     }
@@ -639,11 +728,13 @@ private fun FileRow(
     enabled: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    onSwipe: () -> Unit,
 ) {
     val folderLabel = stringResource(R.string.files_dir_meta)
     val meta = remember(entry.isDirectory, entry.sizeBytes, folderLabel) {
         if (entry.isDirectory) folderLabel else formatBytes(entry.sizeBytes)
     }
+    val currentSwipe by rememberUpdatedState(onSwipe)
 
     Row(
         modifier = Modifier
@@ -653,6 +744,30 @@ private fun FileRow(
                 if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
                 else Color.Transparent,
             )
+            .pointerInput(enabled, entry.path) {
+                if (!enabled) return@pointerInput
+                val threshold = SwipeSelectThreshold.toPx()
+                var total = 0f
+                var fired = false
+                detectHorizontalDragGestures(
+                    onDragStart = { _ ->
+                        total = 0f
+                        fired = false
+                    },
+                    onDragEnd = {
+                        total = 0f
+                        fired = false
+                    },
+                    onHorizontalDrag = { change, dragAmount ->
+                        total += dragAmount
+                        if (!fired && abs(total) >= threshold) {
+                            fired = true
+                            currentSwipe()
+                        }
+                        change.consume()
+                    },
+                )
+            }
             .combinedClickable(
                 enabled = enabled,
                 indication = ripple(bounded = true),
@@ -819,36 +934,37 @@ private fun FileManagerContentPreview() {
         FileManagerContent(
             uiState = FileTransferUiState(
                 local = FilePaneState(
-                    path = "/sdcard/Download",
+                    path = "/sdcard",
                     entries = listOf(
-                        RemoteFileEntry("DCIM", "/sdcard/Download/DCIM", true, 0L),
-                        RemoteFileEntry("notes.txt", "/sdcard/Download/notes.txt", false, 2048L),
+                        RemoteFileEntry("DCIM", "/sdcard/DCIM", true, 0L),
+                        RemoteFileEntry("notes.txt", "/sdcard/notes.txt", false, 2048L),
                     ),
                 ),
                 remote = FilePaneState(
-                    path = "/sdcard/Download",
+                    path = "/sdcard",
                     entries = listOf(
-                        RemoteFileEntry("demo.apk", "/sdcard/Download/demo.apk", false, 12_400_000L),
-                        RemoteFileEntry("Movies", "/sdcard/Download/Movies", true, 0L),
+                        RemoteFileEntry("demo.apk", "/sdcard/demo.apk", false, 12_400_000L),
+                        RemoteFileEntry("Movies", "/sdcard/Movies", true, 0L),
                     ),
                 ),
                 activePane = FilePaneId.Local,
-                selectedPaths = setOf("/sdcard/Download/notes.txt"),
+                localSelectedPaths = setOf("/sdcard/notes.txt"),
             ),
             onBackClick = {},
-            onRefreshClick = {},
+            onRefreshPane = {},
             onGoUpClick = {},
             onGoUpPane = {},
-            onSyncClick = {},
+            onJumpToRoot = {},
             onTransferClick = {},
             onToggleSelectAll = {},
+            onClearSelection = {},
             onCancelTransfer = {},
             onNewFolderClick = {},
             onRenameClick = {},
             onPathClick = {},
             onActivatePane = {},
-            onOpenEntry = { _, _ -> },
-            onSelectEntry = { _, _ -> },
+            onEntryClick = { _, _ -> },
+            onSwipeSelect = { _, _ -> },
             onDeleteEntry = { _, _ -> },
             onCancelDelete = {},
             onConfirmDelete = {},

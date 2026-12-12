@@ -228,8 +228,9 @@
     <string name="files_permission_required">需要「所有文件访问」权限</string>
     <string name="action_authorize">授权</string>
     <string name="files_nav_up_desc">上级</string>
-    <string name="files_sync_path_desc">同步对面路径</string>
-    <string name="files_transfer_to_other_desc">传到对面</string>
+    <string name="files_transfer_to_other_desc">上传或下载选中项</string>
+    <string name="files_clear_selection_desc">取消选择</string>
+    <string name="files_jump_root_desc">回到存储根目录（/sdcard）</string>
     <string name="files_new_folder_desc">新建文件夹</string>
     <string name="files_empty_dir">空目录</string>
     <string name="files_dir_meta">文件夹</string>

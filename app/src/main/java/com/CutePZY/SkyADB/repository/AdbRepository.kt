@@ -53,6 +53,7 @@ interface AdbRepository {
     suspend fun uninstall(packageName: String): AdbOperationResult<Unit>
     suspend fun listFiles(remotePath: String): AdbOperationResult<List<RemoteFileEntry>>
     suspend fun makeDirectory(remotePath: String): AdbOperationResult<Unit>
+    suspend fun makeDirectories(remotePath: String): AdbOperationResult<Unit>
     suspend fun deleteFile(remotePath: String, isDirectory: Boolean): AdbOperationResult<Unit>
     suspend fun renameFile(remotePath: String, newName: String): AdbOperationResult<Unit>
     suspend fun push(
@@ -295,6 +296,11 @@ class DefaultAdbRepository(
     override suspend fun makeDirectory(remotePath: String): AdbOperationResult<Unit> {
         return kadbManager.makeDirectory(remotePath)
             .logFailure(DiagnosticModule.Files, "新建文件夹", remotePath)
+    }
+
+    override suspend fun makeDirectories(remotePath: String): AdbOperationResult<Unit> {
+        return kadbManager.makeDirectories(remotePath)
+            .logFailure(DiagnosticModule.Files, "新建多级文件夹", remotePath)
     }
 
     override suspend fun deleteFile(remotePath: String, isDirectory: Boolean): AdbOperationResult<Unit> {
