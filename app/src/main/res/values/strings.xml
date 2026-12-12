@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">SkyADB-Pro</string>
+    <string name="app_name">SkyADB(CutePZY fork)</string>
 
     <!-- Language -->
     <string name="language_follow_system">System</string>

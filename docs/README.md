@@ -1,10 +1,10 @@
-# SkyADB-Pro 项目文档
+# SkyADB(CutePZY fork) 项目文档
 
-本文档基于当前源码实际状态（v1.0.1）整理，用于说明 SkyADB-Pro 的功能范围、项目结构、开发规范、维护规范和性能要求。后续开发应在功能或工程结构变化后同步更新本文档。
+本文档基于当前源码实际状态（v1.0.1）整理，用于说明 SkyADB(CutePZY fork) 的功能范围、项目结构、开发规范、维护规范和性能要求。后续开发应在功能或工程结构变化后同步更新本文档。
 
 ## 项目定位
 
-SkyADB-Pro 是一款运行在 Android 手机上的 ADB 调试管理工具，包名 `com.qwadb.skyadb3`，基于 [SkyADB](https://github.com/sky22333/skyadb) 优化改进，遵循 GPL-3.0 协议。它通过 WiFi ADB / Wireless Debugging 连接并管理目标 Android 设备，适用于手机、平板、电视、盒子等设备的日常维护。
+SkyADB(CutePZY fork) 是一款运行在 Android 手机上的 ADB 调试管理工具，包名 `com.qwadb.skyadb3`。本项目 fork 自 [CN-QiuWan/SkyADB-Pro](https://github.com/CN-QiuWan/SkyADB-Pro)，其上游为 [SkyADB](https://github.com/sky22333/skyadb)，遵循 GPL-3.0 协议。它通过 WiFi ADB / Wireless Debugging 连接并管理目标 Android 设备，适用于手机、平板、电视、盒子等设备的日常维护。
 
 当前交付目标是 Android App，未来仅做少量架构预留，方便后续评估 Windows 端支持，不在当前版本中引入复杂跨平台工程。
 
@@ -60,7 +60,7 @@ SkyADB-Pro 是一款运行在 Android 手机上的 ADB 调试管理工具，包�
 
 ## 运行范围
 
-- 运行 SkyADB-Pro 的设备：最低 Android 7.0，API 24。
+- 运行 SkyADB(CutePZY fork) 的设备：最低 Android 7.0，API 24。
 - 编译目标：compileSdk 37，targetSdk 37。
 - Android 17 局域网：targetSdk 37 需声明并运行时申请 `ACCESS_LOCAL_NETWORK`，用于 mDNS 发现、网段扫描和 WiFi ADB 连接。
 - 被连接设备：以目标设备是否支持 ADB over TCP / Wireless Debugging 为准。Android 11+ 推荐使用无线调试配对；传统 WiFi ADB 设备通常使用 `5555` 端口。
@@ -140,7 +140,7 @@ SkyADB-Pro/
 
 ## UI 与交互规范
 
-- App 内所有可见文案必须使用简体中文（并提供 English 资源），品牌名统一写作 `SkyADB-Pro`。
+- App 内所有可见文案必须使用简体中文（并提供 English 资源），品牌名统一写作 `SkyADB(CutePZY fork)`（`app_name` 资源）；发行 APK 文件名与更新检查地址仍沿用上游 `SkyADB-Pro` 命名，不要修改。
 - 使用 Material 3 作为基础，保持现代、扁平、克制、工具型产品风格。
 - 页面不能有粗糙默认感，按钮、卡片、输入框、状态徽章、列表间距必须统一。
 - 首页、设置页、设备页、Shell 页等长内容页面使用 `LazyColumn`，避免滚动不跟手。
@@ -220,7 +220,7 @@ SkyADB-Pro/
 
 - **版本号方案**：正式版 `versionCode = (MAJOR * 10000 + MINOR * 100 + PATCH) * 10 + 9`。例如 `1.0.0=100009`、`1.0.1=100019`。
 - 本地默认 `versionCode=1000`、`versionName=1.0.0`（兜底值），正式包必须由 CI 注入 `VERSION_CODE` / `VERSION_NAME`；次版本与修订版本必须小于 100，否则 versionCode 会串号。
-- **命名规范（关键）**：发布 tag 用 `v{版本}`（如 `v1.0.1`）；**发行 APK 文件名不带 v**，固定为 `SkyADB-Pro-{版本}-release.apk`。
+- **命名规范（关键）**：发布 tag 用 `v{版本}`（如 `v1.0.1`）；**发行 APK 文件名不带 v**，固定为 `SkyADB-Pro-{版本}-release.apk`（应用显示名为 `SkyADB(CutePZY fork)`，但发行文件名不随之更改）。
   - 依据 `ui/settings/SettingsViewModel.kt`：`fallbackApkUrl` = `https://github.com/ThePZY3473/SkyADB-Pro/releases/download/v$version/SkyADB-Pro-$version-release.apk`，`downloadUpdate` 的 `preferredFileName` = `SkyADB-Pro-$latestVersion-release.apk`；文件名带 v 会导致 assets 解析走兜底时 404。
   - 更新检测只看 Release 的 `tag_name`（`removePrefix("v")` 后与 `BuildConfig.VERSION_NAME` 比较），与文件名无关；文件名只影响下载链路。
 - 正式发布由 GitHub Actions（`android-ci.yml`，手动 `workflow_dispatch`）触发，输入 `v主.次.修`；测试版走 `android-beta-release.yml`，输入基础版本号，流水线自动追加 `-beta`。

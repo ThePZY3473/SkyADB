@@ -1,12 +1,14 @@
-# SkyADB-Pro
+# SkyADB(CutePZY fork)
 
 <p align="center">
-  <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" alt="SkyADB-Pro" width="200">
+  <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" alt="SkyADB(CutePZY fork)" width="200">
 </p>
 
-SkyADB-Pro，基于 SkyADB 进行优化改进的版本，快捷高效地在 Android 设备之间进行 ADB 调试，内置丰富功能可直接使用或二次开发！
+SkyADB(CutePZY fork)，是 [SkyADB-Pro](https://github.com/CN-QiuWan/SkyADB-Pro) 的社区分支（fork），而 SkyADB-Pro 又基于 [SkyADB](https://github.com/sky22333/skyadb) 优化改进。快捷高效地在 Android 设备之间进行 ADB 调试，内置丰富功能可直接使用或二次开发！
 
-SkyADB-Pro is an optimized and improved version of SkyADB, designed for fast and efficient ADB debugging across Android devices; it comes with a rich set of built-in features ready for immediate use or further development.
+> **原仓库**：本项目 fork 自 [CN-QiuWan/SkyADB-Pro](https://github.com/CN-QiuWan/SkyADB-Pro)，其上游为 [sky22333/skyadb](https://github.com/sky22333/skyadb)。本仓库仅做 `CutePZY` 分支的维护与分发，功能与问题的首选参考仍是上游仓库。
+
+SkyADB(CutePZY fork) is a community fork of [SkyADB-Pro](https://github.com/CN-QiuWan/SkyADB-Pro), which in turn is an optimized and improved version of [SkyADB](https://github.com/sky22333/skyadb). It is designed for fast and efficient ADB debugging across Android devices, and comes with a rich set of built-in features ready for immediate use or further development.
 
 ---
 
@@ -148,14 +150,14 @@ SkyADB-Pro is an optimized and improved version of SkyADB, designed for fast and
 
 [![最新版本](https://img.shields.io/github/v/release/ThePZY3473/SkyADB-Pro?label=release)](https://github.com/ThePZY3473/SkyADB-Pro/releases/latest)
 
-- 前往 [Releases 页面](https://github.com/ThePZY3473/SkyADB-Pro/releases/latest) 下载最新的 `SkyADB-Pro-{版本}-release.apk`。
+- 前往 [Releases 页面](https://github.com/ThePZY3473/SkyADB-Pro/releases/latest) 下载最新的 `SkyADB-Pro-{版本}-release.apk`。发行文件名沿用上游 `SkyADB-Pro` 前缀（CI 与 App 内更新校验依赖该命名），安装后桌面显示名为 `SkyADB(CutePZY fork)`。
 - 每个 Release 附带同名 `.sha256` 校验文件，校验值同时写在 Release 说明中；下载后可执行 `sha256sum -c SkyADB-Pro-{版本}-release.apk.sha256` 核对（从 v1.0.2 起的 Release 附带）。
 - `scrcpy-server-v4.1`（`assets/scrcpy/`）SHA-256：`deacb991ed2509715160ffdc7907e47b4160eb30d1566217e9047fd5b8850cae`
 
 ## 如何使用 / Usage
 
 1. 在目标设备开启开发者选项和无线调试（Android 11+ 推荐使用无线调试配对，也可直接扫码连接）。
-2. 在 SkyADB-Pro 中输入目标设备 IP 和 ADB 端口，或使用无线调试配对 / 扫码连接 / 发现设备。
+2. 在 SkyADB(CutePZY fork) 中输入目标设备 IP 和 ADB 端口，或使用无线调试配对 / 扫码连接 / 发现设备。
 3. 连接成功后进入设备详情页，使用控制模式、观看模式、应用管理、APK 安装、文件管理、上传 / 拉取、截图、遥控器、屏幕镜像或 Shell 等功能。
 4. 常用设备会自动保存到最近设备列表，后续可快速回填连接信息。
 
@@ -215,13 +217,13 @@ export KEY_PASSWORD=password
 
 [![GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 
-本项目基于 [SkyADB](https://github.com/sky22333/skyadb) 进行优化改进，遵循 **GNU General Public License v3.0**（GPL-3.0）规范许可证发布。
+本项目 fork 自 [SkyADB-Pro](https://github.com/CN-QiuWan/SkyADB-Pro)（其上游为 [SkyADB](https://github.com/sky22333/skyadb)），遵循 **GNU General Public License v3.0**（GPL-3.0）规范许可证发布。
 
 - **SPDX 标识**：`GPL-3.0-only`
 - **版权声明**：
   - Copyright (C) 2026 github.com/sky22333 (SkyADB)
   - Copyright (C) 2026 CN-QiuWan (SkyADB-Pro)
-  - Copyright (C) 2026 ThePZY3473 (SkyADB-Pro 分发版)
+  - Copyright (C) 2026 CutePZY (SkyADB(CutePZY fork))
 - **许可要点**：
   - 你可以自由使用、修改、分发本软件；
   - 分发时必须保留版权声明与本许可证全文；
