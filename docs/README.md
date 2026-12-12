@@ -43,7 +43,7 @@ SkyADB-Pro 是一款运行在 Android 手机上的 ADB 调试管理工具，包�
 ## 技术栈
 
 - Kotlin 2.3.20
-- Android Gradle Plugin 9.2.0（本地 Gradle Wrapper 9.4.1，CI 使用 9.5.1），JDK 17
+- Android Gradle Plugin 9.2.0（Gradle Wrapper 9.4.1，本地与 CI 统一用仓库自带 Wrapper 构建），JDK 17
 - Jetpack Compose + Material 3
 - Navigation Compose
 - Lifecycle ViewModel + StateFlow
@@ -71,8 +71,12 @@ SkyADB-Pro 是一款运行在 Android 手机上的 ADB 调试管理工具，包�
 ```text
 SkyADB-Pro/
 ├── .github/
+│   ├── dependabot.yml                     # 每周检查 GitHub Actions 版本
 │   └── workflows/
-│       └── android-ci.yml                 # GitHub Actions：测试、lint、签名构建、发布 Release APK
+│       ├── android-check.yml              # push / PR：单元测试、lint、Debug 构建与报告上传
+│       ├── android-publish.yml            # 可复用发布流水线：版本解析、签名构建、发布 Release
+│       ├── android-ci.yml                 # 手动触发：正式版发布（调用 android-publish.yml）
+│       └── android-beta-release.yml       # 手动触发：测试版发布（调用 android-publish.yml）
 ├── app/
 │   ├── build.gradle.kts                   # App 配置、版本号、签名、依赖
 │   └── src/main/
@@ -200,8 +204,10 @@ SkyADB-Pro/
 - 每次改动保持小范围、可审查、可验证，不新增临时计划文档。
 - 依赖升级、CI 调整、Kadb API 行为变化要同步更新本文档。
 - GitHub Actions 构建失败时，先根据日志定位具体任务，再修复 workflow 或源码。
+- CI 分两类：`android-check.yml` 在 push / PR 时跑单元测试、lint、Debug 构建（单元测试失败会让校验直接变红，可作为分支保护的必需检查）；`android-ci.yml` 与 `android-beta-release.yml` 只手动触发发布，公共逻辑收敛在 `android-publish.yml`。
+- CI 与本地统一通过仓库自带的 Gradle Wrapper（`bash ./gradlew`）构建，不在 workflow 中单独指定 Gradle 版本，避免工具链双轨。
 - Release 构建需要仓库 Secrets：`SIGNING_KEY_BASE64`、`KEY_ALIAS`、`KEY_STORE_PASSWORD`、`KEY_PASSWORD`。
-- 签名证书必须使用 PKCS#12 格式，不允许提交到仓库。
+- 签名证书必须使用 PKCS#12 格式，不允许提交到仓库；CI 解码后只写入 `$RUNNER_TEMP`，并在 job 结束时删除。
 
 ## 编码与换行规范
 
@@ -214,13 +220,16 @@ SkyADB-Pro/
 ## 发布规范
 
 - **版本号方案**：正式版 `versionCode = (MAJOR * 10000 + MINOR * 100 + PATCH) * 10 + 9`。例如 `1.0.0=100009`、`1.0.1=100019`。
-- 本地默认 `versionCode=1000`、`versionName=1.0.1`（兜底值），正式包必须由 CI 注入 `VERSION_CODE` / `VERSION_NAME`。
+- 本地默认 `versionCode=1000`、`versionName=1.0.0`（兜底值），正式包必须由 CI 注入 `VERSION_CODE` / `VERSION_NAME`；次版本与修订版本必须小于 100，否则 versionCode 会串号。
 - **命名规范（关键）**：发布 tag 用 `v{版本}`（如 `v1.0.1`）；**发行 APK 文件名不带 v**，固定为 `SkyADB-Pro-{版本}-release.apk`。
   - 依据 `ui/settings/SettingsViewModel.kt`：`fallbackApkUrl` = `https://github.com/CN-QiuWan/SkyADB-Pro/releases/download/v$version/SkyADB-Pro-$version-release.apk`，`downloadUpdate` 的 `preferredFileName` = `SkyADB-Pro-$latestVersion-release.apk`；文件名带 v 会导致 assets 解析走兜底时 404。
   - 更新检测只看 Release 的 `tag_name`（`removePrefix("v")` 后与 `BuildConfig.VERSION_NAME` 比较），与文件名无关；文件名只影响下载链路。
-- 正式发布由 GitHub Actions（`android-ci.yml`，手动 `workflow_dispatch`）触发，输入 `v主.次.修`；测试版追加 `-beta`。
-- Release APK 由 CI 使用 PKCS#12 证书（v2+v3 双签名）签名后发布到 GitHub Releases，资产名固定 `SkyADB-Pro-{版本}-release.apk`。
-- Release notes 可用 CI 自动生成（基于上一个 `v*` tag 到当前提交的 commit），也可人工撰写更新介绍。
+- 正式发布由 GitHub Actions（`android-ci.yml`，手动 `workflow_dispatch`）触发，输入 `v主.次.修`；测试版走 `android-beta-release.yml`，输入基础版本号，流水线自动追加 `-beta`。
+- 发布流水线会校验标签：标签已存在时必须指向当前提交，否则直接失败；标签不存在则基于当前提交自动创建并推送，避免「同一个 tag 挂上不同代码」。
+- Release APK 由 CI 使用 PKCS#12 证书（v2+v3 双签名）签名后发布到 GitHub Releases，正式版资产名固定 `SkyADB-Pro-{版本}-release.apk`，测试版资产名固定 `SkyADB-Pro-{版本}-beta.apk`。
+- 每次发布同时上传 `{资产名}.sha256`，并在 Release notes 内写入校验值，用户可 `sha256sum -c` 核对；README 中的校验码以 Release notes 为准，重新发布后需同步。
+- Release notes 由 CI 自动生成（基于上一个 `v*` 标签到当前提交的 commit，排除合并提交并去重），也可在发布后人工补充介绍。
+- 发布前 CI 会跑单元测试、`lintRelease` 与 `assembleRelease`；测试与 lint 报告、最终 APK 均作为 workflow artifact 保留，便于失败排查。
 
 ## 当前风险与注意事项
 

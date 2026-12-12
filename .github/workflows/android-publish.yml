@@ -1,0 +1,244 @@
+name: Android 构建与发布（复用）
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "发布标签：正式版填 v主.次.修；测试版同样填 v主.次.修，流水线自动追加 -beta。"
+        required: true
+        type: string
+      channel:
+        description: "发布通道：release（正式版）或 beta（测试版）。"
+        required: true
+        type: string
+    secrets:
+      SIGNING_KEY_BASE64:
+        required: true
+      KEY_ALIAS:
+        required: true
+      KEY_STORE_PASSWORD:
+        required: true
+      KEY_PASSWORD:
+        required: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  publish:
+    name: 构建并发布
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+
+    steps:
+      - name: 拉取代码与标签
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: 解析版本号并校验标签
+        id: version
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          CHANNEL: ${{ inputs.channel }}
+        run: |
+          set -euo pipefail
+          if [[ "${CHANNEL}" != "release" && "${CHANNEL}" != "beta" ]]; then
+            echo "channel 只能是 release 或 beta。" >&2
+            exit 1
+          fi
+
+          RAW="$(echo "${INPUT_TAG}" | xargs)"
+          if [[ -z "${RAW}" ]]; then
+            echo "版本标签不能为空。" >&2
+            exit 1
+          fi
+
+          BASE="${RAW#v}"
+          BASE="${BASE%-beta}"
+          if [[ ! "${BASE}" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "版本必须是 v主版本.次版本.修订版本，例如 v1.0.2。" >&2
+            exit 1
+          fi
+
+          IFS='.' read -r MAJOR MINOR PATCH <<< "${BASE}"
+          if (( MINOR > 99 || PATCH > 99 )); then
+            echo "次版本和修订版本必须小于 100，否则 versionCode 会与其它版本冲突。" >&2
+            exit 1
+          fi
+
+          if [[ "${CHANNEL}" == "beta" ]]; then
+            TAG="v${BASE}-beta"
+            VERSION="${BASE}-beta"
+            VERSION_CODE=$(((MAJOR * 10000 + MINOR * 100 + PATCH) * 10 + 1))
+          else
+            TAG="v${BASE}"
+            VERSION="${BASE}"
+            VERSION_CODE=$(((MAJOR * 10000 + MINOR * 100 + PATCH) * 10 + 9))
+          fi
+
+          git fetch --tags --force origin
+          HEAD_SHA="$(git rev-parse HEAD)"
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            TAG_SHA="$(git rev-parse "refs/tags/${TAG}^{commit}")"
+            if [[ "${TAG_SHA}" != "${HEAD_SHA}" ]]; then
+              echo "标签 ${TAG} 已存在并指向 ${TAG_SHA}，与当前提交 ${HEAD_SHA} 不一致。" >&2
+              echo "同一版本不能重复发布不同提交，请改用新的版本号。" >&2
+              exit 1
+            fi
+            echo "标签 ${TAG} 已存在且指向当前提交，继续发布。"
+          else
+            git tag "${TAG}" "${HEAD_SHA}"
+            git push origin "refs/tags/${TAG}"
+            echo "已在当前提交 ${HEAD_SHA} 上创建并推送标签 ${TAG}。"
+          fi
+
+          {
+            echo "tag=${TAG}"
+            echo "version=${VERSION}"
+            echo "version_code=${VERSION_CODE}"
+            echo "apk_name=SkyADB-Pro-${BASE}-${CHANNEL}.apk"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: 配置 JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: 配置 Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: 安装 Android SDK 组件
+        run: |
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+
+      - name: 配置 Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: 解码发布签名密钥
+        env:
+          SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${SIGNING_KEY_BASE64}" || -z "${KEY_ALIAS}" || -z "${KEY_STORE_PASSWORD}" || -z "${KEY_PASSWORD}" ]]; then
+            echo "缺少发布签名密钥，请配置 SIGNING_KEY_BASE64、KEY_ALIAS、KEY_STORE_PASSWORD、KEY_PASSWORD。" >&2
+            exit 1
+          fi
+          mkdir -p "${RUNNER_TEMP}/signing"
+          echo "${SIGNING_KEY_BASE64}" | base64 --decode > "${RUNNER_TEMP}/signing/release.p12"
+          chmod 600 "${RUNNER_TEMP}/signing/release.p12"
+
+      - name: 运行单元测试
+        run: bash ./gradlew testDebugUnitTest
+
+      - name: 运行 Android Lint
+        run: bash ./gradlew lintRelease
+
+      - name: 构建 Release APK
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.version }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          SIGNING_STORE_FILE: ${{ runner.temp }}/signing/release.p12
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: bash ./gradlew assembleRelease
+
+      - name: 上传测试与 Lint 报告
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports-${{ steps.version.outputs.tag }}
+          path: |
+            app/build/reports/
+            app/build/test-results/
+          if-no-files-found: ignore
+
+      - name: 发布到 GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          CHANNEL: ${{ inputs.channel }}
+          APK_NAME: ${{ steps.version.outputs.apk_name }}
+        run: |
+          set -euo pipefail
+          APK_SRC="$(find app/build/outputs/apk/release -name '*.apk' | head -n 1)"
+          if [[ -z "${APK_SRC}" ]]; then
+            echo "未找到 Release APK 产物。" >&2
+            exit 1
+          fi
+
+          OUT_DIR="$(mktemp -d)"
+          APK="${OUT_DIR}/${APK_NAME}"
+          cp "${APK_SRC}" "${APK}"
+          (cd "${OUT_DIR}" && sha256sum "${APK_NAME}" > "${APK_NAME}.sha256")
+          SHA256="$(cut -d ' ' -f 1 "${APK}.sha256")"
+
+          PREV_TAG="$(git tag --list 'v*' --sort=-v:refname | grep -Fx -v "${TAG}" | head -n 1 || true)"
+          if [[ -n "${PREV_TAG}" ]]; then
+            RANGE="${PREV_TAG}..HEAD"
+          else
+            RANGE="HEAD"
+          fi
+          CHANGELOG="$(git log "${RANGE}" --no-merges --pretty=format:'%s%x09%h' | awk -F '\t' '!seen[$1]++ { printf "- %s (%s)\n", $1, $2 }' || true)"
+
+          if [[ "${CHANNEL}" == "beta" ]]; then
+            NOTES_TITLE="测试版更新记录"
+          else
+            NOTES_TITLE="正式版更新记录"
+          fi
+          if [[ -z "${CHANGELOG}" ]]; then
+            CHANGELOG="- 本次发布未检测到新的提交记录。"
+          fi
+
+          NOTES="${OUT_DIR}/notes.md"
+          {
+            echo "## ${NOTES_TITLE}"
+            echo
+            echo "${CHANGELOG}"
+            echo
+            echo "### 文件校验"
+            echo
+            echo '```'
+            echo "${SHA256}  ${APK_NAME}"
+            echo '```'
+            echo
+            echo "下载后可用 \`sha256sum -c ${APK_NAME}.sha256\` 核对。"
+          } > "${NOTES}"
+
+          FLAGS=()
+          if [[ "${CHANNEL}" == "beta" ]]; then
+            FLAGS+=(--prerelease)
+          fi
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release edit "${TAG}" \
+              --title "SkyADB-Pro ${TAG}" \
+              --notes-file "${NOTES}" \
+              ${FLAGS[@]+"${FLAGS[@]}"}
+            gh release upload "${TAG}" "${APK}" "${APK}.sha256" --clobber
+          else
+            gh release create "${TAG}" "${APK}" "${APK}.sha256" \
+              --title "SkyADB-Pro ${TAG}" \
+              --notes-file "${NOTES}" \
+              ${FLAGS[@]+"${FLAGS[@]}"}
+          fi
+
+      - name: 上传构建产物备份
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: apk-${{ steps.version.outputs.tag }}
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: ignore
+
+      - name: 清理临时签名材料
+        if: always()
+        run: rm -rf "${RUNNER_TEMP}/signing"

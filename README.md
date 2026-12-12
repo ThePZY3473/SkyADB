@@ -147,6 +147,7 @@ SkyADB-Pro is an optimized and improved version of SkyADB, designed for fast and
 ## 下载 / Download
 
 - **SkyADB-Pro-1.0.1-release.apk**：可前往 Releases 页面获取最新版本。
+- 新发布的 Release 会同时提供同名 `.sha256` 校验文件，可用 `sha256sum -c SkyADB-Pro-1.0.1-release.apk.sha256` 核对（1.0.1 及更早版本未附带）。
 - 安全校验码：
   SkyADB-Pro-1.0.1-release.apk
   SHA-256: f1389f838851df84e522b9395cfdbfceb0c42361a0508ce7346c93cc30f6c856
@@ -167,6 +168,7 @@ SHA-256: deacb991ed2509715160ffdc7907e47b4160eb30d1566217e9047fd5b8850cae
 # 使用 JDK 17+ 与 Android SDK
 ./gradlew assembleRelease
 ```
+CI 会在 push / PR 时自动执行单元测试与 Debug 构建；正式版与测试版由维护者手动触发发布流水线。
 
 签名所需密钥通过环境变量注入，不会写入源码：
 
