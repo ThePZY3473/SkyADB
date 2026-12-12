@@ -43,6 +43,15 @@ jobs:
       - name: 配置 Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      - name: 配置 Gradle 内存参数
+        run: |
+          set -euo pipefail
+          mkdir -p "${HOME}/.gradle"
+          cat >> "${HOME}/.gradle/gradle.properties" <<'EOF'
+          org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8
+          kotlin.daemon.jvmargs=-Xmx1g -XX:MaxMetaspaceSize=512m
+          EOF
+
       - name: 运行单元测试
         run: bash ./gradlew testDebugUnitTest
 
