@@ -564,7 +564,7 @@ class FileTransferViewModel(
 
     /** 本地选中项可能是文件夹：递归建远程目录并逐个上传文件。 */
     private suspend fun pushLocalEntry(localFile: File, remoteDir: String, counter: TransferCounter) {
-        ensureActive()
+        coroutineContext.ensureActive()
         if (localFile.isDirectory) {
             val remotePath = buildRemotePath(remoteDir, localFile.name)
             ensureRemoteDirectory(remotePath)
@@ -581,7 +581,7 @@ class FileTransferViewModel(
 
     /** 远程选中项可能是文件夹：递归在本地建目录并逐个下载文件。 */
     private suspend fun pullRemoteEntry(entry: RemoteFileEntry, localDir: String, counter: TransferCounter) {
-        ensureActive()
+        coroutineContext.ensureActive()
         if (entry.isDirectory) {
             val destDir = File(localDir, entry.name)
             withContext(Dispatchers.IO) { destDir.mkdirs() }
