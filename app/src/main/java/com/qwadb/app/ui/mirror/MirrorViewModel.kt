@@ -136,8 +136,9 @@ class MirrorViewModel(
     }
 
     fun sendTouch(event: MotionEvent, width: Int, height: Int) {
-        val touch = MirrorTouchEvent.from(event, width, height) ?: return
-        controlCommands.trySend(ControlCommand.Touch(touch))
+        val touches = MirrorTouchEvent.fromAll(event, width, height)
+        if (touches.isEmpty()) return
+        controlCommands.trySend(ControlCommand.Touch(touches))
     }
 
     fun sendKey(keyCode: Int) {
@@ -185,37 +186,53 @@ class MirrorViewModel(
         super.onCleared()
     }
 
+    /** 待发送的移动事件：同一指针只保留最新坐标，避免多指时互相覆盖或整体丢弃。 */
+    private val pendingMoves = LinkedHashMap<Int, MirrorTouchEvent>()
+
     private suspend fun processControlCommands() {
         for (command in controlCommands) {
-            dispatchControl(command)
+            handleControl(command)
+            // 批量取出积压指令：MOVE 按指针合并，DOWN/UP 与按键保持顺序。
+            while (true) {
+                val next = controlCommands.tryReceive().getOrNull() ?: break
+                handleControl(next)
+            }
+            flushPendingMoves()
         }
     }
 
-    private suspend fun dispatchControl(command: ControlCommand) {
+    private fun handleControl(command: ControlCommand) {
         when (command) {
-            is ControlCommand.Touch -> {
-                var touch = command.event
-                if (touch.isMove) {
-                    while (true) {
-                        val next = controlCommands.tryReceive().getOrNull() ?: break
-                        if (next is ControlCommand.Touch && next.event.isMove) {
-                            touch = next.event
-                        } else {
-                            repository.sendTouch(touch)
-                            dispatchControl(next)
-                            return
-                        }
-                    }
+            is ControlCommand.Touch -> command.events.forEach { event ->
+                if (event.isMove) {
+                    pendingMoves[event.pointerId] = event
+                } else {
+                    // DOWN/UP 必须先于或后于 MOVE 发送，保证远端指针状态正确。
+                    flushPendingMoves()
+                    repository.sendTouch(event)
                 }
-                repository.sendTouch(touch)
             }
-            is ControlCommand.Key -> repository.sendKey(command.keyCode)
-            is ControlCommand.ScreenPower -> repository.setScreenPower(command.on)
+
+            is ControlCommand.Key -> {
+                flushPendingMoves()
+                repository.sendKey(command.keyCode)
+            }
+
+            is ControlCommand.ScreenPower -> {
+                flushPendingMoves()
+                repository.setScreenPower(command.on)
+            }
         }
+    }
+
+    private fun flushPendingMoves() {
+        if (pendingMoves.isEmpty()) return
+        pendingMoves.values.forEach(repository::sendTouch)
+        pendingMoves.clear()
     }
 
     private sealed interface ControlCommand {
-        data class Touch(val event: MirrorTouchEvent) : ControlCommand
+        data class Touch(val events: List<MirrorTouchEvent>) : ControlCommand
         data class Key(val keyCode: Int) : ControlCommand
         data class ScreenPower(val on: Boolean) : ControlCommand
     }

@@ -42,6 +42,26 @@ class ScrcpyProtocolTest {
     }
 
     @Test
+    fun touch_encodesNonZeroPointerId() {
+        val packet = ScrcpyProtocol.touch(
+            action = 0,
+            pointerId = 3L,
+            x = 1,
+            y = 2,
+            screenWidth = 1080,
+            screenHeight = 1920,
+            pressure = 0.5f,
+        )
+        val buffer = ByteBuffer.wrap(packet).order(ByteOrder.BIG_ENDIAN)
+
+        assertEquals(2, buffer.get().toInt())
+        assertEquals(0, buffer.get().toInt())
+        assertEquals(3L, buffer.long)
+        assertEquals(1, buffer.int)
+        assertEquals(2, buffer.int)
+    }
+
+    @Test
     fun resetVideo_isSingleTypeByte() {
         val packet = ScrcpyProtocol.resetVideo()
         assertEquals(1, packet.size)

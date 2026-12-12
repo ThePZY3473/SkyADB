@@ -34,15 +34,12 @@ class ScrcpyControlClient(
             videoHeight = height,
         ) ?: return
 
-        val pointerId = if (event.pointerId == 0) {
-            ScrcpyProtocol.PointerMouse
-        } else {
-            event.pointerId.toLong()
-        }
+        // 统一使用真实 pointerId（0、1、2…）：多指手势中若第一指用鼠标指针 -1、
+        // 其余用触摸 id，服务端会把它们识别为不同输入源，导致缩放/多指操作错乱。
         send(
             ScrcpyProtocol.touch(
                 action = action,
-                pointerId = pointerId,
+                pointerId = event.pointerId.toLong(),
                 x = point.x,
                 y = point.y,
                 screenWidth = point.screenWidth,

@@ -22,7 +22,7 @@ SkyADB-Pro is an optimized and improved version of SkyADB, designed for fast and
 - **连接分享**：为当前连接地址生成二维码，对方扫码即可 `adb connect`。
 
 ### 屏幕 / Screen
-- **控制模式**：基于 scrcpy 的实时屏幕镜像，支持远程触控、音频转发与中文输入法。
+- **控制模式**：基于 scrcpy 的实时屏幕镜像，支持远程多指触控与音频转发。
 - **观看模式**：纯观看目标设备屏幕，无控制权限干扰。
 - **截图**：调用 `screencap` 拉取预览，可保存到本机。
 - **虚拟遥控器**：模拟返回、主页、方向键、音量、媒体控制等常用按键，支持自定义组合键。
