@@ -223,7 +223,7 @@ export KEY_PASSWORD=password
 - **版权声明**：
   - Copyright (C) 2026 github.com/sky22333 (SkyADB)
   - Copyright (C) 2026 CN-QiuWan (SkyADB-Pro)
-  - Copyright (C) 2026 CutePZY (SkyADB(CutePZY fork))
+  - Copyright (C) 2026 ThePZY3473 (SkyADB(CutePZY fork))
 - **许可要点**：
   - 你可以自由使用、修改、分发本软件；
   - 分发时必须保留版权声明与本许可证全文；
