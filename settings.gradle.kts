@@ -15,5 +15,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "skyadb"
+rootProject.name = "SkyADB"
 include(":app")

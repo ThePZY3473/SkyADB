@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.qwadb.app"
+    namespace = "com.CutePZY.SkyADB"
     compileSdk = 37
     val ciVersionCode = providers.environmentVariable("VERSION_CODE").map { it.toInt() }.orNull
     val ciVersionName = providers.environmentVariable("VERSION_NAME").orNull
@@ -18,7 +18,7 @@ android {
         !keyPasswordValue.isNullOrBlank()
 
     defaultConfig {
-        applicationId = "com.qwadb.skyadb3"
+        applicationId = "com.CutePZY.SkyADB"
         minSdk = 24
         targetSdk = 37
         versionCode = ciVersionCode ?: 1000

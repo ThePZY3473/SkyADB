@@ -1,8 +1,8 @@
 -keepattributes SourceFile,LineNumberTable,*Annotation*,Signature,InnerClasses,EnclosingMethod,Exceptions
 -renamesourcefileattribute SourceFile
 
--keep class com.qwadb.app.AdbManagerApplication { <init>(); }
--keep class com.qwadb.app.MainActivity { *; }
+-keep class com.CutePZY.SkyADB.AdbManagerApplication { <init>(); }
+-keep class com.CutePZY.SkyADB.MainActivity { *; }
 
 -keep class com.flyfishxu.kadb.** { *; }
 -keep class com.flyfishxu.** { *; }

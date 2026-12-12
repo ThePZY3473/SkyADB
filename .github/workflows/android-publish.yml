@@ -100,7 +100,7 @@ jobs:
             echo "tag=${TAG}"
             echo "version=${VERSION}"
             echo "version_code=${VERSION_CODE}"
-            echo "apk_name=SkyADB-Pro-${BASE}-${CHANNEL}.apk"
+            echo "apk_name=SkyADB-${BASE}-${CHANNEL}.apk"
           } >> "${GITHUB_OUTPUT}"
 
       - name: 配置 JDK
@@ -229,13 +229,13 @@ jobs:
 
           if gh release view "${TAG}" >/dev/null 2>&1; then
             gh release edit "${TAG}" \
-              --title "SkyADB-Pro ${TAG}" \
+              --title "SkyADB ${TAG}" \
               --notes-file "${NOTES}" \
               ${FLAGS[@]+"${FLAGS[@]}"}
             gh release upload "${TAG}" "${APK}" "${APK}.sha256" --clobber
           else
             gh release create "${TAG}" "${APK}" "${APK}.sha256" \
-              --title "SkyADB-Pro ${TAG}" \
+              --title "SkyADB ${TAG}" \
               --notes-file "${NOTES}" \
               ${FLAGS[@]+"${FLAGS[@]}"}
           fi

@@ -4,7 +4,7 @@
 
 ## 项目定位
 
-SkyADB(CutePZY fork) 是一款运行在 Android 手机上的 ADB 调试管理工具，包名 `com.qwadb.skyadb3`。本项目 fork 自 [CN-QiuWan/SkyADB-Pro](https://github.com/CN-QiuWan/SkyADB-Pro)，其上游为 [SkyADB](https://github.com/sky22333/skyadb)，遵循 GPL-3.0 协议。它通过 WiFi ADB / Wireless Debugging 连接并管理目标 Android 设备，适用于手机、平板、电视、盒子等设备的日常维护。
+SkyADB(CutePZY fork) 是一款运行在 Android 手机上的 ADB 调试管理工具，包名 `com.CutePZY.SkyADB`。本项目 fork 自 [CN-QiuWan/SkyADB-Pro](https://github.com/CN-QiuWan/SkyADB-Pro)，其上游为 [SkyADB](https://github.com/sky22333/skyadb)，遵循 GPL-3.0 协议。它通过 WiFi ADB / Wireless Debugging 连接并管理目标 Android 设备，适用于手机、平板、电视、盒子等设备的日常维护。
 
 当前交付目标是 Android App，未来仅做少量架构预留，方便后续评估 Windows 端支持，不在当前版本中引入复杂跨平台工程。
 
@@ -69,7 +69,7 @@ SkyADB(CutePZY fork) 是一款运行在 Android 手机上的 ADB 调试管理工
 ## 项目结构
 
 ```text
-SkyADB-Pro/
+SkyADB/
 ├── .github/
 │   ├── dependabot.yml                     # 每周检查 GitHub Actions 版本
 │   └── workflows/
@@ -82,7 +82,7 @@ SkyADB-Pro/
 │   └── src/main/
 │       ├── AndroidManifest.xml            # 权限、应用入口、图标、应用名、CAMERA 权限
 │       ├── assets/scrcpy/scrcpy-server-v4.1 # 官方 scrcpy server 资产
-│       ├── java/com/qwadb/app/
+│       ├── java/com/CutePZY/SkyADB/
 │       │   ├── AdbManagerApplication.kt   # Application 初始化入口
 │       │   ├── AppServices.kt             # 轻量服务容器
 │       │   ├── MainActivity.kt            # Compose Activity 入口
@@ -140,7 +140,7 @@ SkyADB-Pro/
 
 ## UI 与交互规范
 
-- App 内所有可见文案必须使用简体中文（并提供 English 资源），品牌名统一写作 `SkyADB(CutePZY fork)`（`app_name` 资源）；发行 APK 文件名与更新检查地址仍沿用上游 `SkyADB-Pro` 命名，不要修改。
+- App 内所有可见文案必须使用简体中文（并提供 English 资源），品牌名统一写作 `SkyADB(CutePZY fork)`（`app_name` 资源）；包名统一为 `com.CutePZY.SkyADB`，发行 APK 文件名使用 `SkyADB-{版本}-{release|beta}.apk`。
 - 使用 Material 3 作为基础，保持现代、扁平、克制、工具型产品风格。
 - 页面不能有粗糙默认感，按钮、卡片、输入框、状态徽章、列表间距必须统一。
 - 首页、设置页、设备页、Shell 页等长内容页面使用 `LazyColumn`，避免滚动不跟手。
@@ -220,12 +220,12 @@ SkyADB-Pro/
 
 - **版本号方案**：正式版 `versionCode = (MAJOR * 10000 + MINOR * 100 + PATCH) * 10 + 9`。例如 `1.0.0=100009`、`1.0.1=100019`。
 - 本地默认 `versionCode=1000`、`versionName=1.0.0`（兜底值），正式包必须由 CI 注入 `VERSION_CODE` / `VERSION_NAME`；次版本与修订版本必须小于 100，否则 versionCode 会串号。
-- **命名规范（关键）**：发布 tag 用 `v{版本}`（如 `v1.0.1`）；**发行 APK 文件名不带 v**，固定为 `SkyADB-Pro-{版本}-release.apk`（应用显示名为 `SkyADB(CutePZY fork)`，但发行文件名不随之更改）。
-  - 依据 `ui/settings/SettingsViewModel.kt`：`fallbackApkUrl` = `https://github.com/ThePZY3473/SkyADB-Pro/releases/download/v$version/SkyADB-Pro-$version-release.apk`，`downloadUpdate` 的 `preferredFileName` = `SkyADB-Pro-$latestVersion-release.apk`；文件名带 v 会导致 assets 解析走兜底时 404。
+- **命名规范（关键）**：发布 tag 用 `v{版本}`（如 `v1.0.1`）；**发行 APK 文件名不带 v**，固定为 `SkyADB-{版本}-release.apk`（应用显示名为 `SkyADB(CutePZY fork)`，包名 `com.CutePZY.SkyADB`）。
+  - 依据 `ui/settings/SettingsViewModel.kt`：`fallbackApkUrl` = `https://github.com/ThePZY3473/SkyADB/releases/download/v$version/SkyADB-$version-release.apk`，`downloadUpdate` 的 `preferredFileName` = `SkyADB-$latestVersion-release.apk`；文件名带 v 会导致 assets 解析走兜底时 404。
   - 更新检测只看 Release 的 `tag_name`（`removePrefix("v")` 后与 `BuildConfig.VERSION_NAME` 比较），与文件名无关；文件名只影响下载链路。
 - 正式发布由 GitHub Actions（`android-ci.yml`，手动 `workflow_dispatch`）触发，输入 `v主.次.修`；测试版走 `android-beta-release.yml`，输入基础版本号，流水线自动追加 `-beta`。
 - 发布流水线会校验标签：标签已存在时必须指向当前提交，否则直接失败；标签不存在则基于当前提交自动创建并推送，避免「同一个 tag 挂上不同代码」。
-- Release APK 由 CI 使用 JKS 证书（v2+v3 双签名）签名后发布到 GitHub Releases，正式版资产名固定 `SkyADB-Pro-{版本}-release.apk`，测试版资产名固定 `SkyADB-Pro-{版本}-beta.apk`。
+- Release APK 由 CI 使用 JKS 证书（v2+v3 双签名）签名后发布到 GitHub Releases，正式版资产名固定 `SkyADB-{版本}-release.apk`，测试版资产名固定 `SkyADB-{版本}-beta.apk`。
 - 每次发布同时上传 `{资产名}.sha256`，并在 Release notes 内写入校验值，用户可 `sha256sum -c` 核对；README 不再手写版本号与校验码，统一以 Release 页面为准。
 - Release notes 由 CI 自动生成（基于上一个 `v*` 标签到当前提交的 commit，排除合并提交并去重），也可在发布后人工补充介绍。
 - 发布前 CI 会跑单元测试、`lintRelease` 与 `assembleRelease`；测试与 lint 报告、最终 APK 均作为 workflow artifact 保留，便于失败排查。

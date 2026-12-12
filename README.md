@@ -148,10 +148,11 @@ SkyADB(CutePZY fork) is a community fork of [SkyADB-Pro](https://github.com/CN-Q
 
 ## 下载 / Download
 
-[![最新版本](https://img.shields.io/github/v/release/ThePZY3473/SkyADB-Pro?label=release)](https://github.com/ThePZY3473/SkyADB-Pro/releases/latest)
+[![最新版本](https://img.shields.io/github/v/release/ThePZY3473/SkyADB?label=release)](https://github.com/ThePZY3473/SkyADB/releases/latest)
 
-- 前往 [Releases 页面](https://github.com/ThePZY3473/SkyADB-Pro/releases/latest) 下载最新的 `SkyADB-Pro-{版本}-release.apk`。发行文件名沿用上游 `SkyADB-Pro` 前缀（CI 与 App 内更新校验依赖该命名），安装后桌面显示名为 `SkyADB(CutePZY fork)`。
-- 每个 Release 附带同名 `.sha256` 校验文件，校验值同时写在 Release 说明中；下载后可执行 `sha256sum -c SkyADB-Pro-{版本}-release.apk.sha256` 核对（从 v1.0.2 起的 Release 附带）。
+- 前往 [Releases 页面](https://github.com/ThePZY3473/SkyADB/releases/latest) 下载最新的 `SkyADB-{版本}-release.apk`，安装后桌面显示名为 `SkyADB(CutePZY fork)`。
+- **包名已变更为 `com.CutePZY.SkyADB`**：与旧的 `SkyADB-Pro`（`com.qwadb.skyadb3`）不是同一个应用，升级前请先卸载旧版，旧版的设置与最近设备不会自动迁移。
+- 每个 Release 附带同名 `.sha256` 校验文件，校验值同时写在 Release 说明中；下载后可执行 `sha256sum -c SkyADB-{版本}-release.apk.sha256` 核对（从 v1.0.2 起的 Release 附带）。
 - `scrcpy-server-v4.1`（`assets/scrcpy/`）SHA-256：`deacb991ed2509715160ffdc7907e47b4160eb30d1566217e9047fd5b8850cae`
 
 ## 如何使用 / Usage
