@@ -13,12 +13,12 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.VolumeDown
@@ -35,7 +35,6 @@ import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -144,8 +143,11 @@ fun MirrorScreen(
         }
 
         if (controlsVisible) {
-            MirrorTopActions(
+            MirrorSideControls(
+                modifier = Modifier.align(Alignment.TopEnd),
                 bottomVisible = bottomVisible,
+                screenPowerOn = uiState.screenPowerOn,
+                audioEnabled = uiState.audioEnabled,
                 onHideAll = {
                     controlsVisible = false
                     bottomVisible = false
@@ -155,14 +157,6 @@ fun MirrorScreen(
                     viewModel.stop()
                     onBackClick()
                 },
-            )
-        }
-
-        if (controlsVisible && bottomVisible) {
-            MirrorControls(
-                modifier = Modifier.align(Alignment.BottomCenter),
-                screenPowerOn = uiState.screenPowerOn,
-                audioEnabled = uiState.audioEnabled,
                 onScreenPowerClick = viewModel::toggleScreenPower,
                 onAudioClick = viewModel::toggleAudioEnabled,
                 onKey = viewModel::sendKey,
@@ -181,101 +175,74 @@ fun MirrorScreen(
 private const val DoubleBackExitIntervalMillis = 400L
 
 @Composable
-private fun MirrorTopActions(
+private fun MirrorSideControls(
+    modifier: Modifier,
     bottomVisible: Boolean,
+    screenPowerOn: Boolean,
+    audioEnabled: Boolean,
     onHideAll: () -> Unit,
     onToggleControls: () -> Unit,
     onClose: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(12.dp),
-        horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // 隐藏全部按钮：进入纯净操作界面，单击返回键/侧滑返回一次即可恢复。
-        MirrorLabeledButton(
-            icon = Icons.Outlined.HideSource,
-            label = stringResource(R.string.mirror_label_hide),
-            contentDescription = stringResource(R.string.mirror_hide_all_desc),
-            onClick = onHideAll,
-        )
-        MirrorLabeledButton(
-            icon = Icons.Outlined.MoreVert,
-            label = stringResource(R.string.mirror_label_controls),
-            contentDescription = stringResource(
-                if (bottomVisible) R.string.mirror_hide_controls_desc else R.string.mirror_show_controls_desc,
-            ),
-            onClick = onToggleControls,
-        )
-        MirrorLabeledButton(
-            icon = Icons.Outlined.Close,
-            label = stringResource(R.string.mirror_label_exit),
-            contentDescription = stringResource(R.string.mirror_close_desc),
-            onClick = onClose,
-        )
-    }
-}
-
-@Composable
-private fun MirrorControls(
-    modifier: Modifier,
-    screenPowerOn: Boolean,
-    audioEnabled: Boolean,
     onScreenPowerClick: () -> Unit,
     onAudioClick: () -> Unit,
     onKey: (Int) -> Unit,
 ) {
-    Card(
+    // 顶部操作与展开后的控制键统一放在右侧一列；横屏或小屏时可滚动，避免按键被裁掉。
+    Column(
         modifier = modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(12.dp),
-        shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Black.copy(alpha = 0.50f)),
+            .statusBarsPadding()
+            .padding(12.dp)
+            .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.End,
     ) {
-        Column(
-            modifier = Modifier.padding(vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                MirrorLabeledButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.action_back), stringResource(R.string.action_back)) { onKey(KeyEvent.KEYCODE_BACK) }
-                MirrorLabeledButton(Icons.Outlined.Home, stringResource(R.string.mirror_label_home), "Home") { onKey(KeyEvent.KEYCODE_HOME) }
-                MirrorLabeledButton(Icons.Outlined.Apps, stringResource(R.string.mirror_label_recent), stringResource(R.string.mirror_recent_tasks_desc)) { onKey(KeyEvent.KEYCODE_APP_SWITCH) }
-                MirrorLabeledButton(Icons.Outlined.PowerSettingsNew, stringResource(R.string.mirror_label_power), stringResource(R.string.remote_power_title)) { onKey(KeyEvent.KEYCODE_POWER) }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                MirrorLabeledButton(Icons.AutoMirrored.Outlined.VolumeDown, stringResource(R.string.mirror_label_volume_down), stringResource(R.string.mirror_volume_down_desc)) { onKey(KeyEvent.KEYCODE_VOLUME_DOWN) }
-                MirrorLabeledButton(Icons.AutoMirrored.Outlined.VolumeUp, stringResource(R.string.mirror_label_volume_up), stringResource(R.string.mirror_volume_up_desc)) { onKey(KeyEvent.KEYCODE_VOLUME_UP) }
-                // 接管音频开关：开/关设备音频输出，避免设备无声音；与观看模式共用同一设置。
-                MirrorLabeledButton(
-                    icon = if (audioEnabled) Icons.AutoMirrored.Outlined.VolumeUp else Icons.AutoMirrored.Outlined.VolumeOff,
-                    label = stringResource(R.string.mirror_label_audio),
-                    contentDescription = stringResource(
-                        if (audioEnabled) R.string.mirror_audio_on_desc else R.string.mirror_audio_off_desc,
-                    ),
-                    tint = if (audioEnabled) Color.White else Color.White.copy(alpha = 0.45f),
-                    onClick = onAudioClick,
-                )
-                MirrorLabeledButton(
-                    icon = if (screenPowerOn) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                    label = stringResource(R.string.mirror_label_privacy),
-                    contentDescription = stringResource(
-                        if (screenPowerOn) R.string.mirror_privacy_on_desc else R.string.mirror_privacy_off_desc,
-                    ),
-                    onClick = onScreenPowerClick,
-                )
-            }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            // 隐藏全部按钮：进入纯净操作界面，单击返回键/侧滑返回一次即可恢复。
+            MirrorLabeledButton(
+                icon = Icons.Outlined.HideSource,
+                label = stringResource(R.string.mirror_label_hide),
+                contentDescription = stringResource(R.string.mirror_hide_all_desc),
+                onClick = onHideAll,
+            )
+            MirrorLabeledButton(
+                icon = Icons.Outlined.MoreVert,
+                label = stringResource(R.string.mirror_label_controls),
+                contentDescription = stringResource(
+                    if (bottomVisible) R.string.mirror_hide_controls_desc else R.string.mirror_show_controls_desc,
+                ),
+                onClick = onToggleControls,
+            )
+            MirrorLabeledButton(
+                icon = Icons.Outlined.Close,
+                label = stringResource(R.string.mirror_label_exit),
+                contentDescription = stringResource(R.string.mirror_close_desc),
+                onClick = onClose,
+            )
+        }
+        if (bottomVisible) {
+            MirrorLabeledButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.action_back), stringResource(R.string.action_back)) { onKey(KeyEvent.KEYCODE_BACK) }
+            MirrorLabeledButton(Icons.Outlined.Home, stringResource(R.string.mirror_label_home), "Home") { onKey(KeyEvent.KEYCODE_HOME) }
+            MirrorLabeledButton(Icons.Outlined.Apps, stringResource(R.string.mirror_label_recent), stringResource(R.string.mirror_recent_tasks_desc)) { onKey(KeyEvent.KEYCODE_APP_SWITCH) }
+            MirrorLabeledButton(Icons.Outlined.PowerSettingsNew, stringResource(R.string.mirror_label_power), stringResource(R.string.remote_power_title)) { onKey(KeyEvent.KEYCODE_POWER) }
+            MirrorLabeledButton(Icons.AutoMirrored.Outlined.VolumeDown, stringResource(R.string.mirror_label_volume_down), stringResource(R.string.mirror_volume_down_desc)) { onKey(KeyEvent.KEYCODE_VOLUME_DOWN) }
+            MirrorLabeledButton(Icons.AutoMirrored.Outlined.VolumeUp, stringResource(R.string.mirror_label_volume_up), stringResource(R.string.mirror_volume_up_desc)) { onKey(KeyEvent.KEYCODE_VOLUME_UP) }
+            // 接管音频开关：开/关设备音频输出，避免设备无声音；与观看模式共用同一设置。
+            MirrorLabeledButton(
+                icon = if (audioEnabled) Icons.AutoMirrored.Outlined.VolumeUp else Icons.AutoMirrored.Outlined.VolumeOff,
+                label = stringResource(R.string.mirror_label_audio),
+                contentDescription = stringResource(
+                    if (audioEnabled) R.string.mirror_audio_on_desc else R.string.mirror_audio_off_desc,
+                ),
+                tint = if (audioEnabled) Color.White else Color.White.copy(alpha = 0.45f),
+                onClick = onAudioClick,
+            )
+            MirrorLabeledButton(
+                icon = if (screenPowerOn) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                label = stringResource(R.string.mirror_label_privacy),
+                contentDescription = stringResource(
+                    if (screenPowerOn) R.string.mirror_privacy_on_desc else R.string.mirror_privacy_off_desc,
+                ),
+                onClick = onScreenPowerClick,
+            )
         }
     }
 }

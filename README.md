@@ -77,7 +77,7 @@ SkyADB-Pro is an optimized and improved version of SkyADB, designed for fast and
 
 ### 屏幕镜像 / Screen Mirror
 
-控制模式实时镜像目标设备屏幕，支持远程触控与底部按键（返回 / 主页 / 最近 / 电源 / 音量 / 音频 / 隐私屏）；观看模式仅查看画面。
+控制模式实时镜像目标设备屏幕，支持远程多点触控与右侧按键列（返回 / 主页 / 最近 / 电源 / 音量 / 音频 / 隐私屏）；观看模式仅查看画面。
 
 <p align="center">
   <img src="效果展示图/屏幕镜像控制模式.jpg" alt="屏幕镜像-控制模式" width="260">
