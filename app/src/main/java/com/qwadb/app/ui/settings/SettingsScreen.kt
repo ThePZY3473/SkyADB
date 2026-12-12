@@ -435,7 +435,7 @@ private fun SettingsContent(
                     SettingBlock(
                         icon = Icons.AutoMirrored.Outlined.OpenInNew,
                         title = stringResource(R.string.settings_project_url_title),
-                        description = "CN-QiuWan/SkyADB-Pro",
+                        description = "ThePZY3473/SkyADB-Pro",
                         onClick = { uriHandler.openUri(ProjectUrl) },
                     )
                     SettingBlock(
@@ -468,7 +468,7 @@ private fun SettingsContent(
     }
 }
 
-private const val ProjectUrl = "https://github.com/CN-QiuWan/SkyADB-Pro"
+private const val ProjectUrl = "https://github.com/ThePZY3473/SkyADB-Pro"
 private const val ContactEmail = "3948501479@qq.com"
 
 /** 画质参数输入项：标签 + 说明 + 输入框。 */

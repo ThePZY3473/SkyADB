@@ -405,7 +405,7 @@ class SettingsViewModel(
 
     /** 兜底构造 GitHub Releases 的 APK 下载地址。 */
     private fun fallbackApkUrl(version: String): String =
-        "https://github.com/CN-QiuWan/SkyADB-Pro/releases/download/v$version/SkyADB-Pro-$version-release.apk"
+        "https://github.com/ThePZY3473/SkyADB-Pro/releases/download/v$version/SkyADB-Pro-$version-release.apk"
 
     /**
      * 简单版本号比较：按 '.' 分段比较数字，candidate > current 返回 true。
@@ -542,4 +542,4 @@ sealed interface UpdateDownloadStatus {
     data object Failed : UpdateDownloadStatus
 }
 
-private const val UpdateCheckUrl = "https://api.github.com/repos/CN-QiuWan/SkyADB-Pro/releases/latest"
+private const val UpdateCheckUrl = "https://api.github.com/repos/ThePZY3473/SkyADB-Pro/releases/latest"

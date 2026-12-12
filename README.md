@@ -146,10 +146,10 @@ SkyADB-Pro is an optimized and improved version of SkyADB, designed for fast and
 
 ## 下载 / Download
 
-[![最新版本](https://img.shields.io/github/v/release/CN-QiuWan/SkyADB-Pro?label=release)](https://github.com/CN-QiuWan/SkyADB-Pro/releases/latest)
+[![最新版本](https://img.shields.io/github/v/release/ThePZY3473/SkyADB-Pro?label=release)](https://github.com/ThePZY3473/SkyADB-Pro/releases/latest)
 
-- 前往 [Releases 页面](https://github.com/CN-QiuWan/SkyADB-Pro/releases/latest) 下载最新的 `SkyADB-Pro-{版本}-release.apk`。
-- 每个 Release 附带同名 `.sha256` 校验文件，校验值同时写在 Release 说明中；下载后可执行 `sha256sum -c SkyADB-Pro-{版本}-release.apk.sha256` 核对（1.0.1 及更早版本未附带）。
+- 前往 [Releases 页面](https://github.com/ThePZY3473/SkyADB-Pro/releases/latest) 下载最新的 `SkyADB-Pro-{版本}-release.apk`。
+- 每个 Release 附带同名 `.sha256` 校验文件，校验值同时写在 Release 说明中；下载后可执行 `sha256sum -c SkyADB-Pro-{版本}-release.apk.sha256` 核对（从 v1.0.2 起的 Release 附带）。
 - `scrcpy-server-v4.1`（`assets/scrcpy/`）SHA-256：`deacb991ed2509715160ffdc7907e47b4160eb30d1566217e9047fd5b8850cae`
 
 ## 如何使用 / Usage
@@ -221,6 +221,7 @@ export KEY_PASSWORD=password
 - **版权声明**：
   - Copyright (C) 2026 github.com/sky22333 (SkyADB)
   - Copyright (C) 2026 CN-QiuWan (SkyADB-Pro)
+  - Copyright (C) 2026 ThePZY3473 (SkyADB-Pro 分发版)
 - **许可要点**：
   - 你可以自由使用、修改、分发本软件；
   - 分发时必须保留版权声明与本许可证全文；

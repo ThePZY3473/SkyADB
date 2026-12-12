@@ -221,7 +221,7 @@ SkyADB-Pro/
 - **版本号方案**：正式版 `versionCode = (MAJOR * 10000 + MINOR * 100 + PATCH) * 10 + 9`。例如 `1.0.0=100009`、`1.0.1=100019`。
 - 本地默认 `versionCode=1000`、`versionName=1.0.0`（兜底值），正式包必须由 CI 注入 `VERSION_CODE` / `VERSION_NAME`；次版本与修订版本必须小于 100，否则 versionCode 会串号。
 - **命名规范（关键）**：发布 tag 用 `v{版本}`（如 `v1.0.1`）；**发行 APK 文件名不带 v**，固定为 `SkyADB-Pro-{版本}-release.apk`。
-  - 依据 `ui/settings/SettingsViewModel.kt`：`fallbackApkUrl` = `https://github.com/CN-QiuWan/SkyADB-Pro/releases/download/v$version/SkyADB-Pro-$version-release.apk`，`downloadUpdate` 的 `preferredFileName` = `SkyADB-Pro-$latestVersion-release.apk`；文件名带 v 会导致 assets 解析走兜底时 404。
+  - 依据 `ui/settings/SettingsViewModel.kt`：`fallbackApkUrl` = `https://github.com/ThePZY3473/SkyADB-Pro/releases/download/v$version/SkyADB-Pro-$version-release.apk`，`downloadUpdate` 的 `preferredFileName` = `SkyADB-Pro-$latestVersion-release.apk`；文件名带 v 会导致 assets 解析走兜底时 404。
   - 更新检测只看 Release 的 `tag_name`（`removePrefix("v")` 后与 `BuildConfig.VERSION_NAME` 比较），与文件名无关；文件名只影响下载链路。
 - 正式发布由 GitHub Actions（`android-ci.yml`，手动 `workflow_dispatch`）触发，输入 `v主.次.修`；测试版走 `android-beta-release.yml`，输入基础版本号，流水线自动追加 `-beta`。
 - 发布流水线会校验标签：标签已存在时必须指向当前提交，否则直接失败；标签不存在则基于当前提交自动创建并推送，避免「同一个 tag 挂上不同代码」。
