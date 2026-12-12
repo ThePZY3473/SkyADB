@@ -146,14 +146,11 @@ SkyADB-Pro is an optimized and improved version of SkyADB, designed for fast and
 
 ## 下载 / Download
 
-- **SkyADB-Pro-1.0.1-release.apk**：可前往 Releases 页面获取最新版本。
-- 新发布的 Release 会同时提供同名 `.sha256` 校验文件，可用 `sha256sum -c SkyADB-Pro-1.0.1-release.apk.sha256` 核对（1.0.1 及更早版本未附带）。
-- 安全校验码：
-  SkyADB-Pro-1.0.1-release.apk
-  SHA-256: f1389f838851df84e522b9395cfdbfceb0c42361a0508ce7346c93cc30f6c856
+[![最新版本](https://img.shields.io/github/v/release/CN-QiuWan/SkyADB-Pro?label=release)](https://github.com/CN-QiuWan/SkyADB-Pro/releases/latest)
 
-scrcpy-server-v4.1 (assets/scrcpy/)
-SHA-256: deacb991ed2509715160ffdc7907e47b4160eb30d1566217e9047fd5b8850cae
+- 前往 [Releases 页面](https://github.com/CN-QiuWan/SkyADB-Pro/releases/latest) 下载最新的 `SkyADB-Pro-{版本}-release.apk`。
+- 每个 Release 附带同名 `.sha256` 校验文件，校验值同时写在 Release 说明中；下载后可执行 `sha256sum -c SkyADB-Pro-{版本}-release.apk.sha256` 核对（1.0.1 及更早版本未附带）。
+- `scrcpy-server-v4.1`（`assets/scrcpy/`）SHA-256：`deacb991ed2509715160ffdc7907e47b4160eb30d1566217e9047fd5b8850cae`
 
 ## 如何使用 / Usage
 
@@ -170,7 +167,7 @@ SHA-256: deacb991ed2509715160ffdc7907e47b4160eb30d1566217e9047fd5b8850cae
 ```
 CI 会在 push / PR 时自动执行单元测试与 Debug 构建；正式版与测试版由维护者手动触发发布流水线。
 
-签名所需密钥通过环境变量注入，不会写入源码：
+签名所需密钥通过环境变量注入，不会写入源码；证书必须是 JKS 格式，四个变量缺任意一个都不会启用签名：
 
 ```bash
 export SIGNING_STORE_FILE=/path/to/keystore.jks
@@ -190,6 +187,7 @@ export KEY_PASSWORD=password
 - DataStore Preferences
 - Kadb 2.1.3
 - scrcpy-server 4.1
+- fastboot-java（USB OTG Fastboot）
 - OkHttp 5.3.2 / Okio
 - CameraX（扫码相机）
 - ZXing（二维码解析）
@@ -202,6 +200,10 @@ export KEY_PASSWORD=password
 - 编译目标：compileSdk 37，targetSdk 37。
 - Android 17 局域网：需声明并运行时申请 `ACCESS_LOCAL_NETWORK`，用于 mDNS 发现、网段扫描和 WiFi ADB 连接。
 - 被连接设备：以目标设备是否支持 ADB over TCP / Wireless Debugging 为准。
+
+## 文档 / Docs
+
+- 项目架构、开发与维护规范、发布流程、已知风险：[docs/README.md](docs/README.md)
 
 ## 鸣谢 / Credits
 
