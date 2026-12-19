@@ -269,13 +269,15 @@ class HomeViewModel(
 
     private fun updateForm(ip: String, port: String) {
         val validation = validateForm(ip, port)
+        val connecting = connectionJob?.isActive == true
         state.value = state.value.copy(
             ip = ip,
             port = port,
             ipError = validation.ipError,
             portError = validation.portError,
-            connectEnabled = validation.isValid,
-            operationStatus = OperationStatus.Idle,
+            connectEnabled = validation.isValid && !connecting,
+            // 连接期间保留当前状态提示，避免编辑表单把“正在连接”重置为 Idle。
+            operationStatus = if (connecting) state.value.operationStatus else OperationStatus.Idle,
         )
     }
 

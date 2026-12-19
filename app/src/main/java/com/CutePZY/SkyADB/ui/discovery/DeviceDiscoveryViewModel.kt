@@ -85,6 +85,7 @@ class DeviceDiscoveryViewModel(
     }
 
     fun stopDiscovery() {
+        stopScan()
         discoveryActive = false
         mdnsDiscovery.stop()
     }
