@@ -90,7 +90,7 @@ fun RemoteControlScreen(
             uiState = uiState,
             onDismiss = { showCustomKeys = false },
             onInputChanged = viewModel::onCustomKeyInputChanged,
-            onAdd = viewModel::addCustomKey,
+            onAdd = { viewModel.addCustomKey(uiState.customKeyInput) },
             onRemove = viewModel::removeCustomKey,
             onClear = viewModel::clearCustomKeys,
             onKeyClick = { sequence ->
