@@ -40,6 +40,13 @@ android {
     }
 
     buildTypes {
+        debug {
+            // 环境变量提供完整的发布签名密钥时（例如 CI），Debug 构建也使用该签名，
+            // 使构建校验产出的 APK 可以覆盖安装到已发布的正式版上。
+            if (releaseSigningEnabled) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = false

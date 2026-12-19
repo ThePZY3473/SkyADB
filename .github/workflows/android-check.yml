@@ -26,6 +26,9 @@ jobs:
     steps:
       - name: 拉取代码
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
 
       - name: 配置 JDK
         uses: actions/setup-java@v5
@@ -52,6 +55,76 @@ jobs:
           kotlin.daemon.jvmargs=-Xmx1g -XX:MaxMetaspaceSize=512m
           EOF
 
+      - name: 解析 latest 版本号
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          TAG=""
+          # 优先读取 GitHub latest Release 的标签；API 不可用时回退到最新 git 标签
+          if command -v gh >/dev/null 2>&1; then
+            TAG="$(gh api "repos/${REPO}/releases/latest" --jq '.tag_name' 2>/dev/null || true)"
+          fi
+          if [[ -z "${TAG}" ]]; then
+            TAG="$(git tag --list 'v*' --sort=-v:refname | head -n 1 || true)"
+          fi
+
+          VERSION_NAME="1.0.0"
+          VERSION_CODE="1000"
+          if [[ -n "${TAG}" ]]; then
+            BASE="${TAG#v}"
+            CHANNEL_SUFFIX=""
+            if [[ "${BASE}" == *-beta ]]; then
+              BASE="${BASE%-beta}"
+              CHANNEL_SUFFIX="-beta"
+            fi
+            if [[ "${BASE}" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+              IFS='.' read -r MAJOR MINOR PATCH <<< "${BASE}"
+              if (( MINOR <= 99 && PATCH <= 99 )); then
+                VERSION_NAME="${BASE}${CHANNEL_SUFFIX}"
+                if [[ "${CHANNEL_SUFFIX}" == "-beta" ]]; then
+                  VERSION_CODE=$(((MAJOR * 10000 + MINOR * 100 + PATCH) * 10 + 1))
+                else
+                  VERSION_CODE=$(((MAJOR * 10000 + MINOR * 100 + PATCH) * 10 + 9))
+                fi
+              else
+                echo "::warning::latest 标签 ${TAG} 的次版本或修订版本超过 99，使用默认版本号。"
+              fi
+            else
+              echo "::warning::latest 标签 ${TAG} 格式无效，使用默认版本号。"
+            fi
+          else
+            echo "::warning::未找到 latest Release 或 git 标签，使用默认版本号。"
+          fi
+
+          {
+            echo "latest_tag=${TAG}"
+            echo "version_name=${VERSION_NAME}"
+            echo "version_code=${VERSION_CODE}"
+          } >> "${GITHUB_OUTPUT}"
+          echo "本次构建版本：${VERSION_NAME} (${VERSION_CODE})，来源：${TAG:-默认}"
+
+      - name: 解码发布签名密钥
+        id: signing
+        env:
+          SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${SIGNING_KEY_BASE64}" || -z "${KEY_ALIAS}" || -z "${KEY_STORE_PASSWORD}" || -z "${KEY_PASSWORD}" ]]; then
+            echo "::warning::未获取到发布签名密钥（fork 仓库的 PR 无法读取 secrets），将回退默认 Debug 签名。"
+            echo "available=false" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          mkdir -p "${RUNNER_TEMP}/signing"
+          echo "${SIGNING_KEY_BASE64}" | base64 --decode > "${RUNNER_TEMP}/signing/release.jks"
+          chmod 600 "${RUNNER_TEMP}/signing/release.jks"
+          echo "available=true" >> "${GITHUB_OUTPUT}"
+
       - name: 运行单元测试
         run: bash ./gradlew testDebugUnitTest
 
@@ -60,7 +133,27 @@ jobs:
         run: bash ./gradlew lintDebug
 
       - name: 构建 Debug APK
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          SIGNING_STORE_FILE: ${{ steps.signing.outputs.available == 'true' && format('{0}/signing/release.jks', runner.temp) || '' }}
+          KEY_ALIAS: ${{ steps.signing.outputs.available == 'true' && secrets.KEY_ALIAS || '' }}
+          KEY_STORE_PASSWORD: ${{ steps.signing.outputs.available == 'true' && secrets.KEY_STORE_PASSWORD || '' }}
+          KEY_PASSWORD: ${{ steps.signing.outputs.available == 'true' && secrets.KEY_PASSWORD || '' }}
         run: bash ./gradlew assembleDebug
+
+      - name: 校验 APK 版本与签名
+        if: steps.signing.outputs.available == 'true'
+        run: |
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk/debug -name '*.apk' | head -n 1)"
+          if [[ -z "${APK}" ]]; then
+            echo "未找到 Debug APK 产物。" >&2
+            exit 1
+          fi
+          echo "APK: ${APK}"
+          "${ANDROID_HOME}/build-tools/37.0.0/aapt2" dump badging "${APK}" | grep -E '^package:'
+          "${ANDROID_HOME}/build-tools/37.0.0/apksigner" verify --print-certs "${APK}"
 
       - name: 上传测试与 Lint 报告
         if: always()
@@ -79,3 +172,7 @@ jobs:
           name: debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: ignore
+
+      - name: 清理临时签名材料
+        if: always()
+        run: rm -rf "${RUNNER_TEMP}/signing"
