@@ -4,23 +4,27 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,11 +44,9 @@ import com.CutePZY.SkyADB.R
 import com.CutePZY.SkyADB.model.OperationStatus
 import com.CutePZY.SkyADB.ui.miuix.components.AppIcons
 import com.CutePZY.SkyADB.ui.miuix.components.Button
-import com.CutePZY.SkyADB.ui.miuix.components.FlatButton
 import com.CutePZY.SkyADB.ui.miuix.components.MiuixErrorText
 import com.CutePZY.SkyADB.ui.miuix.components.MiuixHintText
 import com.CutePZY.SkyADB.ui.miuix.components.MiuixTopBar
-import com.CutePZY.SkyADB.ui.miuix.components.SectionHeader
 import com.CutePZY.SkyADB.ui.miuix.components.TextField
 import com.CutePZY.SkyADB.ui.remote.RemoteControlUiState
 import com.CutePZY.SkyADB.ui.remote.RemoteControlViewModel
@@ -73,18 +75,30 @@ fun RemoteControlScreen(
     viewModel: RemoteControlViewModel = viewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    var showCustomKeys by remember { mutableStateOf(false) }
 
     RemoteControlContent(
         bottomPadding = bottomPadding,
         uiState = uiState,
         onBackClick = onBackClick,
         onKeyClick = viewModel::sendKey,
-        onCustomKeyInputChanged = viewModel::onCustomKeyInputChanged,
-        onAddCustomKey = viewModel::addCustomKey,
-        onRemoveCustomKey = viewModel::removeCustomKey,
-        onClearCustomKeys = viewModel::clearCustomKeys,
-        onCustomKeyClick = viewModel::sendCustomKey,
+        onOpenCustomKeys = { showCustomKeys = true },
     )
+
+    if (showCustomKeys) {
+        CustomKeysDialog(
+            uiState = uiState,
+            onDismiss = { showCustomKeys = false },
+            onInputChanged = viewModel::onCustomKeyInputChanged,
+            onAdd = viewModel::addCustomKey,
+            onRemove = viewModel::removeCustomKey,
+            onClear = viewModel::clearCustomKeys,
+            onKeyClick = { sequence ->
+                viewModel.sendCustomKey(sequence)
+                showCustomKeys = false
+            },
+        )
+    }
 }
 
 @Composable
@@ -93,70 +107,80 @@ private fun RemoteControlContent(
     uiState: RemoteControlUiState,
     onBackClick: () -> Unit,
     onKeyClick: (RemoteKey) -> Unit,
-    onCustomKeyInputChanged: (String) -> Unit,
-    onAddCustomKey: (String) -> Unit,
-    onRemoveCustomKey: (String) -> Unit,
-    onClearCustomKeys: () -> Unit,
-    onCustomKeyClick: (String) -> Unit,
+    onOpenCustomKeys: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize().padding(bottom = bottomPadding)) {
         MiuixTopBar(
             title = stringResource(R.string.remote_title),
             subtitle = stringResource(R.string.remote_subtitle),
             onBackClick = onBackClick,
+            actions = {
+                IconButton(onClick = onOpenCustomKeys) {
+                    Icon(
+                        imageVector = AppIcons.Keyboard,
+                        contentDescription = stringResource(R.string.remote_custom_keys_title),
+                    )
+                }
+            },
         )
-
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 20.dp,
-                top = 8.dp,
-                end = 20.dp,
-                bottom = 20.dp + bottomPadding,
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item { RemoteStatus(status = uiState.status) }
-
-            item { RemotePanel(onKeyClick = onKeyClick) }
-
-            item { SectionHeader(title = stringResource(R.string.remote_custom_keys_title)) }
-
-            item {
-                CustomKeysCard(
-                    customKeys = uiState.customKeys,
-                    input = uiState.customKeyInput,
-                    error = uiState.customKeyError,
-                    onInputChanged = onCustomKeyInputChanged,
-                    onAdd = onAddCustomKey,
-                    onRemove = onRemoveCustomKey,
-                    onClear = onClearCustomKeys,
-                    onKeyClick = onCustomKeyClick,
-                )
-            }
-        }
+        RemoteStatus(status = uiState.status)
+        RemotePanel(modifier = Modifier.weight(1f).fillMaxWidth(), onKeyClick = onKeyClick)
     }
 }
 
 @Composable
-private fun RemotePanel(onKeyClick: (RemoteKey) -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = MiuixTheme.colorScheme.surfaceContainer,
+private fun RemotePanel(modifier: Modifier = Modifier, onKeyClick: (RemoteKey) -> Unit) {
+    BoxWithConstraints(
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+        val landscape = maxWidth >= 480.dp && maxWidth > maxHeight
+        val directionSize = (maxHeight - if (landscape) 80.dp else 272.dp).coerceIn(144.dp, 224.dp)
+        Surface(
+            modifier = if (landscape) {
+                Modifier.widthIn(max = 640.dp).fillMaxSize()
+            } else {
+                Modifier.widthIn(max = 320.dp).fillMaxHeight().fillMaxWidth()
+            },
+            shape = RoundedCornerShape(32.dp),
+            color = MiuixTheme.colorScheme.surfaceContainer,
         ) {
-            RemoteRow(powerKeys, onKeyClick)
-            DirectionPad(diameter = 204.dp, onKeyClick = onKeyClick)
-            RemoteRow(navigationKeys, onKeyClick)
-            RemoteRow(volumeKeys, onKeyClick)
-            RemoteRow(mediaKeys, onKeyClick)
+            if (landscape) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        verticalArrangement = Arrangement.SpaceEvenly,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        RemoteRow(powerKeys, onKeyClick)
+                        DirectionPad(directionSize, onKeyClick)
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        verticalArrangement = Arrangement.SpaceEvenly,
+                    ) {
+                        RemoteRow(navigationKeys, onKeyClick)
+                        RemoteRow(volumeKeys, onKeyClick)
+                        RemoteRow(mediaKeys, onKeyClick)
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.SpaceEvenly,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    RemoteRow(powerKeys, onKeyClick)
+                    DirectionPad(directionSize, onKeyClick)
+                    RemoteRow(navigationKeys, onKeyClick)
+                    RemoteRow(volumeKeys, onKeyClick)
+                    RemoteRow(mediaKeys, onKeyClick)
+                }
+            }
         }
     }
 }
@@ -245,7 +269,7 @@ private fun RemoteRow(keys: List<KeyAction>, onKeyClick: (RemoteKey) -> Unit) {
         keys.forEach { (key, icon) ->
             RemoteKeySurface(
                 key = key,
-                modifier = Modifier.weight(1f).height(60.dp),
+                modifier = Modifier.weight(1f).height(56.dp),
                 onKeyClick = onKeyClick,
                 shape = RoundedCornerShape(18.dp),
                 color = MiuixTheme.colorScheme.surfaceContainerHigh,
@@ -276,7 +300,7 @@ private fun RemoteKeySurface(
     key: RemoteKey,
     modifier: Modifier,
     onKeyClick: (RemoteKey) -> Unit,
-    shape: Shape,
+    shape: Shape = RoundedCornerShape(18.dp),
     color: Color,
     content: @Composable () -> Unit,
 ) {
@@ -301,30 +325,29 @@ private fun RemoteStatus(status: OperationStatus) {
         is OperationStatus.Failed ->
             stringResource(R.string.device_status_error_format, status.text, status.suggestion)
     }
-    if (status !is OperationStatus.Idle) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(32.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .clickable(
-                    enabled = status is OperationStatus.Failed,
-                    role = Role.Button,
-                ) { showDetails = true },
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = text,
-                color = when (status) {
-                    is OperationStatus.Failed -> MiuixTheme.colorScheme.error
-                    is OperationStatus.Success -> MiuixTheme.colorScheme.primary
-                    else -> MiuixTheme.colorScheme.onSurfaceVariantSummary
-                },
-                style = MiuixTheme.textStyles.footnote1,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(32.dp)
+            .padding(horizontal = 20.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(
+                enabled = status is OperationStatus.Failed,
+                role = Role.Button,
+            ) { showDetails = true },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            color = if (status is OperationStatus.Failed) {
+                MiuixTheme.colorScheme.error
+            } else {
+                MiuixTheme.colorScheme.onSurfaceVariantSummary
+            },
+            style = MiuixTheme.textStyles.footnote1,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
     if (showDetails && status is OperationStatus.Failed) {
         WindowDialog(
@@ -345,94 +368,110 @@ private fun RemoteStatus(status: OperationStatus) {
 }
 
 @Composable
-private fun CustomKeysCard(
-    customKeys: List<String>,
-    input: String,
-    error: String?,
+private fun CustomKeysDialog(
+    uiState: RemoteControlUiState,
+    onDismiss: () -> Unit,
     onInputChanged: (String) -> Unit,
-    onAdd: (String) -> Unit,
+    onAdd: () -> Unit,
     onRemove: (String) -> Unit,
     onClear: () -> Unit,
     onKeyClick: (String) -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+    WindowDialog(
+        show = true,
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.remote_custom_keys_title),
     ) {
-        TextField(
-            value = input,
-            onValueChange = onInputChanged,
-            modifier = Modifier.fillMaxWidth(),
-            label = stringResource(R.string.remote_custom_key_label),
-            useLabelAsPlaceholder = false,
-            singleLine = true,
-        )
-        if (error != null) {
-            MiuixErrorText(text = error)
-        } else {
-            MiuixHintText(text = stringResource(R.string.remote_custom_key_hint))
-        }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(
-                onClick = { onAdd(input) },
-                enabled = input.isNotBlank(),
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.buttonColorsPrimary(),
-            ) {
-                Text(stringResource(R.string.remote_add_custom_key))
-            }
-            Button(
-                onClick = onClear,
-                enabled = customKeys.isNotEmpty(),
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(stringResource(R.string.remote_clear_custom_keys))
-            }
-        }
-
-        if (customKeys.isEmpty()) {
-            Text(
-                text = stringResource(R.string.remote_custom_key_empty),
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                style = MiuixTheme.textStyles.body2,
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 420.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            TextField(
+                value = uiState.customKeyInput,
+                onValueChange = onInputChanged,
+                modifier = Modifier.fillMaxWidth(),
+                label = stringResource(R.string.remote_custom_key_label),
+                useLabelAsPlaceholder = false,
+                singleLine = true,
             )
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                customKeys.forEach { sequence ->
-                    Surface(
-                        onClick = { onKeyClick(sequence) },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        color = MiuixTheme.colorScheme.surfaceContainerHigh,
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = 14.dp, end = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            if (uiState.customKeyError != null) {
+                MiuixErrorText(text = uiState.customKeyError)
+            } else {
+                MiuixHintText(text = stringResource(R.string.remote_custom_key_hint))
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(
+                    onClick = onAdd,
+                    enabled = uiState.customKeyInput.isNotBlank(),
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColorsPrimary(),
+                ) {
+                    Text(stringResource(R.string.remote_add_custom_key))
+                }
+                Button(
+                    onClick = onClear,
+                    enabled = uiState.customKeys.isNotEmpty(),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(stringResource(R.string.remote_clear_custom_keys))
+                }
+            }
+
+            if (uiState.customKeys.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.remote_custom_key_empty),
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    style = MiuixTheme.textStyles.body2,
+                )
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    uiState.customKeys.forEach { sequence ->
+                        Surface(
+                            onClick = { onKeyClick(sequence) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            color = MiuixTheme.colorScheme.surfaceContainerHigh,
                         ) {
-                            Text(
-                                text = sequence,
-                                modifier = Modifier.weight(1f),
-                                style = MiuixTheme.textStyles.body1,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            IconButton(
-                                onClick = { onRemove(sequence) },
-                                modifier = Modifier.size(40.dp),
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 14.dp, end = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                Icon(
-                                    imageVector = MiuixIcons.Delete,
-                                    contentDescription = stringResource(R.string.remote_delete_custom_key),
-                                    modifier = Modifier.size(20.dp),
+                                Text(
+                                    text = sequence,
+                                    modifier = Modifier.weight(1f),
+                                    style = MiuixTheme.textStyles.body1,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
+                                IconButton(
+                                    onClick = { onRemove(sequence) },
+                                    modifier = Modifier.size(40.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = MiuixIcons.Delete,
+                                        contentDescription = stringResource(R.string.remote_delete_custom_key),
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
                             }
                         }
                     }
                 }
+            }
+
+            Button(
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColorsPrimary(),
+            ) {
+                Text(stringResource(R.string.action_confirm))
             }
         }
     }
@@ -445,8 +484,8 @@ private data class KeyAction(
 
 private val powerKeys = listOf(
     KeyAction(RemoteKey.Wakeup, AppIcons.Wake),
-    KeyAction(RemoteKey.Sleep, AppIcons.Sleep),
     KeyAction(RemoteKey.Power, AppIcons.Power),
+    KeyAction(RemoteKey.Sleep, AppIcons.Sleep),
 )
 
 private val navigationKeys = listOf(
@@ -457,8 +496,8 @@ private val navigationKeys = listOf(
 
 private val volumeKeys = listOf(
     KeyAction(RemoteKey.VolumeDown, AppIcons.VolumeDown),
-    KeyAction(RemoteKey.VolumeUp, MiuixIcons.VolumeUp),
     KeyAction(RemoteKey.Mute, MiuixIcons.VolumeOff),
+    KeyAction(RemoteKey.VolumeUp, MiuixIcons.VolumeUp),
 )
 
 private val mediaKeys = listOf(

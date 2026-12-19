@@ -229,7 +229,7 @@ private fun MirrorSideControls(
             MirrorLabeledButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.action_back), stringResource(R.string.action_back)) { onKey(KeyEvent.KEYCODE_BACK) }
             MirrorLabeledButton(Icons.Outlined.Apps, stringResource(R.string.mirror_label_recent), stringResource(R.string.mirror_recent_tasks_desc)) { onKey(KeyEvent.KEYCODE_APP_SWITCH) }
             MirrorLabeledButton(Icons.Outlined.Home, stringResource(R.string.mirror_label_home), "Home") { onKey(KeyEvent.KEYCODE_HOME) }
-            MirrorLabeledButton(Icons.Outlined.PowerSettingsNew, stringResource(R.string.mirror_label_power), stringResource(R.string.remote_power_title)) { onKey(KeyEvent.KEYCODE_POWER) }
+            MirrorLabeledButton(Icons.Outlined.PowerSettingsNew, stringResource(R.string.mirror_label_power), stringResource(R.string.remote_key_power)) { onKey(KeyEvent.KEYCODE_POWER) }
             MirrorLabeledButton(Icons.AutoMirrored.Outlined.VolumeDown, stringResource(R.string.mirror_label_volume_down), stringResource(R.string.mirror_volume_down_desc)) { onKey(KeyEvent.KEYCODE_VOLUME_DOWN) }
             MirrorLabeledButton(Icons.AutoMirrored.Outlined.VolumeUp, stringResource(R.string.mirror_label_volume_up), stringResource(R.string.mirror_volume_up_desc)) { onKey(KeyEvent.KEYCODE_VOLUME_UP) }
             // 接管音频开关：开/关设备音频输出，避免设备无声音；与观看模式共用同一设置。

@@ -78,7 +78,7 @@ You can connect using any of the following methods on the home screen:
 
 ## 3. Device Details
 
-After connecting, you enter the device details page. It shows the device name, connection state, and system information (brand, model, Android version, SDK, ABI, resolution, battery; over USB Fastboot it shows product, serial number, bootloader version, current slot, and userspace mode instead), and provides grouped tools:
+After connecting, you enter the device details page. It shows the device name, connection state, and system information (brand, manufacturer, model, device code, Android version, SDK, ABI, build, security patch, resolution, battery; over USB Fastboot it shows product, serial number, bootloader version, current slot, and userspace mode instead), and provides grouped tools:
 
 - **Screen**: Control mode (mirroring), Watch mode, Screenshot, Virtual remote.
 - **Apps**: App management, Local apps, Install APK, Online download.
@@ -108,7 +108,7 @@ After connecting to a device in Bootloader / Fastboot mode over USB OTG, the dev
 - **Control mode**: real-time target screen mirroring based on scrcpy, with remote multi-touch and a right-side button column (Back / Home / Recents / Power / Volume / Audio / Privacy screen).
 - **Watch mode**: view the screen only, without sending control actions.
 - **Screenshot**: run `screencap` to pull a screenshot to the local cache and preview it; the save location is chosen by the user when needed.
-- **Virtual remote**: simulates common keys such as Back, Home, Recents, D-pad, OK, Volume, Mute, and media controls, and supports custom key combinations. Suitable for TVs, boxes, and other devices without touch input.
+- **Virtual remote**: uses a physical-remote-style panel with 17 keys including Wake, Power, Sleep, D-pad and OK, Back, Home, Menu, volume, mute, and media controls; it shows a single column in portrait and switches to a two-column layout in landscape. Custom key combinations are managed from the keyboard button in the top bar. Suitable for TVs, boxes, and other devices without touch input.
 
 ---
 

@@ -244,7 +244,7 @@ private fun MirrorSideControls(
             MirrorLabeledButton(
                 icon = AppIcons.Power,
                 label = stringResource(R.string.mirror_label_power),
-                contentDescription = stringResource(R.string.remote_power_title),
+                contentDescription = stringResource(R.string.remote_key_power),
             ) { onKey(KeyEvent.KEYCODE_POWER) }
             MirrorLabeledButton(
                 icon = AppIcons.VolumeDown,

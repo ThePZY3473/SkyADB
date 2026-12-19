@@ -139,8 +139,12 @@
     <string name="device_info_collapse_desc">Collapse system info</string>
     <string name="device_info_expand_desc">View system info</string>
     <string name="device_info_brand">Brand</string>
+    <string name="device_info_manufacturer">Manufacturer</string>
     <string name="device_info_model">Model</string>
+    <string name="device_info_device">Device code</string>
     <string name="device_info_android_version">Android version</string>
+    <string name="device_info_build">Build</string>
+    <string name="device_info_security_patch">Security patch</string>
     <string name="device_info_resolution">Resolution</string>
     <string name="device_info_battery">Battery</string>
     <string name="device_status_error_format">%1$s: %2$s</string>
@@ -305,12 +309,6 @@
     <!-- Remote control screen -->
     <string name="remote_title">Virtual remote</string>
     <string name="remote_subtitle">Send physical key events to the target device</string>
-    <string name="remote_common_actions">Common actions</string>
-    <string name="remote_dpad_title">D-pad</string>
-    <string name="remote_dpad_desc">Suited for TVs, boxes, and touch-free devices</string>
-    <string name="remote_volume_title">Volume control</string>
-    <string name="remote_media_title">Media control</string>
-    <string name="remote_power_title">Power</string>
 
     <!-- Mirror screen -->
     <string name="mirror_hide_all_desc">Hide all buttons</string>

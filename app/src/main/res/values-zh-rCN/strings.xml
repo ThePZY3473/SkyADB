@@ -139,8 +139,12 @@
     <string name="device_info_collapse_desc">收起系统信息</string>
     <string name="device_info_expand_desc">查看系统信息</string>
     <string name="device_info_brand">品牌</string>
+    <string name="device_info_manufacturer">制造商</string>
     <string name="device_info_model">型号</string>
+    <string name="device_info_device">设备代号</string>
     <string name="device_info_android_version">Android 版本</string>
+    <string name="device_info_build">系统版本号</string>
+    <string name="device_info_security_patch">安全补丁</string>
     <string name="device_info_resolution">分辨率</string>
     <string name="device_info_battery">电池</string>
     <string name="device_status_error_format">%1$s：%2$s</string>
@@ -305,12 +309,6 @@
     <!-- Remote control screen -->
     <string name="remote_title">虚拟遥控器</string>
     <string name="remote_subtitle">发送物理按键到目标设备</string>
-    <string name="remote_common_actions">常用操作</string>
-    <string name="remote_dpad_title">方向键</string>
-    <string name="remote_dpad_desc">适合电视、盒子和无触控设备</string>
-    <string name="remote_volume_title">音量控制</string>
-    <string name="remote_media_title">媒体控制</string>
-    <string name="remote_power_title">电源</string>
 
     <!-- Mirror screen -->
     <string name="mirror_hide_all_desc">隐藏全部按钮</string>
@@ -895,7 +893,7 @@
     <string name="remote_key_down">下</string>
     <string name="remote_key_left">左</string>
     <string name="remote_key_right">右</string>
-    <string name="remote_key_center">确认</string>
+    <string name="remote_key_center">OK</string>
     <string name="remote_key_volume_up">音量+</string>
     <string name="remote_key_volume_down">音量-</string>
     <string name="remote_key_mute">静音</string>

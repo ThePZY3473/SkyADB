@@ -449,10 +449,14 @@ private fun DeviceContent(
                             InfoGrid(
                                 items = listOf(
                                     stringResource(R.string.device_info_brand) to uiState.info.brand,
+                                    stringResource(R.string.device_info_manufacturer) to uiState.info.manufacturer,
                                     stringResource(R.string.device_info_model) to uiState.info.model,
+                                    stringResource(R.string.device_info_device) to uiState.info.device,
                                     stringResource(R.string.device_info_android_version) to uiState.info.androidVersion,
                                     "SDK" to uiState.info.sdk,
                                     "ABI" to uiState.info.abi,
+                                    stringResource(R.string.device_info_build) to uiState.info.buildId,
+                                    stringResource(R.string.device_info_security_patch) to uiState.info.securityPatch,
                                     stringResource(R.string.device_info_resolution) to uiState.info.resolution,
                                     stringResource(R.string.device_info_battery) to uiState.info.battery,
                                 ),
