@@ -138,14 +138,12 @@ private fun ShellContent(
                 )
             }
             item { ShellOutputCard(output = uiState.output) }
-            if (mode == ShellMode.Device) {
-                item {
-                    ShellFavoritesCard(
-                        favorites = uiState.favorites,
-                        onFavoriteClick = onFavoriteClick,
-                        onRemoveFavoriteClick = onToggleFavoriteClick,
-                    )
-                }
+            item {
+                ShellFavoritesCard(
+                    favorites = uiState.favorites,
+                    onFavoriteClick = onFavoriteClick,
+                    onRemoveFavoriteClick = onToggleFavoriteClick,
+                )
             }
             item { ShellHistoryCard(history = uiState.history, onHistoryCommandClick = onHistoryCommandClick) }
         }
@@ -191,7 +189,7 @@ private fun ShellCommandCard(
                 minLines = 1,
                 maxLines = 4,
                 trailingIcon = {
-                    if (mode == ShellMode.Device && uiState.command.isNotBlank()) {
+                    if (uiState.command.isNotBlank()) {
                         val isFavorite = uiState.command.trim() in uiState.favorites
                         IconButton(onClick = { onToggleFavoriteClick(uiState.command) }) {
                             Icon(

@@ -131,6 +131,17 @@ fun FileTransferScreen(
         viewModel.onStoragePermissionResult()
     }
 
+    fun openAllFilesAccessSettings() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            permissionLauncher.launch(
+                Intent(
+                    Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                    Uri.parse("package:${context.packageName}"),
+                ),
+            )
+        }
+    }
+
     // 快捷操作入口（上传/拉取）指定的默认激活侧栏，仅首次进入时生效一次。
     val initialPane = remember { FilesLaunchIntent.consume() }
     LaunchedEffect(Unit) {
@@ -139,6 +150,12 @@ fun FileTransferScreen(
         }
         viewModel.onStoragePermissionResult()
         viewModel.refreshAll()
+        // Android 11+ 进入文件管理且尚未获得“所有文件访问权限”时，自动打开系统授权页。
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+            viewModel.uiState.value.needsStoragePermission
+        ) {
+            openAllFilesAccessSettings()
+        }
     }
 
     FileManagerContent(
@@ -181,16 +198,7 @@ fun FileTransferScreen(
         onDismissJump = viewModel::dismissJumpDialog,
         onJumpInputChanged = viewModel::onJumpInputChanged,
         onConfirmJump = viewModel::confirmJump,
-        onRequestStoragePermission = {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                permissionLauncher.launch(
-                    Intent(
-                        Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                        Uri.parse("package:${context.packageName}"),
-                    ),
-                )
-            }
-        },
+        onRequestStoragePermission = { openAllFilesAccessSettings() },
     )
 }
 
@@ -661,7 +669,7 @@ private fun RowScope.BottomBarImageIcon(
             modifier = Modifier
                 .size(IconSize)
                 .graphicsLayer {
-                    // 1.png 是朝上的箭头：上传时保持向上，下载时垂直翻转成向下；下载贴图按需求做镜像处理。
+                    // 传输图标是朝上的箭头：上传时保持向上，下载时垂直翻转成向下。
                     scaleY = if (flipVertical) -1f else 1f
                 },
             colorFilter = ColorFilter.tint(tint),

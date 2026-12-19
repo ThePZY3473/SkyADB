@@ -80,6 +80,7 @@ data class OpenWithApp(
     val packageName: String,
     val activityName: String,
     val label: String,
+    val appName: String,
     val icon: Drawable,
 )
 
@@ -363,11 +364,15 @@ class FileTransferViewModel(
                 .getOrNull()
                 ?.takeIf { it.isNotBlank() }
                 ?: activityInfo.packageName
+            val appName = runCatching {
+                packageManager.getApplicationLabel(activityInfo.applicationInfo).toString()
+            }.getOrNull()?.takeIf { it.isNotBlank() } ?: label
             val icon = runCatching { info.loadIcon(packageManager) }.getOrNull() ?: return@mapNotNull null
             OpenWithApp(
                 packageName = activityInfo.packageName,
                 activityName = activityInfo.name,
                 label = label,
+                appName = appName,
                 icon = icon,
             )
         }.distinctBy { it.packageName to it.activityName }
@@ -645,8 +650,8 @@ class FileTransferViewModel(
     fun requestDelete(pane: FilePaneId, entry: RemoteFileEntry) {
         setActivePane(pane)
         val selected = state.value.selectedPaths(pane)
+        // 长按只发起删除确认，不改变当前选中状态；若长按项已在选中集合中则删除全部选中项。
         val targets = if (selected.isNotEmpty() && entry.path in selected) selected else setOf(entry.path)
-        updateSelection(pane, targets)
         state.value = state.value.copy(
             pendingDeletePaths = targets,
             operationStatus = OperationStatus.Idle,
@@ -667,7 +672,8 @@ class FileTransferViewModel(
             pendingDeletePaths = emptySet(),
             operationStatus = OperationStatus.Running(appString(R.string.files_deleting_count, paths.size)),
         )
-        updateSelection(pane, emptySet())
+        // 只移除被删除项，长按未选中项删除时不影响之前已选中的其他条目。
+        updateSelection(pane, state.value.selectedPaths(pane) - paths)
         resetSwipeAnchor()
         viewModelScope.launch {
             var failed: String? = null

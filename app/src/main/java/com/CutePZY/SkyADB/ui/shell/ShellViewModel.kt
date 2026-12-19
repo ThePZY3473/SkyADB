@@ -6,6 +6,7 @@ import com.CutePZY.SkyADB.AppServices
 import com.CutePZY.SkyADB.R
 import com.CutePZY.SkyADB.adb.AdbHostCommandRunner
 import com.CutePZY.SkyADB.adb.AdbSessionKind
+import com.CutePZY.SkyADB.data.AppSettings
 import com.CutePZY.SkyADB.data.AppSettingsStore
 import com.CutePZY.SkyADB.i18n.appString
 import com.CutePZY.SkyADB.model.AdbOperationResult
@@ -42,17 +43,26 @@ class ShellViewModel(
     private var mode: ShellMode = initialMode
 
     fun setMode(value: ShellMode) {
+        if (mode == value) return
         mode = value
+        viewModelScope.launch {
+            applyStoredData(settingsStore.settings.first())
+        }
     }
 
     init {
         viewModelScope.launch {
-            val stored = settingsStore.settings.first()
-            state.value = state.value.copy(
-                history = stored.shellHistory,
-                favorites = stored.shellFavorites,
-            )
+            applyStoredData(settingsStore.settings.first())
         }
+    }
+
+    /** 按当前模式载入对应的历史记录与收藏，Shell 与 ADB Shell 互不相通。 */
+    private fun applyStoredData(stored: AppSettings) {
+        val host = mode == ShellMode.AdbHost
+        state.value = state.value.copy(
+            history = if (host) stored.adbShellHistory else stored.shellHistory,
+            favorites = if (host) stored.adbShellFavorites else stored.shellFavorites,
+        )
     }
 
     fun onCommandChanged(value: String) {
@@ -83,7 +93,13 @@ class ShellViewModel(
                 appString(if (isFavorite) R.string.shell_favorite_removed else R.string.shell_favorite_added),
             ),
         )
-        viewModelScope.launch { settingsStore.updateShellFavorites(newFavorites) }
+        viewModelScope.launch {
+            if (mode == ShellMode.AdbHost) {
+                settingsStore.updateAdbShellFavorites(newFavorites)
+            } else {
+                settingsStore.updateShellFavorites(newFavorites)
+            }
+        }
     }
 
     fun onFavoriteClick(command: String) {
@@ -158,7 +174,13 @@ class ShellViewModel(
             executeEnabled = true,
             operationStatus = OperationStatus.Success(appString(R.string.shell_execute_success, exitCode)),
         )
-        viewModelScope.launch { settingsStore.updateShellHistory(newHistory) }
+        viewModelScope.launch {
+            if (mode == ShellMode.AdbHost) {
+                settingsStore.updateAdbShellHistory(newHistory)
+            } else {
+                settingsStore.updateShellHistory(newHistory)
+            }
+        }
     }
 
     private fun applyFailure(result: AdbOperationResult.Failure) {

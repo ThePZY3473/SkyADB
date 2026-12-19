@@ -46,6 +46,8 @@ data class AppSettings(
     val mirrorApiTemplate: String = GitHubMirror.DefaultApiTemplate,
     val shellHistory: List<String> = emptyList(),
     val shellFavorites: List<String> = emptyList(),
+    val adbShellHistory: List<String> = emptyList(),
+    val adbShellFavorites: List<String> = emptyList(),
 ) {
     val mirrorCustomMaxSize: Int
         get() = parseResolutionSize(mirrorCustomResolution, MirrorDefaultMaxSize)
@@ -91,6 +93,8 @@ class AppSettingsStore(context: Context) {
                 mirrorApiTemplate = preferences[Keys.MirrorApiTemplate] ?: GitHubMirror.DefaultApiTemplate,
                 shellHistory = decodeList(preferences[Keys.ShellHistory]),
                 shellFavorites = decodeList(preferences[Keys.ShellFavorites]),
+                adbShellHistory = decodeList(preferences[Keys.AdbShellHistory]),
+                adbShellFavorites = decodeList(preferences[Keys.AdbShellFavorites]),
             )
         }
 
@@ -208,6 +212,18 @@ class AppSettingsStore(context: Context) {
         }
     }
 
+    suspend fun updateAdbShellHistory(items: List<String>) {
+        dataStore.edit { preferences ->
+            preferences[Keys.AdbShellHistory] = encodeList(items)
+        }
+    }
+
+    suspend fun updateAdbShellFavorites(items: List<String>) {
+        dataStore.edit { preferences ->
+            preferences[Keys.AdbShellFavorites] = encodeList(items)
+        }
+    }
+
     private fun encodeList(items: List<String>): String = items.joinToString(ListSeparator)
 
     private fun decodeList(raw: String?): List<String> =
@@ -236,5 +252,7 @@ class AppSettingsStore(context: Context) {
         val MirrorApiTemplate = stringPreferencesKey("mirror_api_template")
         val ShellHistory = stringPreferencesKey("shell_history")
         val ShellFavorites = stringPreferencesKey("shell_favorites")
+        val AdbShellHistory = stringPreferencesKey("adb_shell_history")
+        val AdbShellFavorites = stringPreferencesKey("adb_shell_favorites")
     }
 }

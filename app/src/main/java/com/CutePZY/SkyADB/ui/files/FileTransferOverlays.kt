@@ -62,7 +62,10 @@ fun OpenWithDialog(
         if (keyword.isEmpty()) {
             request.apps
         } else {
-            request.apps.filter { it.label.contains(keyword, ignoreCase = true) }
+            request.apps.filter {
+                it.label.contains(keyword, ignoreCase = true) ||
+                    it.appName.contains(keyword, ignoreCase = true)
+            }
         }
     }
     Dialog(onDismissRequest = onDismiss) {
