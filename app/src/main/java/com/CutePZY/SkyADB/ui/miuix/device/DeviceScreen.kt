@@ -58,6 +58,7 @@ import com.CutePZY.SkyADB.ui.miuix.components.PopupAnchor
 import com.CutePZY.SkyADB.ui.miuix.components.SectionHeader
 import com.CutePZY.SkyADB.ui.miuix.components.TextField
 import com.CutePZY.SkyADB.ui.miuix.components.ToolActionEntry
+import com.CutePZY.SkyADB.ui.miuix.components.miuixCardShadow
 import com.CutePZY.SkyADB.ui.pairing.QrScanScreen
 import com.CutePZY.SkyADB.ui.theme.AppDimens
 import com.google.zxing.BarcodeFormat
@@ -277,7 +278,9 @@ private fun DeviceContent(
             ) {
                 item {
                     Card(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .miuixCardShadow(darkElevation = 2.dp),
                         cornerRadius = AppDimens.CardRadius,
                         insideMargin = PaddingValues(AppDimens.CardPadding),
                         colors = CardDefaults.defaultColors(),
@@ -673,7 +676,9 @@ private fun DeviceRefreshStatus(status: OperationStatus) {
 @Composable
 private fun InfoGrid(items: List<Pair<String, String>>) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .miuixCardShadow(darkElevation = 2.dp),
         cornerRadius = AppDimens.CardRadius,
         insideMargin = PaddingValues(horizontal = AppDimens.CardPadding, vertical = 6.dp),
         colors = CardDefaults.defaultColors(),
@@ -789,22 +794,31 @@ private fun ActionGrid(
     actions: List<QuickActionSpec>,
     columns: Int = 2,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        actions.chunked(columns).forEach { rowActions ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                rowActions.forEach { action ->
-                    ToolActionEntry(
-                        title = action.label,
-                        icon = action.icon,
-                        onClick = action.onClick,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                repeat(columns - rowActions.size) {
-                    Spacer(modifier = Modifier.weight(1f).height(1.dp))
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .miuixCardShadow(darkElevation = 2.dp),
+        cornerRadius = AppDimens.CardRadius,
+        insideMargin = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+        colors = CardDefaults.defaultColors(),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            actions.chunked(columns).forEach { rowActions ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    rowActions.forEach { action ->
+                        ToolActionEntry(
+                            title = action.label,
+                            icon = action.icon,
+                            onClick = action.onClick,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    repeat(columns - rowActions.size) {
+                        Spacer(modifier = Modifier.weight(1f).height(1.dp))
+                    }
                 }
             }
         }

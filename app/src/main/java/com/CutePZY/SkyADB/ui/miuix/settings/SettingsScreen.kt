@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,7 +23,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
@@ -49,6 +47,7 @@ import com.CutePZY.SkyADB.ui.miuix.components.MiuixHintText
 import com.CutePZY.SkyADB.ui.miuix.components.MiuixTopBar
 import com.CutePZY.SkyADB.ui.miuix.components.PreferenceIcon
 import com.CutePZY.SkyADB.ui.miuix.components.TextField
+import com.CutePZY.SkyADB.ui.miuix.components.miuixCardShadow
 import com.CutePZY.SkyADB.ui.settings.SettingsUiState
 import com.CutePZY.SkyADB.ui.settings.SettingsViewModel
 import com.CutePZY.SkyADB.ui.settings.UpdateCheckStatus
@@ -544,16 +543,11 @@ private fun MiuixSettingsContent(
 
 @Composable
 private fun SettingCard(content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(AppDimens.CardRadius)
     val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(
-                elevation = 1.dp,
-                shape = shape,
-                clip = false,
-            ),
+            .miuixCardShadow(),
         cornerRadius = AppDimens.CardRadius,
         insideMargin = PaddingValues(16.dp),
         colors = CardDefaults.defaultColors(

@@ -43,6 +43,7 @@ import com.CutePZY.SkyADB.ui.miuix.components.MiuixErrorText
 import com.CutePZY.SkyADB.ui.miuix.components.MiuixTopBar
 import com.CutePZY.SkyADB.ui.miuix.components.SectionHeader
 import com.CutePZY.SkyADB.ui.miuix.components.TextField
+import com.CutePZY.SkyADB.ui.miuix.components.miuixCardShadow
 import com.CutePZY.SkyADB.ui.theme.AppDimens
 import com.CutePZY.SkyADB.usb.UsbOtgAttachment
 import com.CutePZY.SkyADB.usb.UsbOtgMode
@@ -150,7 +151,9 @@ private fun UsbOtgConnectCard(
     onConnectClick: (String) -> Unit,
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .miuixCardShadow(darkElevation = 2.dp),
         cornerRadius = AppDimens.CardRadius,
         insideMargin = PaddingValues(AppDimens.CardPadding),
         colors = CardDefaults.defaultColors(),
@@ -248,7 +251,9 @@ private fun ManualConnectCard(
     onDiscoveryClick: () -> Unit,
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .miuixCardShadow(darkElevation = 2.dp),
         cornerRadius = AppDimens.CardRadius,
         insideMargin = PaddingValues(AppDimens.CardPadding),
         colors = CardDefaults.defaultColors(),
@@ -389,7 +394,9 @@ private fun RecentDevicesCard(
     onDeviceClick: (AdbDevice) -> Unit,
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .miuixCardShadow(darkElevation = 2.dp),
         cornerRadius = AppDimens.CardRadius,
         insideMargin = PaddingValues(AppDimens.CardPadding),
         colors = CardDefaults.defaultColors(),

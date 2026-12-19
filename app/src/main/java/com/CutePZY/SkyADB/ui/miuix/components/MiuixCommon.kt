@@ -3,12 +3,17 @@ package com.CutePZY.SkyADB.ui.miuix.components
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.CutePZY.SkyADB.R
+import com.CutePZY.SkyADB.ui.theme.AppDimens
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
@@ -74,3 +79,20 @@ fun MiuixHintText(text: String, modifier: Modifier = Modifier) {
 }
 
 val DefaultPagePadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp)
+
+/**
+ * Miuix 功能卡片统一阴影：浅色主题加深，暗色主题适度减弱（与卡片背景色区分配合）。
+ */
+@Composable
+fun Modifier.miuixCardShadow(
+    cornerRadius: Dp = AppDimens.CardRadius,
+    lightElevation: Dp = 3.dp,
+    darkElevation: Dp = 1.dp,
+): Modifier {
+    val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    return shadow(
+        elevation = if (isDark) darkElevation else lightElevation,
+        shape = RoundedCornerShape(cornerRadius),
+        clip = false,
+    )
+}
