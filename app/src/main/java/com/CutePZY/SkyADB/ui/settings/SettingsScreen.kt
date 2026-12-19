@@ -136,6 +136,8 @@ private fun SettingsContent(
 ) {
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    var currentLanguage by remember(configuration) { mutableStateOf(AppLanguage.current()) }
     val currentVersionLabel = stringResource(R.string.settings_update_current_version, uiState.currentVersion)
     val updateStatusText = when (val status = uiState.updateStatus) {
         UpdateCheckStatus.Idle -> currentVersionLabel
@@ -368,8 +370,11 @@ private fun SettingsContent(
                         ) {
                             AppLanguage.entries.forEach { language ->
                                 FilterChip(
-                                    selected = uiState.language == language,
-                                    onClick = { onLanguageSelected(language) },
+                                    selected = currentLanguage == language,
+                                    onClick = {
+                                        currentLanguage = language
+                                        onLanguageSelected(language)
+                                    },
                                     label = { Text(stringResource(language.labelRes)) },
                                 )
                             }

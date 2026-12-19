@@ -47,7 +47,6 @@ data class SettingsUiState(
     val cameraFps: String = "30",
     val cameraBitrateMbps: String = "4",
     val statusRefreshIntervalMs: String = "5000",
-    val language: AppLanguage = AppLanguage.FollowSystem,
     val currentVersion: String = BuildConfig.VERSION_NAME,
     val updateStatus: UpdateCheckStatus = UpdateCheckStatus.Idle,
     val updateDownload: UpdateDownloadStatus = UpdateDownloadStatus.Idle,
@@ -75,7 +74,7 @@ class SettingsViewModel(
     private val recentDeviceStore: RecentDeviceStore = AppServices.recentDeviceStore,
     private val networkInfoProvider: NetworkInfoProvider = AppServices.networkInfoProvider,
 ) : ViewModel() {
-    private val state = MutableStateFlow(SettingsUiState(language = AppLanguage.current()))
+    private val state = MutableStateFlow(SettingsUiState())
     val uiState: StateFlow<SettingsUiState> = state.asStateFlow()
     private var defaultScanRangeSaved = false
     private val httpClient = OkHttpClient.Builder()
@@ -288,7 +287,6 @@ class SettingsViewModel(
     }
 
     fun onLanguageSelected(language: AppLanguage) {
-        state.value = state.value.copy(language = language)
         AppLanguage.apply(language)
     }
 

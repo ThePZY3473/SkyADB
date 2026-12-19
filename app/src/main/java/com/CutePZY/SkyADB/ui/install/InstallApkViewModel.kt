@@ -36,11 +36,12 @@ class InstallApkViewModel(
         if (uri == null) return
         selectedUri = uri
         val name = fileManager.displayName(uri)
+        val isApk = isApkFileName(name)
         state.value = state.value.copy(
             selectedName = name,
             selectedUriText = uri.toString(),
-            installEnabled = name.endsWith(".apk", ignoreCase = true),
-            operationStatus = if (name.endsWith(".apk", ignoreCase = true)) {
+            installEnabled = isApk,
+            operationStatus = if (isApk) {
                 OperationStatus.Idle
             } else {
                 OperationStatus.Failed(
@@ -122,3 +123,6 @@ class InstallApkViewModel(
         }
     }
 }
+
+internal fun isApkFileName(name: String): Boolean =
+    name.matches(Regex("(?i).*\\.apk(?:\\.[0-9]+)?"))
