@@ -1,5 +1,6 @@
 package com.CutePZY.SkyADB.ui.apps
 
+import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -55,6 +56,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -106,6 +108,7 @@ fun AppsScreen(
         onQueryChanged = viewModel::onQueryChanged,
         onFilterChanged = viewModel::onFilterChanged,
         onRefreshClick = { viewModel.loadApps(force = true) },
+        loadIcon = viewModel::loadIcon,
         onLaunchClick = viewModel::launchApp,
         onStopClick = viewModel::forceStopApp,
         onSetEnabledClick = viewModel::setAppEnabled,
@@ -130,6 +133,7 @@ private fun AppsContent(
     onQueryChanged: (String) -> Unit,
     onFilterChanged: (AppFilter) -> Unit,
     onRefreshClick: () -> Unit,
+    loadIcon: suspend (String) -> Bitmap?,
     onLaunchClick: (String) -> Unit,
     onStopClick: (String) -> Unit,
     onSetEnabledClick: (AppInfo, Boolean) -> Unit,
@@ -237,6 +241,8 @@ private fun AppsContent(
                 ) { app ->
                     AppItemCard(
                         app = app,
+                        iconRevision = uiState.iconRevision,
+                        loadIcon = loadIcon,
                         selectionMode = uiState.selectionMode,
                         selected = app.packageName in uiState.selectedPackages,
                         onSelectClick = onToggleSelect,
@@ -434,6 +440,8 @@ private fun PendingActionDialog(
 @Composable
 private fun AppItemCard(
     app: AppInfo,
+    iconRevision: Long,
+    loadIcon: suspend (String) -> Bitmap?,
     selectionMode: Boolean,
     selected: Boolean,
     onSelectClick: (String) -> Unit,
@@ -471,7 +479,7 @@ private fun AppItemCard(
                     onCheckedChange = { onSelectClick(app.packageName) },
                 )
             }
-            DeviceAppIcon(app = app)
+            DeviceAppIcon(app = app, iconRevision = iconRevision, loadIcon = loadIcon)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = app.label,
@@ -504,14 +512,20 @@ private fun AppItemCard(
 }
 
 @Composable
-private fun DeviceAppIcon(app: AppInfo) {
+private fun DeviceAppIcon(
+    app: AppInfo,
+    iconRevision: Long,
+    loadIcon: suspend (String) -> Bitmap?,
+) {
     val context = LocalContext.current
+    val currentLoadIcon by rememberUpdatedState(loadIcon)
     val bitmap by produceState(
         initialValue = LocalAppIcons.peek(app.packageName)?.asImageBitmap(),
         key1 = app.packageName,
+        key2 = iconRevision,
     ) {
-        if (value != null) return@produceState
-        value = LocalAppIcons.load(context, app.packageName)?.asImageBitmap()
+        value = currentLoadIcon(app.packageName)?.asImageBitmap()
+            ?: LocalAppIcons.load(context, app.packageName)?.asImageBitmap()
     }
     Card(
         modifier = Modifier.size(36.dp),
@@ -660,6 +674,7 @@ private fun AppsContentPreview() {
             onQueryChanged = {},
             onFilterChanged = {},
             onRefreshClick = {},
+            loadIcon = { null },
             onLaunchClick = {},
             onStopClick = {},
             onSetEnabledClick = { _, _ -> },

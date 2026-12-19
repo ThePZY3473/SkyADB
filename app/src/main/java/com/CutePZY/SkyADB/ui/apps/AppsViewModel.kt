@@ -1,5 +1,6 @@
 package com.CutePZY.SkyADB.ui.apps
 
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Environment
 import androidx.annotation.StringRes
@@ -7,7 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.CutePZY.SkyADB.AppServices
 import com.CutePZY.SkyADB.R
-import com.CutePZY.SkyADB.apps.AppDisplayEnricher
+import com.CutePZY.SkyADB.apps.DeviceAppsProbe
 import com.CutePZY.SkyADB.files.LocalFileManager
 import com.CutePZY.SkyADB.i18n.appString
 import com.CutePZY.SkyADB.model.AdbOperationResult
@@ -15,10 +16,16 @@ import com.CutePZY.SkyADB.model.AppInfo
 import com.CutePZY.SkyADB.model.OperationStatus
 import com.CutePZY.SkyADB.repository.AdbRepository
 import java.io.File
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -26,6 +33,7 @@ data class AppsUiState(
     val query: String = "",
     val filter: AppFilter = AppFilter.All,
     val apps: List<AppInfo> = emptyList(),
+    val iconRevision: Long = 0,
     val pendingAction: AppPendingAction? = null,
     val pendingExportPackage: String? = null,
     val operationStatus: OperationStatus = OperationStatus.Idle,
@@ -74,6 +82,10 @@ class AppsViewModel(
 ) : ViewModel() {
     private val state = MutableStateFlow(AppsUiState())
     val uiState: StateFlow<AppsUiState> = state.asStateFlow()
+    private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var loadJob: Job? = null
+    @Volatile
+    private var probe: DeviceAppsProbe? = null
 
     fun onQueryChanged(value: String) {
         state.value = state.value.copy(query = value)
@@ -85,31 +97,89 @@ class AppsViewModel(
 
     fun loadApps(force: Boolean = false) {
         if (!force && state.value.apps.isNotEmpty()) return
-        viewModelScope.launch {
-            state.value = state.value.copy(
-                loading = true,
-                operationStatus = OperationStatus.Running(appString(R.string.apps_loading_list)),
-            )
-            when (val result = adbRepository.listApps()) {
-                is AdbOperationResult.Success -> {
-                    state.value = state.value.copy(
-                        apps = result.data,
-                        loading = false,
-                        operationStatus = OperationStatus.Success(appString(R.string.apps_loaded_count, result.data.size)),
+        loadAppsInternal(silent = false)
+    }
+
+    private fun loadAppsInternal(silent: Boolean) {
+        val previous = loadJob
+        previous?.cancel()
+        loadJob = viewModelScope.launch {
+            previous?.join()
+            if (!silent) {
+                state.update { snapshot ->
+                    snapshot.copy(
+                        loading = true,
+                        operationStatus = OperationStatus.Running(appString(R.string.apps_loading_list)),
                     )
-                    val enriched = withContext(Dispatchers.Default) {
-                        AppDisplayEnricher.enrichWithLocal(AppServices.context, result.data)
-                    }
-                    state.value = state.value.copy(apps = enriched)
                 }
-                is AdbOperationResult.Failure -> {
-                    state.value = state.value.copy(
+            }
+            try {
+                val apps = withContext(Dispatchers.IO + NonCancellable) {
+                    runCatching { probe?.close() }
+                    probe = null
+                    val opened = DeviceAppsProbe.open(AppServices.context, AppServices.kadbManager)
+                    probe = opened
+                    opened.list()
+                }
+                state.update { snapshot ->
+                    snapshot.copy(
+                        apps = apps,
+                        iconRevision = snapshot.iconRevision + 1,
                         loading = false,
-                        operationStatus = OperationStatus.Failed(result.message, result.suggestion),
+                        operationStatus = if (silent) {
+                            snapshot.operationStatus
+                        } else {
+                            OperationStatus.Success(appString(R.string.apps_loaded_count, apps.size))
+                        },
+                    )
+                }
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                withContext(Dispatchers.IO + NonCancellable) {
+                    runCatching { probe?.close() }
+                    probe = null
+                }
+                val fallback = adbRepository.listPackages()
+                state.update { snapshot ->
+                    val fallbackApps = (fallback as? AdbOperationResult.Success)?.data
+                    snapshot.copy(
+                        apps = fallbackApps ?: if (silent) snapshot.apps else emptyList(),
+                        iconRevision = snapshot.iconRevision + 1,
+                        loading = false,
+                        operationStatus = if (silent) {
+                            snapshot.operationStatus
+                        } else {
+                            when (fallback) {
+                                is AdbOperationResult.Success -> OperationStatus.Failed(
+                                    text = appString(R.string.apps_probe_unavailable),
+                                    suggestion = appString(R.string.apps_probe_unavailable_hint),
+                                )
+                                is AdbOperationResult.Failure -> OperationStatus.Failed(fallback.message, fallback.suggestion)
+                            }
+                        },
                     )
                 }
             }
         }
+    }
+
+    suspend fun loadIcon(packageName: String): Bitmap? =
+        try {
+            probe?.icon(packageName)
+        } catch (_: java.io.IOException) {
+            null
+        } catch (_: IllegalStateException) {
+            null
+        }
+
+    override fun onCleared() {
+        val loading = loadJob
+        cleanupScope.launch {
+            loading?.join()
+            runCatching { probe?.close() }
+            probe = null
+        }
+        super.onCleared()
     }
 
     fun launchApp(packageName: String) {
@@ -268,17 +338,7 @@ class AppsViewModel(
     }
 
     private fun refreshAppsSilently() {
-        viewModelScope.launch {
-            when (val result = adbRepository.listApps()) {
-                is AdbOperationResult.Success -> {
-                    val enriched = withContext(Dispatchers.Default) {
-                        AppDisplayEnricher.enrichWithLocal(AppServices.context, result.data)
-                    }
-                    state.value = state.value.copy(apps = enriched)
-                }
-                is AdbOperationResult.Failure -> Unit
-            }
-        }
+        loadAppsInternal(silent = true)
     }
 
     private fun saveApkToDownloads(file: File, packageName: String): Boolean = runCatching {

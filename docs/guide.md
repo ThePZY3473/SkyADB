@@ -97,7 +97,7 @@ sha256sum -c SkyADB-{版本}-release.apk.sha256
 
 ## 5. 应用管理
 
-- **应用管理**：读取目标设备应用列表，支持用户 / 系统应用分类、搜索、启动、停止、冻结 / 解冻、卸载、导出，支持多选批量卸载 / 导出。
+- **应用管理**：读取目标设备应用列表，显示目标设备上的真实应用名称与图标；支持用户 / 系统应用分类、搜索、启动、停止、冻结 / 解冻、卸载、导出，支持多选批量卸载 / 导出。名称与图标由目标设备上的临时探针进程读取（复用内置 scrcpy server 的运行环境）；若探针不可用，会自动回退为包名列表，可检查连接后下拉或点击刷新重试。
 - **本机应用**：列出本机的用户应用，可导出单个 APK 并安装到目标设备。
 - **安装 APK**：选择本机 APK 安装到已连接设备。
 - **在线下载**：从 HTTP / HTTPS 链接下载 APK 或普通文件，支持进度、取消、断点续传，下载完成后可安装到设备或推送到设备。
@@ -175,7 +175,14 @@ sha256sum -c SkyADB-{版本}-release.apk.sha256
 - **Shell**：在目标设备上执行命令（例如 `getprop ro.product.model`），显示输出、错误输出与退出码，支持历史记录和常用命令收藏；USB Fastboot 模式下可执行 Fastboot 命令。
 - **ADB Shell**：在主机侧执行常见的 `adb ...` 命令，由应用映射到内置的 kadb 会话能力，不依赖 adb 二进制或 adb server；支持历史记录和常用命令收藏。
 
-ADB Shell 支持的命令见第 9 节。ADB Shell 与 Shell 的历史记录、收藏互不相通，各自独立保存。
+普通 Shell 支持直接粘贴桌面客户端形式的命令：
+
+- ADB 模式下会去掉开头的 `adb shell`（例如 `adb shell getprop ro.product.model` 等同于 `getprop ro.product.model`），也支持 `adb reboot bootloader` 等不带 `shell` 的命令；
+- USB Fastboot 模式下会识别开头的 `fastboot` 并转换为协议命令（例如 `fastboot getvar product` → `getvar:product`、`fastboot erase cache` → `erase:cache`、`fastboot reboot bootloader` → `reboot-bootloader`），同时保留原始协议语法与 OEM 命令；
+- 前缀与当前连接模式不匹配时（例如 ADB 模式下粘贴 `fastboot ...`），或输入目标设备模式下不支持的命令（如 `adb devices`、`adb install`、`adb push`、桌面端参数 `-s` / `-d`、`fastboot flash` / `boot` / `update` 等）时，不会执行并会给出对应提示；
+- Fastboot 命令一次只能输入一条，不支持换行拼接多条命令；命令执行期间输入框与执行按钮会暂时禁用。
+
+ADB Shell（主机侧）入口不受上述解析影响，仍支持第 9 节列出的 `adb ...` 主机命令（包括 `adb devices`）。ADB Shell 支持的命令见第 9 节。ADB Shell 与 Shell 的历史记录、收藏互不相通，各自独立保存。
 
 ### 7.3 其他系统工具
 
@@ -239,7 +246,7 @@ ADB Shell 支持的命令见第 9 节。ADB Shell 与 Shell 的历史记录、�
 
 ## 9. ADB Shell 命令参考
 
-ADB Shell 页面与普通 Shell 页面布局一致：输入命令执行，查看输出，支持历史记录和常用命令收藏（与普通 Shell 互不相通）。可以省略开头的 `adb`，也可以带上 `adb`；单设备模式下 `-s <serial>`、`-d`、`-e` 会被忽略。
+ADB Shell 页面与普通 Shell 页面布局一致：输入命令执行，查看输出，支持历史记录和常用命令收藏（与普通 Shell 互不相通）。可以省略开头的 `adb`，也可以带上 `adb`；单设备模式下 `-s <serial>`、`-d`、`-e` 会被忽略。第 7.2 节的前缀解析仅作用于普通 Shell，本页的 `adb devices` 等主机命令仍按下方列表执行。
 
 | 命令 | 说明 |
 | --- | --- |
@@ -316,6 +323,8 @@ export KEY_PASSWORD=password
 ```
 
 技术栈：Kotlin、Jetpack Compose + Material 3、Navigation Compose、Lifecycle ViewModel + StateFlow、Kotlin Coroutines / Flow、DataStore Preferences、Kadb 2.1.3、scrcpy-server 4.1、fastboot-java（USB OTG Fastboot）、OkHttp 5.3.2 / Okio、CameraX（扫码相机）、ZXing（二维码解析）、Timber、JUnit。
+
+目标设备应用名称 / 图标探针 `src/probe/java/SkyAppsProbe.java` 会在构建时自动编译并转为 `assets/probe/classes.dex`（使用 Android SDK 的 `d8`），无需手动生成。
 
 声明文件 `scrcpy-server-v4.1`（`assets/scrcpy/`）SHA-256：`deacb991ed2509715160ffdc7907e47b4160eb30d1566217e9047fd5b8850cae`。
 

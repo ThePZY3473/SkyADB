@@ -97,7 +97,7 @@ After connecting, you enter the device details page. It shows the device name, c
 
 ## 5. App Management
 
-- **App management**: read the target device's app list with user / system filters, search, launch, stop, freeze / unfreeze, uninstall, and export, plus multi-select batch uninstall / export.
+- **App management**: read the target device's app list and show each app's real name and icon from the target device; supports user / system filters, search, launch, stop, freeze / unfreeze, uninstall, and export, plus multi-select batch uninstall / export. Names and icons are read by a temporary probe process on the target device (reusing the bundled scrcpy server runtime). If the probe is unavailable, the list falls back to package names automatically; check the connection and refresh to retry.
 - **Local apps**: list the local device's user apps, export a single APK, and install it to the target device.
 - **Install APK**: choose a local APK to install on the connected device.
 - **Online download**: download APK or regular files from HTTP / HTTPS links with progress, cancellation, and resume support; after downloading, install the APK to the device or push the file to the device.
@@ -175,7 +175,14 @@ There are two similarly named entries in the System group with different purpose
 - **Shell**: runs commands on the target device (for example `getprop ro.product.model`), showing output, error output, and exit code; supports history and favorite commands. In USB Fastboot mode it can run Fastboot commands.
 - **ADB Shell**: runs common host-side `adb ...` commands, mapped by the app to the built-in kadb session capabilities without requiring an adb binary or adb server; supports history and favorite commands.
 
-See section 9 for commands supported by ADB Shell. ADB Shell and Shell keep separate history and favorites; they are not shared and are stored independently.
+The regular Shell accepts pasted desktop-client commands directly:
+
+- In ADB mode a leading `adb shell` is stripped (for example, `adb shell getprop ro.product.model` is treated as `getprop ro.product.model`); commands without `shell`, such as `adb reboot bootloader`, are also accepted;
+- In USB Fastboot mode a leading `fastboot` is recognized and converted to a protocol command (for example `fastboot getvar product` → `getvar:product`, `fastboot erase cache` → `erase:cache`, `fastboot reboot bootloader` → `reboot-bootloader`), while raw protocol syntax and OEM commands are preserved;
+- Commands whose prefix does not match the current connection mode (for example `fastboot ...` pasted in ADB mode), or target-device commands that are not supported here (such as `adb devices`, `adb install`, `adb push`, desktop options like `-s` / `-d`, and `fastboot flash` / `boot` / `update`), are not executed and show a specific hint instead;
+- Fastboot accepts one command at a time and does not allow multiple commands separated by line breaks; while a command is running, the input field and execute button are temporarily disabled.
+
+The host-side ADB Shell entry is not affected by this parsing and still supports the `adb ...` host commands in section 9 (including `adb devices`). See section 9 for commands supported by ADB Shell. ADB Shell and Shell keep separate history and favorites; they are not shared and are stored independently.
 
 ### 7.3 Other System Tools
 
@@ -239,7 +246,7 @@ Templates must start with `http://` or `https://` and contain both `{mirror}` an
 
 ## 9. ADB Shell Command Reference
 
-The ADB Shell page has the same layout as the regular Shell page: enter a command to execute, view output, and use history and favorite commands (not shared with regular Shell). The leading `adb` can be omitted or included; in single-device mode, `-s <serial>`, `-d`, and `-e` are ignored.
+The ADB Shell page has the same layout as the regular Shell page: enter a command to execute, view output, and use history and favorite commands (not shared with regular Shell). The leading `adb` can be omitted or included; in single-device mode, `-s <serial>`, `-d`, and `-e` are ignored. The command parsing described in section 7.2 applies only to the regular Shell; host commands such as `adb devices` are still executed on this page as listed below.
 
 | Command | Description |
 | --- | --- |
@@ -316,6 +323,8 @@ export KEY_PASSWORD=password
 ```
 
 Tech stack: Kotlin, Jetpack Compose + Material 3, Navigation Compose, Lifecycle ViewModel + StateFlow, Kotlin Coroutines / Flow, DataStore Preferences, Kadb 2.1.3, scrcpy-server 4.1, fastboot-java (USB OTG Fastboot), OkHttp 5.3.2 / Okio, CameraX (QR scanning camera), ZXing (QR parsing), Timber, JUnit.
+
+The target-device app name / icon probe `src/probe/java/SkyAppsProbe.java` is compiled and converted to `assets/probe/classes.dex` during the build (using the Android SDK's `d8`); no manual generation is required.
 
 Declared file `scrcpy-server-v4.1` (`assets/scrcpy/`) SHA-256: `deacb991ed2509715160ffdc7907e47b4160eb30d1566217e9047fd5b8850cae`.
 

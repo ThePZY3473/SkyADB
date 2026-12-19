@@ -4,7 +4,6 @@ import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import com.flyfishxu.kadb.Kadb
 import com.CutePZY.SkyADB.R
-import com.CutePZY.SkyADB.apps.AppDisplayEnricher
 import com.CutePZY.SkyADB.i18n.appString
 import com.CutePZY.SkyADB.model.AdbOperationResult
 import com.CutePZY.SkyADB.model.AppInfo
@@ -427,7 +426,7 @@ class KadbManager {
     }
 
     /**
-     * 校验单个应用的启用状态是否与预期一致（与 [listApps] 判定方式保持一致：
+     * 校验单个应用的启用状态是否与预期一致（与 [listPackages] 判定方式保持一致：
      * 包名不在 `pm list packages -d` 结果中即为已启用）。
      * 若校验命令本身执行失败，保守返回一致（true），避免误报成功为失败。
      */
@@ -467,21 +466,28 @@ class KadbManager {
         }
     }
 
-    suspend fun listApps(): AdbOperationResult<List<AppInfo>> = withContext(Dispatchers.IO) {
+    suspend fun listPackages(): AdbOperationResult<List<AppInfo>> = withContext(Dispatchers.IO) {
         val kadb = activeKadb ?: return@withContext AdbOperationResult.Failure(
             message = appString(R.string.kadb_not_connected),
             suggestion = appString(R.string.kadb_connect_before_list_apps_suggestion),
         )
 
         runCatching {
-            val disabledPackages = parsePackageNames(kadb.shell("pm list packages -d").output).toSet()
-            val userPackages = parsePackageList(kadb.shell("pm list packages -3").output, isSystem = false)
-            val systemPackages = parsePackageList(kadb.shell("pm list packages -s").output, isSystem = true)
-            AdbOperationResult.Success(
-                (userPackages + systemPackages)
-                    .map { app -> app.copy(enabled = app.packageName !in disabledPackages) }
-                    .sortedWith(compareBy<AppInfo> { !it.enabled }.thenBy { it.packageName }),
-            )
+            fun names(command: String): List<String> {
+                val result = kadb.shell(command)
+                check(result.exitCode == 0) { "Package listing failed" }
+                return result.output
+                    .lineSequence()
+                    .map { it.trim() }
+                    .filter { it.startsWith("package:") }
+                    .map { it.removePrefix("package:").trim() }
+                    .filter { it.isNotEmpty() }
+                    .toList()
+            }
+            val disabled = names("pm list packages -d").toSet()
+            val users = names("pm list packages -3").map { AppInfo(it, it, isSystem = false, enabled = it !in disabled) }
+            val system = names("pm list packages -s").map { AppInfo(it, it, isSystem = true, enabled = it !in disabled) }
+            AdbOperationResult.Success((users + system).sortedBy { it.packageName })
         }.getOrElse { error ->
             AdbOperationResult.Failure(
                 message = appString(R.string.kadb_list_apps_failed),
@@ -721,6 +727,19 @@ class KadbManager {
         }
     }
 
+    /** 供目标设备应用探针复用当前会话的 Kadb 客户端，不主动关闭连接。 */
+    suspend fun mirrorClient(): AdbOperationResult<Kadb> = sessionMutex.withLock {
+        val client = activeKadb
+        if (client == null) {
+            AdbOperationResult.Failure(
+                message = appString(R.string.kadb_not_connected),
+                suggestion = appString(R.string.kadb_connect_before_mirror_suggestion),
+            )
+        } else {
+            AdbOperationResult.Success(client)
+        }
+    }
+
     /** 镜像专用连接：video / [audio] / control。 */
     suspend fun beginMirrorSession(audioEnabled: Boolean): AdbOperationResult<MirrorConnections> = withContext(Dispatchers.IO) {
         sessionMutex.withLock {
@@ -839,17 +858,6 @@ class KadbManager {
             ?.trim()
 
         return if (level.isNullOrBlank()) appString(R.string.unknown) else "$level%"
-    }
-
-    private fun parsePackageList(output: String, isSystem: Boolean): List<AppInfo> {
-        return parsePackageNames(output)
-            .map { packageName ->
-                AppInfo(
-                    packageName = packageName,
-                    label = AppDisplayEnricher.fallbackLabel(packageName),
-                    isSystem = isSystem,
-                )
-            }
     }
 
     private fun parsePackageNames(output: String): List<String> {

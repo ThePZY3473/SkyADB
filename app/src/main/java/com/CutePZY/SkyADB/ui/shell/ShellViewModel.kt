@@ -12,6 +12,7 @@ import com.CutePZY.SkyADB.i18n.appString
 import com.CutePZY.SkyADB.model.AdbOperationResult
 import com.CutePZY.SkyADB.model.OperationStatus
 import com.CutePZY.SkyADB.repository.AdbRepository
+import com.CutePZY.SkyADB.validation.CommandInputParser
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,6 +31,7 @@ data class ShellUiState(
     val favorites: List<String> = emptyList(),
     val operationStatus: OperationStatus = OperationStatus.Idle,
     val executeEnabled: Boolean = false,
+    val fastboot: Boolean = false,
 )
 
 class ShellViewModel(
@@ -38,13 +40,19 @@ class ShellViewModel(
     private val settingsStore: AppSettingsStore = AppServices.settingsStore,
     private val hostRunner: AdbHostCommandRunner = AppServices.adbHostCommandRunner,
 ) : ViewModel() {
-    private val state = MutableStateFlow(ShellUiState())
+    private val state = MutableStateFlow(
+        ShellUiState(fastboot = adbRepository.sessionKind() == AdbSessionKind.UsbFastboot),
+    )
     val uiState: StateFlow<ShellUiState> = state.asStateFlow()
     private var mode: ShellMode = initialMode
 
     fun setMode(value: ShellMode) {
-        if (mode == value) return
+        val changed = mode != value
         mode = value
+        state.value = state.value.copy(
+            fastboot = adbRepository.sessionKind() == AdbSessionKind.UsbFastboot,
+        )
+        if (!changed) return
         viewModelScope.launch {
             applyStoredData(settingsStore.settings.first())
         }
@@ -66,6 +74,7 @@ class ShellViewModel(
     }
 
     fun onCommandChanged(value: String) {
+        if (state.value.operationStatus is OperationStatus.Running) return
         state.value = state.value.copy(
             command = value,
             executeEnabled = value.isNotBlank(),
@@ -105,26 +114,64 @@ class ShellViewModel(
     fun onFavoriteClick(command: String) {
         val trimmed = command.trim()
         if (trimmed.isBlank()) return
-        execute(trimmed)
+        if (state.value.operationStatus is OperationStatus.Running) return
+        if (mode == ShellMode.AdbHost) {
+            execute(trimmed, fastboot = false)
+        } else {
+            executeDeviceInput(trimmed)
+        }
     }
 
     fun onExecuteClick() {
-        val command = state.value.command.trim()
-        if (command.isBlank()) {
-            state.value = state.value.copy(
-                executeEnabled = false,
-                operationStatus = OperationStatus.Failed(
-                    text = appString(R.string.shell_cannot_execute),
-                    suggestion = appString(R.string.shell_enter_command_hint),
-                ),
-            )
+        if (state.value.operationStatus is OperationStatus.Running) return
+        if (mode == ShellMode.AdbHost) {
+            val command = state.value.command.trim()
+            if (command.isBlank()) {
+                state.value = state.value.copy(
+                    executeEnabled = false,
+                    operationStatus = OperationStatus.Failed(
+                        text = appString(R.string.shell_cannot_execute),
+                        suggestion = appString(R.string.shell_enter_command_hint),
+                    ),
+                )
+                return
+            }
+            execute(command, fastboot = false)
             return
         }
-        execute(command)
+        executeDeviceInput(state.value.command)
     }
 
-    private fun execute(command: String) {
+    /** 目标设备模式：先按当前连接是 ADB 还是 Fastboot 归一化命令前缀并校验。 */
+    private fun executeDeviceInput(rawCommand: String) {
+        val fastboot = adbRepository.sessionKind() == AdbSessionKind.UsbFastboot
+        when (val parsed = CommandInputParser.parse(rawCommand, fastboot)) {
+            is CommandInputParser.Result.Rejected -> {
+                val suggestion = when (parsed.error) {
+                    CommandInputParser.Error.Empty -> R.string.shell_enter_command_hint
+                    CommandInputParser.Error.WrongMode -> R.string.command_wrong_mode
+                    CommandInputParser.Error.Devices -> R.string.command_devices_hint
+                    CommandInputParser.Error.HostCommand -> R.string.command_host_only_hint
+                    CommandInputParser.Error.ClientOptions -> R.string.command_client_options_hint
+                    CommandInputParser.Error.FastbootSyntax -> R.string.command_fastboot_syntax_hint
+                    CommandInputParser.Error.FileTransfer -> R.string.command_fastboot_file_hint
+                }
+                state.value = state.value.copy(
+                    fastboot = fastboot,
+                    operationStatus = OperationStatus.Failed(
+                        text = appString(R.string.shell_cannot_execute),
+                        suggestion = appString(suggestion),
+                    ),
+                )
+            }
+            is CommandInputParser.Result.Ready -> execute(parsed.command, fastboot)
+        }
+    }
+
+    private fun execute(command: String, fastboot: Boolean) {
         state.value = state.value.copy(
+            command = command,
+            fastboot = fastboot,
             executeEnabled = false,
             operationStatus = OperationStatus.Running(appString(R.string.shell_executing, command)),
         )
@@ -140,7 +187,7 @@ class ShellViewModel(
                 }
                 return@launch
             }
-            if (adbRepository.sessionKind() == AdbSessionKind.UsbFastboot) {
+            if (fastboot) {
                 when (val result = adbRepository.runFastbootCommand(command)) {
                     is AdbOperationResult.Success -> applySuccess(command, result.data, exitCode = 0)
                     is AdbOperationResult.Failure -> applyFailure(result)

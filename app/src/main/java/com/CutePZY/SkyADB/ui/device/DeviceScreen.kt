@@ -584,7 +584,12 @@ private fun QuickActionGrid(
             ActionGroup(
                 title = stringResource(R.string.group_screen),
                 actions = listOf(
-                    QuickActionSpec(shellLabel, Icons.Outlined.Code, onShellClick, SharedToolKeys.Shell),
+                    QuickActionSpec(
+                        stringResource(R.string.fastboot_console_title),
+                        Icons.Outlined.Code,
+                        onShellClick,
+                        SharedToolKeys.Shell,
+                    ),
                 ),
             )
         }

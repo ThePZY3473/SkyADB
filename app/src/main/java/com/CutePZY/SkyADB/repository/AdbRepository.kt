@@ -45,7 +45,7 @@ interface AdbRepository {
         apkFile: File,
         onProgress: ((transferred: Long, total: Long) -> Unit)? = null,
     ): AdbOperationResult<Unit>
-    suspend fun listApps(): AdbOperationResult<List<AppInfo>>
+    suspend fun listPackages(): AdbOperationResult<List<AppInfo>>
     suspend fun launchApp(packageName: String): AdbOperationResult<Unit>
     suspend fun forceStopApp(packageName: String): AdbOperationResult<Unit>
     suspend fun setAppEnabled(packageName: String, enabled: Boolean): AdbOperationResult<Unit>
@@ -258,8 +258,8 @@ class DefaultAdbRepository(
             .logFailure(DiagnosticModule.Install, appString(R.string.diag_op_install_apk), apkFile.name)
     }
 
-    override suspend fun listApps(): AdbOperationResult<List<AppInfo>> {
-        return kadbManager.listApps()
+    override suspend fun listPackages(): AdbOperationResult<List<AppInfo>> {
+        return kadbManager.listPackages()
             .logFailure(DiagnosticModule.Apps, appString(R.string.diag_op_list_apps))
     }
 

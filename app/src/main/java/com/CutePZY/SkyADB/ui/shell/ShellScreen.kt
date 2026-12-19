@@ -107,7 +107,11 @@ private fun ShellContent(
             title = {
                 Text(
                     stringResource(
-                        if (mode == ShellMode.AdbHost) R.string.adb_shell_title else R.string.shell_title,
+                        when {
+                            mode == ShellMode.AdbHost -> R.string.adb_shell_title
+                            uiState.fastboot -> R.string.fastboot_console_title
+                            else -> R.string.shell_title
+                        },
                     ),
                 )
             },
@@ -170,21 +174,45 @@ private fun ShellCommandCard(
             SectionHeader(title = stringResource(R.string.shell_command_input_title))
             OutlinedTextField(
                 value = uiState.command,
+                enabled = uiState.operationStatus !is OperationStatus.Running,
                 onValueChange = onCommandChanged,
                 modifier = Modifier.fillMaxWidth(),
                 label = {
                     Text(
                         stringResource(
-                            if (mode == ShellMode.AdbHost) R.string.adb_shell_command_label else R.string.shell_command_label,
+                            when {
+                                mode == ShellMode.AdbHost -> R.string.adb_shell_command_label
+                                uiState.fastboot -> R.string.fastboot_console_title
+                                else -> R.string.shell_command_label
+                            },
                         ),
                     )
                 },
                 placeholder = {
                     Text(
                         stringResource(
-                            if (mode == ShellMode.AdbHost) R.string.adb_shell_placeholder else R.string.shell_command_placeholder,
+                            when {
+                                mode == ShellMode.AdbHost -> R.string.adb_shell_placeholder
+                                uiState.fastboot -> R.string.fastboot_command_placeholder
+                                else -> R.string.shell_command_placeholder
+                            },
                         ),
                     )
+                },
+                supportingText = if (mode == ShellMode.Device) {
+                    {
+                        Text(
+                            stringResource(
+                                if (uiState.fastboot) {
+                                    R.string.fastboot_command_input_hint
+                                } else {
+                                    R.string.adb_command_input_hint
+                                },
+                            ),
+                        )
+                    }
+                } else {
+                    null
                 },
                 minLines = 1,
                 maxLines = 4,
