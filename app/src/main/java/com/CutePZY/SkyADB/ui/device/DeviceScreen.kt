@@ -44,6 +44,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import com.CutePZY.SkyADB.ui.components.AppTopBar as TopAppBar
@@ -101,14 +102,16 @@ fun DeviceScreen(
     onStatusClick: () -> Unit = {},
     onLogsClick: () -> Unit = {},
     onShellClick: () -> Unit = {},
+    onAdbShellClick: () -> Unit = {},
     onUploadClick: () -> Unit = {},
     onPullClick: () -> Unit = {},
     onStorageOverviewClick: () -> Unit = {},
-    onAdb5555Click: () -> Unit = {},
+    onAdb5555Click: (Int) -> Unit = {},
     onScanQrClick: () -> Unit = {},
     viewModel: DeviceViewModel = viewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    var showAdbPortDialog by remember { mutableStateOf(false) }
 
     DeviceContent(
         bottomPadding = bottomPadding,
@@ -127,9 +130,10 @@ fun DeviceScreen(
         onStatusClick = onStatusClick,
         onLogsClick = onLogsClick,
         onShellClick = onShellClick,
+        onAdbShellClick = onAdbShellClick,
         onUploadClick = onUploadClick,
         onPullClick = onPullClick,
-        onAdb5555Click = onAdb5555Click,
+        onAdb5555Click = { showAdbPortDialog = true },
         onStorageClick = onStorageOverviewClick,
         onDismissStorageClick = viewModel::dismissStorageOverview,
         onScanQrClick = onScanQrClick,
@@ -137,6 +141,15 @@ fun DeviceScreen(
         onRefreshClick = viewModel::refreshDeviceInfo,
         onToggleInfoClick = viewModel::toggleInfoExpanded,
     )
+    if (showAdbPortDialog) {
+        AdbPortDialog(
+            onDismiss = { showAdbPortDialog = false },
+            onConfirm = { port ->
+                showAdbPortDialog = false
+                onAdb5555Click(port)
+            },
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -158,6 +171,7 @@ private fun DeviceContent(
     onStatusClick: () -> Unit,
     onLogsClick: () -> Unit,
     onShellClick: () -> Unit,
+    onAdbShellClick: () -> Unit,
     onUploadClick: () -> Unit,
     onPullClick: () -> Unit,
     onAdb5555Click: () -> Unit,
@@ -280,6 +294,7 @@ private fun DeviceContent(
                     onStatusClick = onStatusClick,
                     onLogsClick = onLogsClick,
                     onShellClick = onShellClick,
+                    onAdbShellClick = onAdbShellClick,
                     onStorageClick = onStorageClick,
                     onUploadClick = onUploadClick,
                     onPullClick = onPullClick,
@@ -387,6 +402,55 @@ private fun DeviceContent(
             onDismiss = onDismissStorageClick,
         )
     }
+}
+
+@Composable
+private fun AdbPortDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (Int) -> Unit,
+) {
+    var portText by remember { mutableStateOf("5555") }
+    var error by remember { mutableStateOf<String?>(null) }
+    val errorText = stringResource(R.string.adb_5555_port_error)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.adb_5555_dialog_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.adb_5555_dialog_desc))
+                OutlinedTextField(
+                    value = portText,
+                    onValueChange = { value ->
+                        portText = value.filter { it.isDigit() }.take(5)
+                        error = null
+                    },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.adb_5555_port_label)) },
+                    isError = error != null,
+                    supportingText = error?.let { text -> { Text(text) } },
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val port = portText.toIntOrNull()
+                    if (port == null || port !in 1..65535) {
+                        error = errorText
+                    } else {
+                        onConfirm(port)
+                    }
+                },
+            ) {
+                Text(stringResource(R.string.action_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
 }
 
 @Composable
@@ -508,6 +572,7 @@ private fun QuickActionGrid(
     onStatusClick: () -> Unit,
     onLogsClick: () -> Unit,
     onShellClick: () -> Unit,
+    onAdbShellClick: () -> Unit,
     onStorageClick: () -> Unit,
     onUploadClick: () -> Unit,
     onPullClick: () -> Unit,
@@ -571,6 +636,7 @@ private fun QuickActionGrid(
                 QuickActionSpec(stringResource(R.string.action_status), Icons.Outlined.Speed, onStatusClick),
                 QuickActionSpec(stringResource(R.string.action_system_log), Icons.Outlined.Code, onLogsClick, SharedToolKeys.Logs),
                 QuickActionSpec(shellLabel, Icons.Outlined.Terminal, onShellClick, SharedToolKeys.Shell),
+                QuickActionSpec(stringResource(R.string.action_adb_shell), Icons.Outlined.Terminal, onAdbShellClick, SharedToolKeys.AdbShell),
             ),
         )
     }
@@ -637,6 +703,7 @@ private fun DeviceContentDisconnectedPreview() {
             onStatusClick = {},
             onLogsClick = {},
             onShellClick = {},
+            onAdbShellClick = {},
             onUploadClick = {},
             onPullClick = {},
             onAdb5555Click = {},
@@ -683,6 +750,7 @@ private fun DeviceContentConnectedPreview() {
             onStatusClick = {},
             onLogsClick = {},
             onShellClick = {},
+            onAdbShellClick = {},
             onUploadClick = {},
             onPullClick = {},
             onAdb5555Click = {},

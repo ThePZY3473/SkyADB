@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="downloads" path="downloads/" />
+    <cache-path name="cache_root" path="." />
+    <files-path name="internal_files" path="." />
+    <external-path name="external_storage" path="." />
+    <external-files-path name="app_external_files" path="." />
+    <external-cache-path name="app_external_cache" path="." />
 </paths>

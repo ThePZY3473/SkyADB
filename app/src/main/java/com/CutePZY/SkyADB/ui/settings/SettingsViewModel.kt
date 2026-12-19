@@ -15,6 +15,7 @@ import com.CutePZY.SkyADB.data.ThemeMode
 import com.CutePZY.SkyADB.discovery.NetworkInfoProvider
 import com.CutePZY.SkyADB.discovery.ScanRangeParser
 import com.CutePZY.SkyADB.download.DownloadResult
+import com.CutePZY.SkyADB.net.GitHubMirror
 import com.CutePZY.SkyADB.i18n.AppLanguage
 import com.CutePZY.SkyADB.i18n.appString
 import com.CutePZY.SkyADB.scrcpy.MirrorQualityPreset
@@ -25,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -60,6 +62,12 @@ data class SettingsUiState(
     val cameraFpsError: String? = null,
     val cameraBitrateError: String? = null,
     val statusRefreshIntervalError: String? = null,
+    val githubMirror: String = "",
+    val githubMirrorError: String? = null,
+    val mirrorWebTemplate: String = GitHubMirror.DefaultWebTemplate,
+    val mirrorApiTemplate: String = GitHubMirror.DefaultApiTemplate,
+    val mirrorWebTemplateError: String? = null,
+    val mirrorApiTemplateError: String? = null,
 )
 
 class SettingsViewModel(
@@ -95,6 +103,12 @@ class SettingsViewModel(
                     cameraFps = settings.cameraFps.toString(),
                     cameraBitrateMbps = settings.cameraBitrateMbps.toString(),
                     statusRefreshIntervalMs = settings.statusRefreshIntervalMs.toString(),
+                    githubMirror = settings.githubMirror,
+                    mirrorWebTemplate = settings.mirrorWebTemplate,
+                    mirrorApiTemplate = settings.mirrorApiTemplate,
+                    githubMirrorError = null,
+                    mirrorWebTemplateError = null,
+                    mirrorApiTemplateError = null,
                     defaultPortError = null,
                     connectionTimeoutError = null,
                     commandTimeoutError = null,
@@ -278,6 +292,63 @@ class SettingsViewModel(
         AppLanguage.apply(language)
     }
 
+    fun onGithubMirrorChanged(value: String) {
+        val trimmed = value.trim()
+        val error = when {
+            trimmed.isEmpty() -> null
+            trimmed.contains("://") -> appString(R.string.settings_mirror_error_scheme)
+            trimmed.trimEnd('/').any { it.isWhitespace() || it == '/' } ->
+                appString(R.string.settings_mirror_error_invalid)
+            else -> null
+        }
+        state.value = state.value.copy(githubMirror = value, githubMirrorError = error)
+        if (error == null) {
+            viewModelScope.launch {
+                settingsStore.updateGithubMirror(trimmed.trimEnd('/'))
+            }
+        }
+    }
+
+    private fun templateError(value: String): String? {
+        val trimmed = value.trim()
+        if (!trimmed.startsWith("https://") && !trimmed.startsWith("http://")) {
+            return appString(R.string.settings_mirror_template_error)
+        }
+        if (!trimmed.contains("{mirror}") || !trimmed.contains("{path}")) {
+            return appString(R.string.settings_mirror_template_error)
+        }
+        return null
+    }
+
+    fun onMirrorWebTemplateChanged(value: String) {
+        val error = templateError(value)
+        state.value = state.value.copy(mirrorWebTemplate = value, mirrorWebTemplateError = error)
+        if (error == null) {
+            viewModelScope.launch { settingsStore.updateMirrorWebTemplate(value.trim()) }
+        }
+    }
+
+    fun onMirrorApiTemplateChanged(value: String) {
+        val error = templateError(value)
+        state.value = state.value.copy(mirrorApiTemplate = value, mirrorApiTemplateError = error)
+        if (error == null) {
+            viewModelScope.launch { settingsStore.updateMirrorApiTemplate(value.trim()) }
+        }
+    }
+
+    fun resetMirrorTemplates() {
+        state.value = state.value.copy(
+            mirrorWebTemplate = GitHubMirror.DefaultWebTemplate,
+            mirrorApiTemplate = GitHubMirror.DefaultApiTemplate,
+            mirrorWebTemplateError = null,
+            mirrorApiTemplateError = null,
+        )
+        viewModelScope.launch {
+            settingsStore.updateMirrorWebTemplate(GitHubMirror.DefaultWebTemplate)
+            settingsStore.updateMirrorApiTemplate(GitHubMirror.DefaultApiTemplate)
+        }
+    }
+
     fun onClearRecentDevicesClicked() {
         viewModelScope.launch {
             recentDeviceStore.clear()
@@ -290,8 +361,15 @@ class SettingsViewModel(
         viewModelScope.launch {
             val status = withContext(Dispatchers.IO) {
                 runCatching {
+                    val settings = settingsStore.settings.first()
+                    val checkUrl = GitHubMirror.rewrite(
+                        UpdateCheckUrl,
+                        settings.githubMirror,
+                        settings.mirrorWebTemplate,
+                        settings.mirrorApiTemplate,
+                    )
                     val request = Request.Builder()
-                        .url(UpdateCheckUrl)
+                        .url(checkUrl)
                         .header("Accept", "application/vnd.github+json")
                         .get()
                         .build()
@@ -323,9 +401,22 @@ class SettingsViewModel(
         state.value = state.value.copy(updateDownload = UpdateDownloadStatus.Downloading(0f))
         viewModelScope.launch {
             val apkUrl = withContext(Dispatchers.IO) {
+                val settings = settingsStore.settings.first()
+                val checkUrl = GitHubMirror.rewrite(
+                    UpdateCheckUrl,
+                    settings.githubMirror,
+                    settings.mirrorWebTemplate,
+                    settings.mirrorApiTemplate,
+                )
+                val fallbackUrl = GitHubMirror.rewrite(
+                    fallbackApkUrl(latestVersion),
+                    settings.githubMirror,
+                    settings.mirrorWebTemplate,
+                    settings.mirrorApiTemplate,
+                )
                 runCatching {
                     val request = Request.Builder()
-                        .url(UpdateCheckUrl)
+                        .url(checkUrl)
                         .header("Accept", "application/vnd.github+json")
                         .get()
                         .build()
@@ -333,7 +424,7 @@ class SettingsViewModel(
                         if (!response.isSuccessful) error("HTTP ${response.code}")
                         val json = JSONObject(response.body.string().orEmpty())
                         val assets = json.optJSONArray("assets")
-                        (0 until (assets?.length() ?: 0)).asSequence()
+                        val rawUrl = (0 until (assets?.length() ?: 0)).asSequence()
                             .map { assets!!.getJSONObject(it) }
                             .mapNotNull { obj ->
                                 obj.optString("name").takeIf { it.endsWith(".apk", ignoreCase = true) }
@@ -341,8 +432,14 @@ class SettingsViewModel(
                             }
                             .firstOrNull()
                             ?: fallbackApkUrl(latestVersion)
+                        GitHubMirror.rewrite(
+                            rawUrl,
+                            settings.githubMirror,
+                            settings.mirrorWebTemplate,
+                            settings.mirrorApiTemplate,
+                        )
                     }
-                }.getOrElse { fallbackApkUrl(latestVersion) }
+                }.getOrElse { fallbackUrl }
             }
             val result = AppServices.downloadManager.download(
                 url = apkUrl,

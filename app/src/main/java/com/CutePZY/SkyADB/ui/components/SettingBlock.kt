@@ -1,6 +1,6 @@
 package com.CutePZY.SkyADB.ui.components
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -48,10 +48,18 @@ fun SettingBlock(
     title: String,
     description: String? = null,
     onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
     content: @Composable () -> Unit = {},
 ) {
+    val clickableModifier = when {
+        onClick == null && onLongClick == null -> Modifier
+        else -> Modifier.combinedClickable(
+            onClick = { onClick?.invoke() },
+            onLongClick = onLongClick,
+        )
+    }
     Column(
-        modifier = if (onClick == null) Modifier else Modifier.clickable(onClick = onClick),
+        modifier = clickableModifier,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(

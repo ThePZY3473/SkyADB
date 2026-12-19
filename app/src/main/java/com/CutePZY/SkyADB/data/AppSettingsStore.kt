@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.annotation.StringRes
 import com.CutePZY.SkyADB.R
+import com.CutePZY.SkyADB.net.GitHubMirror
 import com.CutePZY.SkyADB.scrcpy.MirrorDefaultMaxSize
 import com.CutePZY.SkyADB.scrcpy.MirrorQualityPreset
 import com.CutePZY.SkyADB.scrcpy.parseResolutionSize
@@ -40,6 +41,9 @@ data class AppSettings(
     val cameraFps: Int = 30,
     val cameraBitrateMbps: Int = 4,
     val statusRefreshIntervalMs: Int = 5000,
+    val githubMirror: String = "",
+    val mirrorWebTemplate: String = GitHubMirror.DefaultWebTemplate,
+    val mirrorApiTemplate: String = GitHubMirror.DefaultApiTemplate,
     val shellHistory: List<String> = emptyList(),
     val shellFavorites: List<String> = emptyList(),
 ) {
@@ -82,6 +86,9 @@ class AppSettingsStore(context: Context) {
                 cameraFps = preferences[Keys.CameraFps] ?: 30,
                 cameraBitrateMbps = preferences[Keys.CameraBitrateMbps] ?: 4,
                 statusRefreshIntervalMs = preferences[Keys.StatusRefreshIntervalMs] ?: 5000,
+                githubMirror = preferences[Keys.GithubMirror].orEmpty(),
+                mirrorWebTemplate = preferences[Keys.MirrorWebTemplate] ?: GitHubMirror.DefaultWebTemplate,
+                mirrorApiTemplate = preferences[Keys.MirrorApiTemplate] ?: GitHubMirror.DefaultApiTemplate,
                 shellHistory = decodeList(preferences[Keys.ShellHistory]),
                 shellFavorites = decodeList(preferences[Keys.ShellFavorites]),
             )
@@ -171,6 +178,24 @@ class AppSettingsStore(context: Context) {
         }
     }
 
+    suspend fun updateGithubMirror(value: String) {
+        dataStore.edit { preferences ->
+            preferences[Keys.GithubMirror] = value
+        }
+    }
+
+    suspend fun updateMirrorWebTemplate(value: String) {
+        dataStore.edit { preferences ->
+            preferences[Keys.MirrorWebTemplate] = value
+        }
+    }
+
+    suspend fun updateMirrorApiTemplate(value: String) {
+        dataStore.edit { preferences ->
+            preferences[Keys.MirrorApiTemplate] = value
+        }
+    }
+
     suspend fun updateShellHistory(items: List<String>) {
         dataStore.edit { preferences ->
             preferences[Keys.ShellHistory] = encodeList(items)
@@ -206,6 +231,9 @@ class AppSettingsStore(context: Context) {
         val CameraFps = intPreferencesKey("camera_fps")
         val CameraBitrateMbps = intPreferencesKey("camera_bitrate_mbps")
         val StatusRefreshIntervalMs = intPreferencesKey("status_refresh_interval_ms")
+        val GithubMirror = stringPreferencesKey("github_mirror")
+        val MirrorWebTemplate = stringPreferencesKey("mirror_web_template")
+        val MirrorApiTemplate = stringPreferencesKey("mirror_api_template")
         val ShellHistory = stringPreferencesKey("shell_history")
         val ShellFavorites = stringPreferencesKey("shell_favorites")
     }

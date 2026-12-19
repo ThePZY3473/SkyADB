@@ -8,12 +8,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -46,7 +50,10 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.SelectAll
+import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,15 +69,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -78,6 +88,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -96,6 +107,7 @@ import com.CutePZY.SkyADB.ui.theme.AdbManagerTheme
 import com.CutePZY.SkyADB.ui.theme.AppDimens
 import java.util.Locale
 import kotlin.math.abs
+import kotlinx.coroutines.launch
 private val FileMotion = tween<Float>(durationMillis = 180, easing = FastOutSlowInEasing)
 private val FileMotionDp = tween<androidx.compose.ui.unit.Dp>(durationMillis = 180, easing = FastOutSlowInEasing)
 private val RowHeight = 44.dp
@@ -103,6 +115,7 @@ private val BottomBarHeight = 48.dp
 private val IconSize = 22.dp
 private val PullRefreshThreshold = 64.dp
 private val SwipeSelectThreshold = 40.dp
+private val RowSwipeMaxShift = 48.dp
 
 @Composable
 fun FileTransferScreen(
@@ -139,7 +152,18 @@ fun FileTransferScreen(
         onTransferClick = viewModel::transferSelected,
         onToggleSelectAll = viewModel::toggleSelectAll,
         onClearSelection = viewModel::clearSelection,
-        onCancelTransfer = viewModel::cancelTransfer,
+        onHideProgress = viewModel::hideProgressDialog,
+        onDismissFailed = viewModel::dismissFailedDialog,
+        onRetryTask = viewModel::retryTask,
+        onCancelTask = viewModel::cancelTask,
+        onShowTaskProgress = viewModel::showTaskProgress,
+        onOpenTaskList = viewModel::openTaskList,
+        onDismissTaskList = viewModel::dismissTaskList,
+        onClearFinishedTasks = viewModel::clearFinishedTasks,
+        onDismissOpenWith = viewModel::dismissOpenWith,
+        onChooseOpenWithApp = viewModel::chooseOpenWithApp,
+        onDismissRemoteOpen = viewModel::dismissRemoteOpen,
+        onConfirmRemoteOpen = viewModel::confirmRemoteOpen,
         onNewFolderClick = viewModel::showNewFolderDialog,
         onRenameClick = viewModel::showRenameDialog,
         onPathClick = viewModel::showJumpDialog,
@@ -182,7 +206,6 @@ private fun FileManagerContent(
     onTransferClick: () -> Unit,
     onToggleSelectAll: () -> Unit,
     onClearSelection: () -> Unit,
-    onCancelTransfer: () -> Unit,
     onNewFolderClick: () -> Unit,
     onRenameClick: () -> Unit,
     onPathClick: () -> Unit,
@@ -201,6 +224,18 @@ private fun FileManagerContent(
     onJumpInputChanged: (String) -> Unit,
     onConfirmJump: () -> Unit,
     onRequestStoragePermission: () -> Unit,
+    onHideProgress: () -> Unit = {},
+    onDismissFailed: () -> Unit = {},
+    onRetryTask: (Long) -> Unit = {},
+    onCancelTask: (Long) -> Unit = {},
+    onShowTaskProgress: (Long) -> Unit = {},
+    onOpenTaskList: () -> Unit = {},
+    onDismissTaskList: () -> Unit = {},
+    onClearFinishedTasks: () -> Unit = {},
+    onDismissOpenWith: () -> Unit = {},
+    onChooseOpenWithApp: (OpenWithApp) -> Unit = {},
+    onDismissRemoteOpen: () -> Unit = {},
+    onConfirmRemoteOpen: () -> Unit = {},
 ) {
     val transferring = uiState.operationStatus is OperationStatus.Running
     val active = uiState.active
@@ -263,25 +298,36 @@ private fun FileManagerContent(
                 }
             },
             actions = {
-                if (transferring) {
-                    IconButton(onClick = onCancelTransfer) {
-                        Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.files_cancel_transfer_desc))
-                    }
-                } else {
-                    IconButton(
-                        onClick = onRenameClick,
-                        enabled = selectedCount == 1,
-                    ) {
-                        Icon(Icons.Outlined.DriveFileRenameOutline, contentDescription = stringResource(R.string.action_rename))
-                    }
-                    if (selectedCount > 0) {
-                        IconButton(onClick = onClearSelection) {
-                            Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.files_clear_selection_desc))
+                if (uiState.tasks.isNotEmpty()) {
+                    val activeTaskCount = uiState.tasks.count { it.isActive }
+                    IconButton(onClick = onOpenTaskList) {
+                        BadgedBox(
+                            badge = {
+                                if (activeTaskCount > 0) {
+                                    Badge { Text(activeTaskCount.toString()) }
+                                }
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.SwapVert,
+                                contentDescription = stringResource(R.string.files_transfer_list_desc),
+                            )
                         }
                     }
-                    IconButton(onClick = onJumpToRoot) {
-                        Icon(Icons.Outlined.Home, contentDescription = stringResource(R.string.files_jump_root_desc))
+                }
+                IconButton(
+                    onClick = onRenameClick,
+                    enabled = selectedCount == 1 && !transferring,
+                ) {
+                    Icon(Icons.Outlined.DriveFileRenameOutline, contentDescription = stringResource(R.string.action_rename))
+                }
+                if (selectedCount > 0) {
+                    IconButton(onClick = onClearSelection) {
+                        Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.files_clear_selection_desc))
                     }
+                }
+                IconButton(onClick = onJumpToRoot) {
+                    Icon(Icons.Outlined.Home, contentDescription = stringResource(R.string.files_jump_root_desc))
                 }
             },
         )
@@ -382,6 +428,46 @@ private fun FileManagerContent(
         onValueChange = onJumpInputChanged,
         onConfirm = onConfirmJump,
     )
+
+    val failedTask = uiState.failedDialogTaskId?.let { id -> uiState.tasks.firstOrNull { it.id == id } }
+    val progressTask = uiState.progressDialogTaskId?.let { id -> uiState.tasks.firstOrNull { it.id == id } }
+    if (failedTask != null) {
+        TransferFailedDialog(
+            task = failedTask,
+            onDismiss = onDismissFailed,
+            onRetry = { onRetryTask(failedTask.id) },
+        )
+    } else if (progressTask != null && progressTask.isActive) {
+        TransferTaskProgressDialog(
+            task = progressTask,
+            onHide = onHideProgress,
+            onCancel = { onCancelTask(progressTask.id) },
+        )
+    }
+    if (uiState.taskListVisible) {
+        TransferTaskListDialog(
+            tasks = uiState.tasks,
+            onDismiss = onDismissTaskList,
+            onShowTask = onShowTaskProgress,
+            onCancelTask = onCancelTask,
+            onRetryTask = onRetryTask,
+            onClearFinished = onClearFinishedTasks,
+        )
+    }
+    uiState.remoteOpenRequest?.let { request ->
+        RemoteOpenConfirmDialog(
+            request = request,
+            onDismiss = onDismissRemoteOpen,
+            onConfirm = onConfirmRemoteOpen,
+        )
+    }
+    uiState.openWithRequest?.let { request ->
+        OpenWithDialog(
+            request = request,
+            onDismiss = onDismissOpenWith,
+            onSelectApp = onChooseOpenWithApp,
+        )
+    }
 }
 
 @Composable
@@ -501,8 +587,9 @@ private fun FileBottomBar(
         BottomBarIcon(Icons.Outlined.ArrowUpward, stringResource(R.string.files_nav_up_desc), enabled && canGoUp, onGoUpClick)
         BottomBarIcon(Icons.Outlined.Refresh, stringResource(R.string.action_refresh), enabled, onRefreshClick)
         BottomBarIcon(Icons.Outlined.SelectAll, stringResource(R.string.files_select_all_desc), enabled, onSelectAllClick)
-        BottomBarIcon(
-            icon = if (activePane == FilePaneId.Local) Icons.Outlined.ArrowUpward else Icons.Outlined.ArrowDownward,
+        BottomBarImageIcon(
+            painter = painterResource(R.drawable.ic_transfer_arrow),
+            flipVertical = activePane == FilePaneId.Remote,
             contentDescription = stringResource(R.string.files_transfer_to_other_desc),
             enabled = enabled,
             onClick = onTransferClick,
@@ -539,6 +626,45 @@ private fun RowScope.BottomBarIcon(
             } else {
                 MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
             },
+        )
+    }
+}
+
+@Composable
+private fun RowScope.BottomBarImageIcon(
+    painter: Painter,
+    flipVertical: Boolean,
+    contentDescription: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val tint = if (enabled) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    }
+    Box(
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .combinedClickable(
+                enabled = enabled,
+                indication = ripple(bounded = true),
+                interactionSource = null,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painter = painter,
+            contentDescription = contentDescription,
+            modifier = Modifier
+                .size(IconSize)
+                .graphicsLayer {
+                    // 1.png 是朝上的箭头：上传时保持向上，下载时垂直翻转成向下；下载贴图按需求做镜像处理。
+                    scaleY = if (flipVertical) -1f else 1f
+                },
+            colorFilter = ColorFilter.tint(tint),
         )
     }
 }
@@ -735,6 +861,9 @@ private fun FileRow(
         if (entry.isDirectory) folderLabel else formatBytes(entry.sizeBytes)
     }
     val currentSwipe by rememberUpdatedState(onSwipe)
+    val scope = rememberCoroutineScope()
+    val offsetX = remember { Animatable(0f) }
+    val maxShiftPx = with(LocalDensity.current) { RowSwipeMaxShift.toPx() }
 
     Row(
         modifier = Modifier
@@ -753,13 +882,27 @@ private fun FileRow(
                     onDragStart = { _ ->
                         total = 0f
                         fired = false
+                        scope.launch {
+                            offsetX.stop()
+                            offsetX.snapTo(0f)
+                        }
                     },
                     onDragEnd = {
                         total = 0f
                         fired = false
+                        scope.launch { offsetX.bounceBack() }
+                    },
+                    onDragCancel = {
+                        total = 0f
+                        fired = false
+                        scope.launch { offsetX.bounceBack() }
                     },
                     onHorizontalDrag = { change, dragAmount ->
+                        // 列表随左右手势平移（限制最大位移），松手后弹回原位。
                         total += dragAmount
+                        scope.launch {
+                            offsetX.snapTo((offsetX.value + dragAmount).coerceIn(-maxShiftPx, maxShiftPx))
+                        }
                         if (!fired && abs(total) >= threshold) {
                             fired = true
                             currentSwipe()
@@ -768,6 +911,7 @@ private fun FileRow(
                     },
                 )
             }
+            .graphicsLayer { translationX = offsetX.value }
             .combinedClickable(
                 enabled = enabled,
                 indication = ripple(bounded = true),
@@ -809,6 +953,16 @@ private fun FileRow(
             )
         }
     }
+}
+
+private suspend fun Animatable<Float, *>.bounceBack() {
+    animateTo(
+        targetValue = 0f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+    )
 }
 
 @Composable
@@ -958,7 +1112,6 @@ private fun FileManagerContentPreview() {
             onTransferClick = {},
             onToggleSelectAll = {},
             onClearSelection = {},
-            onCancelTransfer = {},
             onNewFolderClick = {},
             onRenameClick = {},
             onPathClick = {},

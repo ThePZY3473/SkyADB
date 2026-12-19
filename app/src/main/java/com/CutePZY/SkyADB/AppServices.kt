@@ -1,6 +1,7 @@
 package com.CutePZY.SkyADB
 
 import android.content.Context
+import com.CutePZY.SkyADB.adb.AdbHostCommandRunner
 import com.CutePZY.SkyADB.adb.KadbManager
 import com.CutePZY.SkyADB.adb.FastbootOtgManager
 import com.CutePZY.SkyADB.data.AppSettingsStore
@@ -55,6 +56,9 @@ object AppServices {
     }
     val adbRepository: DefaultAdbRepository by lazy {
         DefaultAdbRepository(kadbManager, fastbootOtgManager, usbOtgHost, recentDeviceStore, settingsStore)
+    }
+    val adbHostCommandRunner: AdbHostCommandRunner by lazy {
+        AdbHostCommandRunner(adbRepository, kadbManager)
     }
     val scrcpyRepository: ScrcpyRepository by lazy {
         ScrcpyRepository(requireNotNull(appContext) { "AppServices 尚未初始化 Context" }, kadbManager)

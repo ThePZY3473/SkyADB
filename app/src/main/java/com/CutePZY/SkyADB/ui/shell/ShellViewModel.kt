@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.CutePZY.SkyADB.AppServices
 import com.CutePZY.SkyADB.R
+import com.CutePZY.SkyADB.adb.AdbHostCommandRunner
 import com.CutePZY.SkyADB.adb.AdbSessionKind
 import com.CutePZY.SkyADB.data.AppSettingsStore
 import com.CutePZY.SkyADB.i18n.appString
@@ -16,6 +17,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
+enum class ShellMode {
+    Device,
+    AdbHost,
+}
+
 data class ShellUiState(
     val command: String = "",
     val output: String = "",
@@ -26,11 +32,18 @@ data class ShellUiState(
 )
 
 class ShellViewModel(
+    initialMode: ShellMode = ShellMode.Device,
     private val adbRepository: AdbRepository = AppServices.adbRepository,
     private val settingsStore: AppSettingsStore = AppServices.settingsStore,
+    private val hostRunner: AdbHostCommandRunner = AppServices.adbHostCommandRunner,
 ) : ViewModel() {
     private val state = MutableStateFlow(ShellUiState())
     val uiState: StateFlow<ShellUiState> = state.asStateFlow()
+    private var mode: ShellMode = initialMode
+
+    fun setMode(value: ShellMode) {
+        mode = value
+    }
 
     init {
         viewModelScope.launch {
@@ -101,6 +114,16 @@ class ShellViewModel(
         )
 
         viewModelScope.launch {
+            if (mode == ShellMode.AdbHost) {
+                when (val result = hostRunner.run(command)) {
+                    is AdbOperationResult.Success -> {
+                        val output = result.data.ifBlank { appString(R.string.shell_command_no_output) }
+                        applySuccess(command, output, exitCode = 0)
+                    }
+                    is AdbOperationResult.Failure -> applyFailure(result)
+                }
+                return@launch
+            }
             if (adbRepository.sessionKind() == AdbSessionKind.UsbFastboot) {
                 when (val result = adbRepository.runFastbootCommand(command)) {
                     is AdbOperationResult.Success -> applySuccess(command, result.data, exitCode = 0)

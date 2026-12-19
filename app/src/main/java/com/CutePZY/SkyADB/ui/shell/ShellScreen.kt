@@ -70,13 +70,16 @@ import com.CutePZY.SkyADB.ui.theme.AppDimens
 fun ShellScreen(
     bottomPadding: Dp = 0.dp,
     onBackClick: () -> Unit,
-    viewModel: ShellViewModel = viewModel(),
+    mode: ShellMode = ShellMode.Device,
+    viewModel: ShellViewModel = viewModel(key = "shell_${mode.name}"),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    LaunchedEffect(mode) { viewModel.setMode(mode) }
 
     ShellContent(
         bottomPadding = bottomPadding,
         uiState = uiState,
+        mode = mode,
         onBackClick = onBackClick,
         onCommandChanged = viewModel::onCommandChanged,
         onExecuteClick = viewModel::onExecuteClick,
@@ -91,6 +94,7 @@ fun ShellScreen(
 private fun ShellContent(
     bottomPadding: Dp = 0.dp,
     uiState: ShellUiState,
+    mode: ShellMode = ShellMode.Device,
     onBackClick: () -> Unit,
     onCommandChanged: (String) -> Unit,
     onExecuteClick: () -> Unit,
@@ -100,7 +104,13 @@ private fun ShellContent(
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text(stringResource(R.string.shell_title)) },
+            title = {
+                Text(
+                    stringResource(
+                        if (mode == ShellMode.AdbHost) R.string.adb_shell_title else R.string.shell_title,
+                    ),
+                )
+            },
             navigationIcon = {
                 IconButton(onClick = onBackClick) {
                     Icon(imageVector = Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.action_back))
@@ -121,18 +131,21 @@ private fun ShellContent(
             item {
                 ShellCommandCard(
                     uiState = uiState,
+                    mode = mode,
                     onCommandChanged = onCommandChanged,
                     onExecuteClick = onExecuteClick,
                     onToggleFavoriteClick = onToggleFavoriteClick,
                 )
             }
             item { ShellOutputCard(output = uiState.output) }
-            item {
-                ShellFavoritesCard(
-                    favorites = uiState.favorites,
-                    onFavoriteClick = onFavoriteClick,
-                    onRemoveFavoriteClick = onToggleFavoriteClick,
-                )
+            if (mode == ShellMode.Device) {
+                item {
+                    ShellFavoritesCard(
+                        favorites = uiState.favorites,
+                        onFavoriteClick = onFavoriteClick,
+                        onRemoveFavoriteClick = onToggleFavoriteClick,
+                    )
+                }
             }
             item { ShellHistoryCard(history = uiState.history, onHistoryCommandClick = onHistoryCommandClick) }
         }
@@ -142,6 +155,7 @@ private fun ShellContent(
 @Composable
 private fun ShellCommandCard(
     uiState: ShellUiState,
+    mode: ShellMode = ShellMode.Device,
     onCommandChanged: (String) -> Unit,
     onExecuteClick: () -> Unit,
     onToggleFavoriteClick: (String) -> Unit,
@@ -160,12 +174,24 @@ private fun ShellCommandCard(
                 value = uiState.command,
                 onValueChange = onCommandChanged,
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.shell_command_label)) },
-                placeholder = { Text(stringResource(R.string.shell_command_placeholder)) },
+                label = {
+                    Text(
+                        stringResource(
+                            if (mode == ShellMode.AdbHost) R.string.adb_shell_command_label else R.string.shell_command_label,
+                        ),
+                    )
+                },
+                placeholder = {
+                    Text(
+                        stringResource(
+                            if (mode == ShellMode.AdbHost) R.string.adb_shell_placeholder else R.string.shell_command_placeholder,
+                        ),
+                    )
+                },
                 minLines = 1,
                 maxLines = 4,
                 trailingIcon = {
-                    if (uiState.command.isNotBlank()) {
+                    if (mode == ShellMode.Device && uiState.command.isNotBlank()) {
                         val isFavorite = uiState.command.trim() in uiState.favorites
                         IconButton(onClick = { onToggleFavoriteClick(uiState.command) }) {
                             Icon(

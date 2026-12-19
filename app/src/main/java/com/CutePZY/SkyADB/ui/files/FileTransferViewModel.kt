@@ -1,12 +1,17 @@
 package com.CutePZY.SkyADB.ui.files
 
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Environment
 import android.os.SystemClock
+import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.CutePZY.SkyADB.AppServices
 import com.CutePZY.SkyADB.R
+import android.webkit.MimeTypeMap
 import com.CutePZY.SkyADB.adb.adbTransferRunning
 import com.CutePZY.SkyADB.files.LocalFileManager
 import com.CutePZY.SkyADB.i18n.appString
@@ -25,10 +30,69 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 enum class FilePaneId { Local, Remote }
+
+enum class FileTransferDirection { Upload, Download }
+
+enum class FileTransferTaskStatus { Queued, Running, Completed, Failed, Canceled }
+
+data class FileTransferTask(
+    val id: Long,
+    val direction: FileTransferDirection,
+    val title: String,
+    val sourceEntries: List<RemoteFileEntry>,
+    val targetPath: String,
+    val sourcePane: FilePaneId,
+    val targetPane: FilePaneId?,
+    val status: FileTransferTaskStatus = FileTransferTaskStatus.Queued,
+    val bytesTransferred: Long = 0L,
+    val totalBytes: Long = 0L,
+    val speedBytesPerSecond: Long = 0L,
+    val filesDone: Int = 0,
+    val filesTotal: Int = 0,
+    val currentFileName: String = "",
+    val errorMessage: String? = null,
+    val errorSuggestion: String? = null,
+    val openAfterDownload: Boolean = false,
+) {
+    val progress: Float
+        get() = when {
+            status == FileTransferTaskStatus.Completed -> 1f
+            totalBytes > 0L -> (bytesTransferred.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+            filesTotal > 0 -> (filesDone.toFloat() / filesTotal.toFloat()).coerceIn(0f, 1f)
+            else -> 0f
+        }
+
+    val isActive: Boolean
+        get() = status == FileTransferTaskStatus.Queued || status == FileTransferTaskStatus.Running
+
+    val isFinished: Boolean
+        get() = status == FileTransferTaskStatus.Completed ||
+            status == FileTransferTaskStatus.Failed ||
+            status == FileTransferTaskStatus.Canceled
+}
+
+data class OpenWithApp(
+    val packageName: String,
+    val activityName: String,
+    val label: String,
+    val icon: Drawable,
+)
+
+data class OpenWithRequest(
+    val filePath: String,
+    val mimeType: String,
+    val apps: List<OpenWithApp>,
+)
+
+data class RemoteOpenRequest(
+    val entry: RemoteFileEntry,
+)
+
 
 data class FilePaneState(
     val path: String,
@@ -61,6 +125,12 @@ data class FileTransferUiState(
     val operationStatus: OperationStatus = OperationStatus.Idle,
     val transferTotal: Int = 0,
     val needsStoragePermission: Boolean = false,
+    val tasks: List<FileTransferTask> = emptyList(),
+    val progressDialogTaskId: Long? = null,
+    val failedDialogTaskId: Long? = null,
+    val taskListVisible: Boolean = false,
+    val remoteOpenRequest: RemoteOpenRequest? = null,
+    val openWithRequest: OpenWithRequest? = null,
 ) {
     fun pane(id: FilePaneId): FilePaneState = if (id == FilePaneId.Local) local else remote
 
@@ -102,9 +172,11 @@ class FileTransferViewModel(
 
     private var localLoadJob: Job? = null
     private var remoteLoadJob: Job? = null
-    private var transferJob: Job? = null
     private var statusClearJob: Job? = null
-    private var lastProgressEmitMs: Long = 0L
+    private var taskCounter: Long = 0L
+    private var queueJob: Job? = null
+    private var currentTaskJob: Job? = null
+    private var currentTaskId: Long? = null
 
     /** 上一次选择动作是否由横向滑动触发，以及滑动锚点，用于连续滑动时的区间选择。 */
     private var lastSelectionWasSwipe = false
@@ -153,16 +225,167 @@ class FileTransferViewModel(
         lastSwipePath = null
     }
 
-    /** 点击条目：没有选中项时文件夹进入目录，否则点击一律切换选中（含文件夹）。 */
+    /**
+     * 点击条目：
+     * - 有选中项时：点击任意条目（含文件夹）切换选中；
+     * - 没有选中项时：文件夹进入目录；文件则打开（本地文件直接弹出打开方式，远程文件先确认下载到缓存）。
+     */
     fun handleEntryClick(pane: FilePaneId, entry: RemoteFileEntry) {
         setActivePane(pane)
         val hasSelection = state.value.selectedPaths(pane).isNotEmpty()
-        if (entry.isDirectory && !hasSelection) {
-            resetSwipeAnchor()
-            loadPane(pane, entry.path)
+        when {
+            hasSelection -> selectEntry(pane, entry)
+            entry.isDirectory -> {
+                resetSwipeAnchor()
+                loadPane(pane, entry.path)
+            }
+            pane == FilePaneId.Local -> {
+                resetSwipeAnchor()
+                showOpenWith(File(entry.path))
+            }
+            else -> {
+                resetSwipeAnchor()
+                state.update { it.copy(remoteOpenRequest = RemoteOpenRequest(entry)) }
+            }
+        }
+    }
+
+    fun dismissRemoteOpen() {
+        state.update { it.copy(remoteOpenRequest = null) }
+    }
+
+    /** 用户确认下载远程文件到缓存目录并打开：缓存命中直接打开，否则入队下载任务。 */
+    fun confirmRemoteOpen() {
+        val request = state.value.remoteOpenRequest ?: return
+        state.update { it.copy(remoteOpenRequest = null) }
+        val entry = request.entry
+        val cacheDir = File(AppServices.context.cacheDir, "downloads")
+        viewModelScope.launch {
+            val cached = withContext(Dispatchers.IO) {
+                runCatching {
+                    cacheDir.mkdirs()
+                    val dest = File(cacheDir, entry.name)
+                    if (dest.isFile && dest.length() == entry.sizeBytes.coerceAtLeast(0L)) dest else null
+                }.getOrNull()
+            }
+            if (cached != null) {
+                showOpenWith(cached)
+            } else {
+                enqueueTask(
+                    direction = FileTransferDirection.Download,
+                    title = entry.name,
+                    entries = listOf(entry),
+                    targetPath = cacheDir.absolutePath,
+                    sourcePane = FilePaneId.Remote,
+                    targetPane = null,
+                    openAfterDownload = true,
+                )
+            }
+        }
+    }
+
+    fun dismissOpenWith() {
+        state.update { it.copy(openWithRequest = null) }
+    }
+
+    /** 用用户选择的应用打开缓存/本地文件。 */
+    fun chooseOpenWithApp(app: OpenWithApp) {
+        val request = state.value.openWithRequest ?: return
+        val context = AppServices.context
+        runCatching {
+            val uri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                File(request.filePath),
+            )
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, request.mimeType)
+                setClassName(app.packageName, app.activityName)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        }.onFailure { error ->
+            publishStatus(
+                OperationStatus.Failed(
+                    appString(R.string.files_open_failed),
+                    error.message ?: appString(R.string.files_open_no_app_hint),
+                ),
+            )
+        }
+        state.update { it.copy(openWithRequest = null) }
+    }
+
+    /** 通过系统 API 查询可打开该文件的应用并弹出应用内“打开方式”弹窗。 */
+    private fun showOpenWith(file: File) {
+        val context = AppServices.context
+        if (!file.isFile) {
+            publishStatus(
+                OperationStatus.Failed(
+                    appString(R.string.files_open_failed),
+                    appString(R.string.files_local_file_missing, file.name),
+                ),
+            )
             return
         }
-        selectEntry(pane, entry)
+        val mimeType = guessMimeType(file)
+        val uri = runCatching {
+            FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        }.getOrNull()
+        if (uri == null) {
+            publishStatus(
+                OperationStatus.Failed(
+                    appString(R.string.files_open_failed),
+                    appString(R.string.files_open_no_app_hint),
+                ),
+            )
+            return
+        }
+        val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, mimeType)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val packageManager = context.packageManager
+        val resolveInfos = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                packageManager.queryIntentActivities(
+                    viewIntent,
+                    PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()),
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.queryIntentActivities(viewIntent, PackageManager.MATCH_DEFAULT_ONLY)
+            }
+        }.getOrDefault(emptyList())
+        val apps = resolveInfos.mapNotNull { info ->
+            val activityInfo = info.activityInfo ?: return@mapNotNull null
+            val label = runCatching { info.loadLabel(packageManager).toString() }
+                .getOrNull()
+                ?.takeIf { it.isNotBlank() }
+                ?: activityInfo.packageName
+            val icon = runCatching { info.loadIcon(packageManager) }.getOrNull() ?: return@mapNotNull null
+            OpenWithApp(
+                packageName = activityInfo.packageName,
+                activityName = activityInfo.name,
+                label = label,
+                icon = icon,
+            )
+        }.distinctBy { it.packageName to it.activityName }
+        state.update {
+            it.copy(
+                openWithRequest = OpenWithRequest(
+                    filePath = file.absolutePath,
+                    mimeType = mimeType,
+                    apps = apps,
+                ),
+            )
+        }
+    }
+
+    private fun guessMimeType(file: File): String {
+        val extension = file.extension.lowercase()
+        if (extension.isEmpty()) return "*/*"
+        return MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension) ?: "*/*"
     }
 
     /** 横向滑动条目：选中该项；若上一次选择动作也是滑动，则把两次之间的条目一并选中。 */
@@ -493,77 +716,364 @@ class FileTransferViewModel(
             )
             return
         }
-        transferJob?.cancel()
+        val direction = if (pane == FilePaneId.Local) FileTransferDirection.Upload else FileTransferDirection.Download
         val targetPath = if (pane == FilePaneId.Local) current.remote.path else current.local.path
-        transferJob = viewModelScope.launch {
-            try {
-                val total = withContext(Dispatchers.IO) {
-                    var count = 0
-                    for (entry in entries) {
-                        count += when (pane) {
-                            FilePaneId.Local -> countLocalFiles(File(entry.path))
-                            FilePaneId.Remote -> countRemoteFiles(entry)
-                        }
-                    }
-                    count
+        val title = if (entries.size == 1) {
+            entries.first().name
+        } else {
+            appString(R.string.files_items_count, entries.size)
+        }
+        enqueueTask(
+            direction = direction,
+            title = title,
+            entries = entries,
+            targetPath = targetPath,
+            sourcePane = pane,
+            targetPane = if (direction == FileTransferDirection.Upload) FilePaneId.Remote else FilePaneId.Local,
+        )
+    }
+
+    private fun enqueueTask(
+        direction: FileTransferDirection,
+        title: String,
+        entries: List<RemoteFileEntry>,
+        targetPath: String,
+        sourcePane: FilePaneId,
+        targetPane: FilePaneId?,
+        openAfterDownload: Boolean = false,
+    ): Long {
+        val id = ++taskCounter
+        val task = FileTransferTask(
+            id = id,
+            direction = direction,
+            title = title,
+            sourceEntries = entries,
+            targetPath = targetPath,
+            sourcePane = sourcePane,
+            targetPane = targetPane,
+            openAfterDownload = openAfterDownload,
+        )
+        state.update { current ->
+            current.copy(
+                tasks = current.tasks + task,
+                progressDialogTaskId = id,
+                failedDialogTaskId = null,
+                taskListVisible = false,
+                operationStatus = OperationStatus.Idle,
+            )
+        }
+        ensureQueueRunning()
+        return id
+    }
+
+    fun hideProgressDialog() {
+        state.update { it.copy(progressDialogTaskId = null) }
+    }
+
+    fun dismissFailedDialog() {
+        state.update { it.copy(failedDialogTaskId = null) }
+    }
+
+    fun openTaskList() {
+        state.update { it.copy(taskListVisible = true) }
+    }
+
+    fun dismissTaskList() {
+        state.update { it.copy(taskListVisible = false) }
+    }
+
+    /** 从任务列表点进行中/排队任务，重新显示该任务的进度弹窗。 */
+    fun showTaskProgress(taskId: Long) {
+        val task = state.value.tasks.firstOrNull { it.id == taskId } ?: return
+        if (!task.isActive) return
+        state.update {
+            it.copy(
+                progressDialogTaskId = taskId,
+                failedDialogTaskId = null,
+                taskListVisible = false,
+            )
+        }
+    }
+
+    /** 取消任务：排队中的直接取消，运行中的取消协程；已传输的文件保留不删除。 */
+    fun cancelTask(taskId: Long) {
+        val task = state.value.tasks.firstOrNull { it.id == taskId } ?: return
+        when (task.status) {
+            FileTransferTaskStatus.Queued -> updateTask(taskId) {
+                it.copy(status = FileTransferTaskStatus.Canceled, speedBytesPerSecond = 0L)
+            }
+            FileTransferTaskStatus.Running -> {
+                updateTask(taskId) {
+                    it.copy(status = FileTransferTaskStatus.Canceled, speedBytesPerSecond = 0L, currentFileName = "")
                 }
-                if (total < 0) throw IllegalStateException(appString(R.string.files_no_file_selected))
-                state.value = state.value.copy(transferTotal = total)
-                val counter = TransferCounter(total)
-                when (pane) {
-                    FilePaneId.Local -> {
-                        for (entry in entries) {
-                            ensureActive()
-                            pushLocalEntry(File(entry.path), targetPath, counter)
-                        }
-                        publishStatus(OperationStatus.Success(appString(R.string.files_uploaded_count, total)))
-                        updateSelection(pane, emptySet())
-                        resetSwipeAnchor()
-                        state.value = state.value.copy(transferTotal = 0)
-                        loadPane(FilePaneId.Remote, targetPath)
+                if (currentTaskId == taskId) currentTaskJob?.cancel()
+            }
+            else -> return
+        }
+        state.update { current ->
+            current.copy(
+                progressDialogTaskId = current.progressDialogTaskId.takeIf { it != taskId },
+                failedDialogTaskId = current.failedDialogTaskId.takeIf { it != taskId },
+            )
+        }
+    }
+
+    /** 重试失败任务：进度与状态重置，从头开始传输。 */
+    fun retryTask(taskId: Long) {
+        val task = state.value.tasks.firstOrNull { it.id == taskId } ?: return
+        if (task.status != FileTransferTaskStatus.Failed) return
+        updateTask(taskId) {
+            it.copy(
+                status = FileTransferTaskStatus.Queued,
+                bytesTransferred = 0L,
+                totalBytes = 0L,
+                speedBytesPerSecond = 0L,
+                filesDone = 0,
+                filesTotal = 0,
+                currentFileName = "",
+                errorMessage = null,
+                errorSuggestion = null,
+            )
+        }
+        state.update { current ->
+            current.copy(
+                progressDialogTaskId = taskId,
+                failedDialogTaskId = null,
+                taskListVisible = false,
+            )
+        }
+        ensureQueueRunning()
+    }
+
+    fun clearFinishedTasks() {
+        val removedIds = state.value.tasks.filter { it.isFinished }.map { it.id }.toSet()
+        if (removedIds.isEmpty()) return
+        state.update { current ->
+            current.copy(
+                tasks = current.tasks.filterNot { it.id in removedIds },
+                progressDialogTaskId = current.progressDialogTaskId?.takeIf { it !in removedIds },
+                failedDialogTaskId = current.failedDialogTaskId?.takeIf { it !in removedIds },
+            )
+        }
+    }
+
+    private fun ensureQueueRunning() {
+        if (queueJob?.isActive == true) return
+        queueJob = viewModelScope.launch {
+            while (true) {
+                val nextId = state.value.tasks
+                    .firstOrNull { it.status == FileTransferTaskStatus.Queued }
+                    ?.id ?: break
+                val job = viewModelScope.launch { executeTask(nextId) }
+                currentTaskJob = job
+                currentTaskId = nextId
+                job.join()
+                currentTaskJob = null
+                currentTaskId = null
+            }
+            queueJob = null
+        }
+    }
+
+    private fun updateTask(taskId: Long, transform: (FileTransferTask) -> FileTransferTask) {
+        state.update { current ->
+            current.copy(
+                tasks = current.tasks.map { task ->
+                    if (task.id == taskId) transform(task) else task
+                },
+            )
+        }
+    }
+
+    /** 传输任务的串行执行体；每个任务独立 Job，取消单个任务不会终止队列。 */
+    private suspend fun executeTask(taskId: Long) {
+        val task = state.value.tasks.firstOrNull { it.id == taskId } ?: return
+        updateTask(taskId) {
+            it.copy(
+                status = FileTransferTaskStatus.Running,
+                bytesTransferred = 0L,
+                speedBytesPerSecond = 0L,
+                filesDone = 0,
+                filesTotal = 0,
+                currentFileName = "",
+                errorMessage = null,
+                errorSuggestion = null,
+            )
+        }
+        var lastTimeMs = SystemClock.elapsedRealtime()
+        var lastBytes = 0L
+        var speed = 0L
+        val onProgress: (Long, String, Boolean) -> Unit = { doneBytes, fileName, force ->
+            val now = SystemClock.elapsedRealtime()
+            val elapsed = now - lastTimeMs
+            if (force || elapsed >= 400L) {
+                if (elapsed > 0L) {
+                    val instant = ((doneBytes - lastBytes).coerceAtLeast(0L) * 1000L) / elapsed
+                    speed = if (force) {
+                        instant
+                    } else {
+                        (speed * 0.6f + instant * 0.4f).toLong()
                     }
-                    FilePaneId.Remote -> {
-                        for (entry in entries) {
-                            ensureActive()
-                            pullRemoteEntry(entry, targetPath, counter)
-                        }
-                        publishStatus(OperationStatus.Success(appString(R.string.files_downloaded_count, total)))
-                        updateSelection(pane, emptySet())
-                        resetSwipeAnchor()
-                        state.value = state.value.copy(transferTotal = 0)
-                        loadPane(FilePaneId.Local, targetPath)
-                    }
+                    lastTimeMs = now
+                    lastBytes = doneBytes
                 }
-            } catch (_: CancellationException) {
-                publishStatus(OperationStatus.Success(appString(R.string.files_transfer_canceled)))
-                if (transferJob == coroutineContext[Job]) {
-                    state.value = state.value.copy(transferTotal = 0)
-                }
-            } catch (error: Throwable) {
-                publishStatus(
-                    OperationStatus.Failed(
-                        appString(R.string.files_transfer_interrupted),
-                        error.message ?: appString(R.string.files_check_connection_hint),
-                    ),
+            }
+            updateTask(taskId) {
+                it.copy(
+                    bytesTransferred = doneBytes,
+                    speedBytesPerSecond = speed,
+                    currentFileName = fileName,
                 )
-                if (transferJob == coroutineContext[Job]) {
-                    state.value = state.value.copy(transferTotal = 0)
+            }
+        }
+        try {
+            val stats = withContext(Dispatchers.IO) { collectTaskStats(task) }
+            updateTask(taskId) { it.copy(filesTotal = stats.files, totalBytes = stats.bytes) }
+            val counter = TaskFileCounter()
+            when (task.direction) {
+                FileTransferDirection.Upload -> {
+                    for (entry in task.sourceEntries) {
+                        coroutineContext.ensureActive()
+                        pushLocalEntry(File(entry.path), task.targetPath, counter, onProgress)
+                    }
                 }
+                FileTransferDirection.Download -> {
+                    for (entry in task.sourceEntries) {
+                        coroutineContext.ensureActive()
+                        pullRemoteEntry(entry, task.targetPath, counter, onProgress)
+                    }
+                }
+            }
+            val finalBytes = maxOf(stats.bytes, counter.bytesDone)
+            updateTask(taskId) {
+                it.copy(
+                    status = FileTransferTaskStatus.Completed,
+                    bytesTransferred = finalBytes,
+                    totalBytes = maxOf(it.totalBytes, finalBytes),
+                    speedBytesPerSecond = 0L,
+                    filesDone = it.filesTotal,
+                    currentFileName = "",
+                )
+            }
+            updateSelection(task.sourcePane, emptySet())
+            resetSwipeAnchor()
+            task.targetPane?.let { targetPane ->
+                val path = if (targetPane == FilePaneId.Remote) {
+                    normalizeRemotePath(task.targetPath)
+                } else {
+                    task.targetPath
+                }
+                loadPane(targetPane, path)
+            }
+            state.update { current ->
+                current.copy(progressDialogTaskId = current.progressDialogTaskId.takeIf { it != taskId })
+            }
+            if (task.openAfterDownload) {
+                val entry = task.sourceEntries.singleOrNull()
+                if (entry != null && !entry.isDirectory) {
+                    val file = File(task.targetPath, entry.name)
+                    if (file.isFile) showOpenWith(file)
+                }
+            }
+        } catch (cancel: CancellationException) {
+            updateTask(taskId) {
+                it.copy(
+                    status = FileTransferTaskStatus.Canceled,
+                    speedBytesPerSecond = 0L,
+                    currentFileName = "",
+                )
+            }
+            state.update { current ->
+                current.copy(progressDialogTaskId = current.progressDialogTaskId.takeIf { it != taskId })
+            }
+        } catch (error: Throwable) {
+            val message = error.message?.takeIf { it.isNotBlank() }
+                ?: appString(R.string.files_transfer_interrupted)
+            val suggestion = (error as? TaskFailure)?.suggestion
+                ?: appString(R.string.files_check_connection_hint)
+            updateTask(taskId) {
+                it.copy(
+                    status = FileTransferTaskStatus.Failed,
+                    speedBytesPerSecond = 0L,
+                    currentFileName = "",
+                    errorMessage = message,
+                    errorSuggestion = suggestion,
+                )
+            }
+            state.update { current ->
+                current.copy(
+                    progressDialogTaskId = current.progressDialogTaskId.takeIf { it != taskId },
+                    failedDialogTaskId = taskId,
+                    taskListVisible = false,
+                )
             }
         }
     }
 
-    fun cancelTransfer() {
-        transferJob?.cancel()
+    private class TaskFailure(message: String, val suggestion: String? = null) : Exception(message)
+
+    private data class TaskStats(val files: Int, val bytes: Long)
+
+    private class TaskFileCounter {
+        var doneFiles: Int = 0
+        var bytesDone: Long = 0L
     }
 
-    /** 展开后的文件总数，用于进度显示。 */
-    private class TransferCounter(val total: Int) {
-        var done: Int = 0
+    private suspend fun collectTaskStats(task: FileTransferTask): TaskStats {
+        var files = 0
+        var bytes = 0L
+        when (task.direction) {
+            FileTransferDirection.Upload -> {
+                for (entry in task.sourceEntries) {
+                    val file = File(entry.path)
+                    when {
+                        file.isDirectory -> file.walkTopDown().forEach { child ->
+                            if (child.isFile) {
+                                files += 1
+                                bytes += child.length()
+                            }
+                        }
+                        file.isFile -> {
+                            files += 1
+                            bytes += file.length()
+                        }
+                    }
+                }
+            }
+            FileTransferDirection.Download -> {
+                for (entry in task.sourceEntries) {
+                    val stat = remoteStats(entry)
+                    files += stat.first
+                    bytes += stat.second
+                }
+            }
+        }
+        return TaskStats(files, bytes)
+    }
+
+    private suspend fun remoteStats(entry: RemoteFileEntry): Pair<Int, Long> {
+        if (!entry.isDirectory) return 1 to entry.sizeBytes.coerceAtLeast(0L)
+        val children = when (val result = adbRepository.listFiles(entry.path)) {
+            is AdbOperationResult.Success -> result.data
+            is AdbOperationResult.Failure -> throw TaskFailure(result.message, result.suggestion)
+        }
+        var files = 0
+        var bytes = 0L
+        for (child in children) {
+            val stat = remoteStats(child)
+            files += stat.first
+            bytes += stat.second
+        }
+        return files to bytes
     }
 
     /** 本地选中项可能是文件夹：递归建远程目录并逐个上传文件。 */
-    private suspend fun pushLocalEntry(localFile: File, remoteDir: String, counter: TransferCounter) {
+    private suspend fun pushLocalEntry(
+        localFile: File,
+        remoteDir: String,
+        counter: TaskFileCounter,
+        onProgress: (doneBytes: Long, fileName: String, force: Boolean) -> Unit,
+    ) {
         coroutineContext.ensureActive()
         if (localFile.isDirectory) {
             val remotePath = buildRemotePath(remoteDir, localFile.name)
@@ -571,125 +1081,69 @@ class FileTransferViewModel(
             val children = withContext(Dispatchers.IO) {
                 localFile.listFiles()?.sortedBy { it.name }
             }.orEmpty()
-            for (child in children) pushLocalEntry(child, remotePath, counter)
+            for (child in children) pushLocalEntry(child, remotePath, counter, onProgress)
             return
         }
         if (!localFile.isFile) error(appString(R.string.files_local_file_missing, localFile.name))
-        counter.done += 1
-        pushLocalFile(localFile, remoteDir, counter.done, counter.total)
+        val fileSize = localFile.length()
+        val remotePath = buildRemotePath(remoteDir, localFile.name)
+        val startBytes = counter.bytesDone
+        when (
+            val result = adbRepository.push(localFile, remotePath) { transferred, _ ->
+                onProgress(startBytes + transferred, localFile.name, false)
+            }
+        ) {
+            is AdbOperationResult.Success -> Unit
+            is AdbOperationResult.Failure -> throw TaskFailure(result.message, result.suggestion)
+        }
+        counter.doneFiles += 1
+        counter.bytesDone = startBytes + fileSize
+        onProgress(counter.bytesDone, localFile.name, true)
     }
 
     /** 远程选中项可能是文件夹：递归在本地建目录并逐个下载文件。 */
-    private suspend fun pullRemoteEntry(entry: RemoteFileEntry, localDir: String, counter: TransferCounter) {
+    private suspend fun pullRemoteEntry(
+        entry: RemoteFileEntry,
+        localDir: String,
+        counter: TaskFileCounter,
+        onProgress: (doneBytes: Long, fileName: String, force: Boolean) -> Unit,
+    ) {
         coroutineContext.ensureActive()
         if (entry.isDirectory) {
             val destDir = File(localDir, entry.name)
             withContext(Dispatchers.IO) { destDir.mkdirs() }
             val children = when (val result = adbRepository.listFiles(entry.path)) {
                 is AdbOperationResult.Success -> result.data
-                is AdbOperationResult.Failure -> error(result.message)
+                is AdbOperationResult.Failure -> throw TaskFailure(result.message, result.suggestion)
             }
             for (child in children.sortedBy { it.name }) {
-                pullRemoteEntry(child, destDir.absolutePath, counter)
+                pullRemoteEntry(child, destDir.absolutePath, counter, onProgress)
             }
             return
         }
-        counter.done += 1
-        pullRemoteFile(entry, localDir, counter.done, counter.total)
-    }
-
-    private fun countLocalFiles(file: File): Int = when {
-        file.isDirectory -> file.walkTopDown().count { it.isFile }
-        file.isFile -> 1
-        else -> 0
-    }
-
-    private suspend fun countRemoteFiles(entry: RemoteFileEntry): Int {
-        if (!entry.isDirectory) return 1
-        val children = when (val result = adbRepository.listFiles(entry.path)) {
-            is AdbOperationResult.Success -> result.data
-            is AdbOperationResult.Failure -> return 0
+        val dest = File(localDir, entry.name)
+        withContext(Dispatchers.IO) {
+            dest.parentFile?.mkdirs()
+            if (dest.exists()) dest.delete()
         }
-        var count = 0
-        for (child in children) count += countRemoteFiles(child)
-        return count
+        onProgress(counter.bytesDone, entry.name, false)
+        when (val result = adbRepository.pull(entry.path, dest)) {
+            is AdbOperationResult.Success -> Unit
+            is AdbOperationResult.Failure -> {
+                withContext(Dispatchers.IO) { dest.delete() }
+                throw TaskFailure(result.message, result.suggestion)
+            }
+        }
+        counter.doneFiles += 1
+        counter.bytesDone += entry.sizeBytes.coerceAtLeast(0L)
+        onProgress(counter.bytesDone, entry.name, true)
     }
 
     private suspend fun ensureRemoteDirectory(remotePath: String) {
         when (val result = adbRepository.makeDirectories(remotePath)) {
             is AdbOperationResult.Success -> Unit
-            is AdbOperationResult.Failure -> error(result.message)
+            is AdbOperationResult.Failure -> throw TaskFailure(result.message, result.suggestion)
         }
-    }
-
-    private suspend fun pushLocalFile(
-        localFile: File,
-        remoteDir: String,
-        index: Int,
-        totalCount: Int,
-    ) {
-        if (!localFile.isFile) error(appString(R.string.files_local_file_missing, localFile.name))
-        val remotePath = buildRemotePath(remoteDir, localFile.name)
-        state.value = state.value.copy(
-            operationStatus = OperationStatus.Running(
-                appString(R.string.files_uploading_progress, index, totalCount, localFile.name),
-            ),
-        )
-        when (
-            val result = adbRepository.push(localFile, remotePath) { transferred, total ->
-                emitTransferProgress(
-                    appString(R.string.files_uploading_short, index, totalCount),
-                    appString(R.string.files_upload_finishing, index, totalCount),
-                    transferred,
-                    total,
-                )
-            }
-        ) {
-            is AdbOperationResult.Success -> Unit
-            is AdbOperationResult.Failure -> error(result.message)
-        }
-    }
-
-    private suspend fun pullRemoteFile(
-        entry: RemoteFileEntry,
-        localDir: String,
-        index: Int,
-        totalCount: Int,
-    ) {
-        val dest = File(localDir, entry.name)
-        state.value = state.value.copy(
-            operationStatus = OperationStatus.Running(
-                appString(R.string.files_downloading_progress, index, totalCount, entry.name),
-            ),
-        )
-        withContext(Dispatchers.IO) { dest.parentFile?.mkdirs() }
-        when (val result = adbRepository.pull(entry.path, dest)) {
-            is AdbOperationResult.Success -> Unit
-            is AdbOperationResult.Failure -> {
-                withContext(Dispatchers.IO) { dest.delete() }
-                error(result.message)
-            }
-        }
-    }
-
-    private fun emitTransferProgress(
-        transferringLabel: String,
-        finishingLabel: String,
-        transferred: Long,
-        total: Long,
-    ) {
-        val now = SystemClock.elapsedRealtime()
-        val done = total > 0L && transferred >= total
-        if (!done && now - lastProgressEmitMs < 50L) return
-        lastProgressEmitMs = now
-        state.value = state.value.copy(
-            operationStatus = adbTransferRunning(
-                transferringLabel = transferringLabel,
-                finishingLabel = finishingLabel,
-                transferred = transferred,
-                total = total,
-            ),
-        )
     }
 
     private fun publishStatus(status: OperationStatus) {

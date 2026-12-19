@@ -65,6 +65,8 @@ import com.CutePZY.SkyADB.ui.shared.LocalSharedTransitionScope
 import com.CutePZY.SkyADB.ui.shared.SharedMotion
 import com.CutePZY.SkyADB.ui.shared.SharedToolKeys
 import com.CutePZY.SkyADB.ui.shared.appComposable
+import com.CutePZY.SkyADB.ui.docs.UserGuideScreen
+import com.CutePZY.SkyADB.ui.shell.ShellMode
 import com.CutePZY.SkyADB.ui.shell.ShellScreen
 import com.CutePZY.SkyADB.ui.status.StatusScreen
 import com.CutePZY.SkyADB.ui.watch.WatchScreen
@@ -209,18 +211,20 @@ fun AdbManagerApp() {
                             onUploadClick = { navController.navigate(AppDestination.Upload.route) },
                             onPullClick = { navController.navigate(AppDestination.DeviceFiles.route) },
                             onStorageOverviewClick = { navController.navigate(AppDestination.StorageOverview.route) },
-                            onAdb5555Click = { deviceViewModel.enableAdbTcpPort(AdbTcpPort) },
+                            onAdb5555Click = { port -> deviceViewModel.enableAdbTcpPort(port) },
                             onScreenshotClick = { navController.navigate(AppDestination.Screenshot.route) },
                             onRemoteClick = { navController.navigate(RemoteRoute) },
                             onStatusClick = { navController.navigate(StatusRoute) },
                             onLogsClick = { navController.navigate(LogsRoute) },
                             onShellClick = { navController.navigate(AppDestination.Shell.route) },
+                            onAdbShellClick = { navController.navigate(AdbShellRoute) },
                         )
                     }
                     appComposable(AppDestination.Settings.route) {
                         SettingsScreen(
                             bottomPadding = bottomPadding,
                             onDiagnosticsClick = { navController.navigate(DiagnosticsRoute) },
+                            onUserGuideClick = { navController.navigate(GuideRoute) },
                         )
                     }
                     appComposable(AppDestination.Pairing.route) {
@@ -276,6 +280,13 @@ fun AdbManagerApp() {
                     }
                     appComposable(AppDestination.Shell.route, SharedToolKeys.Shell) {
                         ShellScreen(bottomPadding = bottomPadding, onBackClick = { navController.popBackStack() })
+                    }
+                    appComposable(AdbShellRoute, SharedToolKeys.AdbShell) {
+                        ShellScreen(
+                            bottomPadding = bottomPadding,
+                            onBackClick = { navController.popBackStack() },
+                            mode = ShellMode.AdbHost,
+                        )
                     }
                     appComposable(AppDestination.Apps.route, SharedToolKeys.Apps) {
                         AppsScreen(bottomPadding = bottomPadding, onBackClick = { navController.popBackStack() })
@@ -335,6 +346,12 @@ fun AdbManagerApp() {
                     appComposable(DiagnosticsRoute) {
                         DiagnosticLogScreen(bottomPadding = bottomPadding, onBackClick = { navController.popBackStack() })
                     }
+                    appComposable(GuideRoute) {
+                        UserGuideScreen(
+                            bottomPadding = bottomPadding,
+                            onBackClick = { navController.popBackStack() },
+                        )
+                    }
                 }
             }
         }
@@ -375,8 +392,6 @@ private const val PairingHostKey = "pairing_host"
 private const val PairingPortKey = "pairing_port"
 private const val LogsRoute = "logs"
 
-/** 一键开启的无线 ADB 常连端口。 */
-private const val AdbTcpPort = 5555
 private const val RemoteRoute = "remote"
 private const val MirrorRoute = "mirror"
 private const val WatchRoute = "watch"
@@ -384,3 +399,5 @@ private const val StatusRoute = "status"
 private const val CameraRoute = "camera"
 private const val GalleryRoute = "gallery"
 private const val DiagnosticsRoute = "diagnostics"
+private const val AdbShellRoute = "adb_shell"
+private const val GuideRoute = "guide"

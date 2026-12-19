@@ -184,6 +184,50 @@ class KadbManager {
         }
     }
 
+    /**
+     * 向 adbd 发送主机服务指令（如 `reboot:`、`reboot:bootloader`、`root:`、`unroot:`、`remount:`）。
+     *
+     * 与 `open("tcpip:$port")` 一样直接走 kadb 的 service 通道，不依赖 adb 二进制。
+     * 部分指令（如 reboot）会让设备立即断开，可能读不到回复。
+     */
+    suspend fun hostService(service: String): AdbOperationResult<String> = withContext(Dispatchers.IO) {
+        val kadb = activeKadb
+            ?: return@withContext AdbOperationResult.Failure(
+                message = appString(R.string.kadb_not_connected),
+                suggestion = appString(R.string.kadb_connect_before_shell_suggestion),
+            )
+        runCatching {
+            val stream = kadb.open(service)
+            val reply = try {
+                stream.source.readUtf8()
+            } catch (_: Throwable) {
+                ""
+            } finally {
+                runCatching { stream.close() }
+            }
+            AdbOperationResult.Success(reply)
+        }.getOrElse { error ->
+            AdbOperationResult.Failure(
+                message = appString(R.string.kadb_command_failed),
+                suggestion = error.message ?: appString(R.string.kadb_command_failed_suggestion),
+                cause = error,
+            )
+        }
+    }
+
+    /** 发送 `adb reboot [mode]` 等价指令。 */
+    suspend fun reboot(mode: String = ""): AdbOperationResult<String> {
+        val suffix = mode.trim().lowercase()
+        val allowed = setOf("", "bootloader", "recovery", "fastboot", "sideload", "sideload-auto-reboot")
+        if (suffix !in allowed) {
+            return AdbOperationResult.Failure(
+                message = appString(R.string.adb_shell_invalid_reboot_mode, mode),
+                suggestion = appString(R.string.adb_shell_reboot_usage),
+            )
+        }
+        return hostService("reboot:$suffix")
+    }
+
     suspend fun pair(
         host: String,
         port: Int,

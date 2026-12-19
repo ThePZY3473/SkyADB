@@ -34,9 +34,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import com.CutePZY.SkyADB.ui.components.AppTopBar as TopAppBar
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import android.widget.Toast
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -48,6 +54,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.CutePZY.SkyADB.data.ThemeMode
+import com.CutePZY.SkyADB.net.GitHubMirror
 import com.CutePZY.SkyADB.i18n.AppLanguage
 import com.CutePZY.SkyADB.scrcpy.MirrorQualityPreset
 import com.CutePZY.SkyADB.ui.components.SettingBlock
@@ -61,6 +68,7 @@ import com.CutePZY.SkyADB.R
 fun SettingsScreen(
     bottomPadding: Dp = 0.dp,
     onDiagnosticsClick: () -> Unit = {},
+    onUserGuideClick: () -> Unit = {},
     onCheckForUpdatesClick: (() -> Unit)? = null,
     viewModel: SettingsViewModel = viewModel(),
 ) {
@@ -85,6 +93,11 @@ fun SettingsScreen(
         onLanguageSelected = viewModel::onLanguageSelected,
         onClearRecentDevicesClicked = viewModel::onClearRecentDevicesClicked,
         onDiagnosticsClick = onDiagnosticsClick,
+        onUserGuideClick = onUserGuideClick,
+        onGithubMirrorChanged = viewModel::onGithubMirrorChanged,
+        onMirrorWebTemplateChanged = viewModel::onMirrorWebTemplateChanged,
+        onMirrorApiTemplateChanged = viewModel::onMirrorApiTemplateChanged,
+        onResetMirrorTemplates = viewModel::resetMirrorTemplates,
         onCheckForUpdatesClick = onCheckForUpdatesClick ?: viewModel::checkForUpdates,
         onDownloadUpdateClick = viewModel::downloadUpdate,
         onInstallUpdateClick = viewModel::installDownloadedUpdate,
@@ -112,13 +125,17 @@ private fun SettingsContent(
     onLanguageSelected: (AppLanguage) -> Unit,
     onClearRecentDevicesClicked: () -> Unit,
     onDiagnosticsClick: () -> Unit,
+    onUserGuideClick: () -> Unit,
+    onGithubMirrorChanged: (String) -> Unit,
+    onMirrorWebTemplateChanged: (String) -> Unit,
+    onMirrorApiTemplateChanged: (String) -> Unit,
+    onResetMirrorTemplates: () -> Unit,
     onCheckForUpdatesClick: () -> Unit,
     onDownloadUpdateClick: () -> Unit,
     onInstallUpdateClick: () -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
-    val isChineseLocale = LocalConfiguration.current.locales[0].language.startsWith("zh", ignoreCase = true)
     val currentVersionLabel = stringResource(R.string.settings_update_current_version, uiState.currentVersion)
     val updateStatusText = when (val status = uiState.updateStatus) {
         UpdateCheckStatus.Idle -> currentVersionLabel
@@ -363,6 +380,75 @@ private fun SettingsContent(
 
             item {
                 SettingGroupCard {
+                    var advancedExpanded by remember { mutableStateOf(false) }
+                    SettingBlock(
+                        icon = Icons.Outlined.Public,
+                        title = stringResource(R.string.settings_github_mirror_title),
+                        description = stringResource(R.string.settings_github_mirror_desc),
+                    ) {
+                        OutlinedTextField(
+                            modifier = Modifier.fillMaxWidth(),
+                            value = uiState.githubMirror,
+                            onValueChange = onGithubMirrorChanged,
+                            singleLine = true,
+                            placeholder = { Text(stringResource(R.string.settings_github_mirror_placeholder)) },
+                            isError = uiState.githubMirrorError != null,
+                            supportingText = {
+                                Text(
+                                    uiState.githubMirrorError
+                                        ?: stringResource(R.string.settings_github_mirror_hint),
+                                )
+                            },
+                        )
+                        TextButton(onClick = { advancedExpanded = !advancedExpanded }) {
+                            Text(
+                                stringResource(
+                                    if (advancedExpanded) {
+                                        R.string.settings_mirror_advanced_hide
+                                    } else {
+                                        R.string.settings_mirror_advanced_show
+                                    },
+                                ),
+                            )
+                        }
+                        if (advancedExpanded) {
+                            Text(
+                                text = stringResource(R.string.settings_mirror_advanced_desc),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            OutlinedTextField(
+                                modifier = Modifier.fillMaxWidth(),
+                                value = uiState.mirrorWebTemplate,
+                                onValueChange = onMirrorWebTemplateChanged,
+                                singleLine = true,
+                                label = { Text(stringResource(R.string.settings_mirror_web_template_label)) },
+                                isError = uiState.mirrorWebTemplateError != null,
+                                supportingText = uiState.mirrorWebTemplateError?.let { error -> { Text(error) } },
+                            )
+                            OutlinedTextField(
+                                modifier = Modifier.fillMaxWidth(),
+                                value = uiState.mirrorApiTemplate,
+                                onValueChange = onMirrorApiTemplateChanged,
+                                singleLine = true,
+                                label = { Text(stringResource(R.string.settings_mirror_api_template_label)) },
+                                isError = uiState.mirrorApiTemplateError != null,
+                                supportingText = uiState.mirrorApiTemplateError?.let { error -> { Text(error) } },
+                            )
+                            TextButton(
+                                onClick = onResetMirrorTemplates,
+                                enabled = uiState.mirrorWebTemplate != GitHubMirror.DefaultWebTemplate ||
+                                    uiState.mirrorApiTemplate != GitHubMirror.DefaultApiTemplate,
+                            ) {
+                                Text(stringResource(R.string.settings_mirror_reset))
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                SettingGroupCard {
                     SettingBlock(
                         icon = Icons.Outlined.SystemUpdate,
                         title = stringResource(R.string.settings_update_check_title),
@@ -433,6 +519,12 @@ private fun SettingsContent(
             item {
                 SettingGroupCard {
                     SettingBlock(
+                        icon = Icons.Outlined.MenuBook,
+                        title = stringResource(R.string.settings_user_guide_title),
+                        description = stringResource(R.string.settings_user_guide_desc),
+                        onClick = onUserGuideClick,
+                    )
+                    SettingBlock(
                         icon = Icons.AutoMirrored.Outlined.OpenInNew,
                         title = stringResource(R.string.settings_project_url_title),
                         description = "ThePZY3473/SkyADB",
@@ -442,24 +534,14 @@ private fun SettingsContent(
                         icon = Icons.Outlined.Email,
                         title = stringResource(R.string.settings_contact_title),
                         description = contactDesc,
-                        onClick = {
-                            if (isChineseLocale) {
-                                // 复制 QQ 号到剪贴板，并尝试打开手机 QQ
-                                val qqNumber = contactDesc.substringAfter('：').trim()
-                                val clipboard = context.getSystemService(ClipboardManager::class.java)
-                                clipboard.setPrimaryClip(ClipData.newPlainText("QQ", qqNumber))
-                                runCatching {
-                                    context.startActivity(
-                                        Intent(Intent.ACTION_VIEW, Uri.parse("mqqwpa://im/chat?chat_type=wpa&uin=$qqNumber")),
-                                    )
-                                }
-                            } else {
-                                runCatching {
-                                    context.startActivity(
-                                        Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$ContactEmail")),
-                                    )
-                                }
-                            }
+                        onLongClick = {
+                            val clipboard = context.getSystemService(ClipboardManager::class.java)
+                            clipboard.setPrimaryClip(ClipData.newPlainText("Email", ContactEmail))
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.settings_contact_copied),
+                                Toast.LENGTH_SHORT,
+                            ).show()
                         },
                     )
                 }
@@ -469,7 +551,7 @@ private fun SettingsContent(
 }
 
 private const val ProjectUrl = "https://github.com/ThePZY3473/SkyADB"
-private const val ContactEmail = "3948501479@qq.com"
+private const val ContactEmail = "CutePZY@qq.com"
 
 /** 画质参数输入项：标签 + 说明 + 输入框。 */
 @Composable
@@ -527,6 +609,11 @@ private fun SettingsContentPreview() {
             onLanguageSelected = {},
             onClearRecentDevicesClicked = {},
             onDiagnosticsClick = {},
+            onUserGuideClick = {},
+            onGithubMirrorChanged = {},
+            onMirrorWebTemplateChanged = {},
+            onMirrorApiTemplateChanged = {},
+            onResetMirrorTemplates = {},
             onCheckForUpdatesClick = {},
             onDownloadUpdateClick = {},
             onInstallUpdateClick = {},

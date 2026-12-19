@@ -26,6 +26,7 @@ object SharedToolKeys {
     const val Download = "tool/download"
     const val Files = "tool/files"
     const val Shell = "tool/shell"
+    const val AdbShell = "tool/adb_shell"
     const val Remote = "tool/remote"
     const val Logs = "tool/logs"
     const val Screenshot = "tool/screenshot"
