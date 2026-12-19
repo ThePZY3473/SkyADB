@@ -74,16 +74,23 @@ jobs:
           VERSION_NAME="1.0.0"
           VERSION_CODE="1000"
           if [[ -n "${TAG}" ]]; then
-            BASE="${TAG#v}"
+            RAW="${TAG#v}"
             CHANNEL_SUFFIX=""
-            if [[ "${BASE}" == *-beta ]]; then
-              BASE="${BASE%-beta}"
+            if [[ "${RAW}" == *-beta ]]; then
+              RAW="${RAW%-beta}"
               CHANNEL_SUFFIX="-beta"
             fi
-            if [[ "${BASE}" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            BASE="${RAW%%-*}"
+            CUSTOM_SUFFIX=""
+            if [[ "${RAW}" == *-* ]]; then
+              CUSTOM_SUFFIX="-${RAW#*-}"
+            fi
+            if [[ "${BASE}" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] &&
+              [[ -z "${CUSTOM_SUFFIX}" || "${CUSTOM_SUFFIX}" =~ ^-[A-Za-z0-9][A-Za-z0-9._-]*$ ]] &&
+              git check-ref-format "refs/tags/v${BASE}${CUSTOM_SUFFIX}${CHANNEL_SUFFIX}" >/dev/null 2>&1; then
               IFS='.' read -r MAJOR MINOR PATCH <<< "${BASE}"
               if (( MINOR <= 99 && PATCH <= 99 )); then
-                VERSION_NAME="${BASE}${CHANNEL_SUFFIX}"
+                VERSION_NAME="${BASE}${CUSTOM_SUFFIX}${CHANNEL_SUFFIX}"
                 if [[ "${CHANNEL_SUFFIX}" == "-beta" ]]; then
                   VERSION_CODE=$(((MAJOR * 10000 + MINOR * 100 + PATCH) * 10 + 1))
                 else

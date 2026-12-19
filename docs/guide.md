@@ -303,7 +303,7 @@ ADB Shell 页面与普通 Shell 页面布局一致：输入命令执行，查看
 ./gradlew assembleRelease
 ```
 
-CI 会在 push / PR 时自动执行单元测试、Lint 与 Debug 构建。构建校验会自动读取 GitHub latest Release 的版本号（例如 `v1.0.2` 对应 `versionName` 1.0.2、`versionCode` 100029；读取失败时回退到最新 git 标签），并注入构建；当仓库 secrets 中配置了 `SIGNING_KEY_BASE64`、`KEY_ALIAS`、`KEY_STORE_PASSWORD`、`KEY_PASSWORD` 时，Debug APK 会使用发布签名密钥签名（fork 仓库的 PR 无法读取 secrets 时回退默认 Debug 签名）。正式版与测试版由维护者手动触发发布流水线。
+CI 会在 push / PR 时自动执行单元测试、Lint 与 Debug 构建。构建校验会自动读取 GitHub latest Release 的版本号（例如 `v1.0.2` 对应 `versionName` 1.0.2、`versionCode` 100029，`v1.0.2-English-fix` 对应 `versionName` 1.0.2-English-fix、`versionCode` 100029；读取失败时回退到最新 git 标签），并注入构建；当仓库 secrets 中配置了 `SIGNING_KEY_BASE64`、`KEY_ALIAS`、`KEY_STORE_PASSWORD`、`KEY_PASSWORD` 时，Debug APK 会使用发布签名密钥签名（fork 仓库的 PR 无法读取 secrets 时回退默认 Debug 签名）。正式版与测试版由维护者手动触发发布流水线：标签格式为 `v主.次.修`，可附加 `-自定义后缀`（例如 `v1.0.2-English-fix`）；测试版无需填写 `-beta`，流水线会自动追加。`versionName` 会包含自定义后缀，而 `versionCode` 仍按基础版本号计算，因此同一基础版本的不同标签共享 `versionCode`，需要应用内升级时请递增基础版本号。
 
 签名所需密钥通过环境变量注入，不会写入源码；证书必须是 JKS 格式，四个变量缺任意一个都不会启用签名：
 

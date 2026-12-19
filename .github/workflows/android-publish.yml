@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       tag:
-        description: "发布标签：正式版填 v主.次.修；测试版同样填 v主.次.修，流水线自动追加 -beta。"
+        description: "发布标签：填 v主.次.修，可选附加 -自定义后缀（例如 v1.0.4-English-fix）；测试版无需写 -beta，流水线会自动追加 -beta。"
         required: true
         type: string
       channel:
@@ -57,27 +57,43 @@ jobs:
             exit 1
           fi
 
-          BASE="${RAW#v}"
-          BASE="${BASE%-beta}"
-          if [[ ! "${BASE}" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-            echo "版本必须是 v主版本.次版本.修订版本，例如 v1.0.2。" >&2
+          CORE="${RAW#v}"
+          CORE="${CORE%-beta}"
+
+          VERSION_BASE="${CORE%%-*}"
+          SUFFIX=""
+          if [[ "${CORE}" == *-* ]]; then
+            SUFFIX="-${CORE#*-}"
+          fi
+
+          if [[ ! "${VERSION_BASE}" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "版本标签格式无效：请填写 v主版本.次版本.修订版本，可选附加 -自定义后缀，例如 v1.0.4 或 v1.0.4-English-fix。" >&2
+            exit 1
+          fi
+          if [[ -n "${SUFFIX}" && ! "${SUFFIX}" =~ ^-[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+            echo "版本后缀格式无效：只能使用字母、数字、点、下划线和连字符，且连字符后必须以字母或数字开头。" >&2
             exit 1
           fi
 
-          IFS='.' read -r MAJOR MINOR PATCH <<< "${BASE}"
+          IFS='.' read -r MAJOR MINOR PATCH <<< "${VERSION_BASE}"
           if (( MINOR > 99 || PATCH > 99 )); then
             echo "次版本和修订版本必须小于 100，否则 versionCode 会与其它版本冲突。" >&2
             exit 1
           fi
 
           if [[ "${CHANNEL}" == "beta" ]]; then
-            TAG="v${BASE}-beta"
-            VERSION="${BASE}-beta"
+            TAG="v${VERSION_BASE}${SUFFIX}-beta"
+            VERSION="${VERSION_BASE}${SUFFIX}-beta"
             VERSION_CODE=$(((MAJOR * 10000 + MINOR * 100 + PATCH) * 10 + 1))
           else
-            TAG="v${BASE}"
-            VERSION="${BASE}"
+            TAG="v${VERSION_BASE}${SUFFIX}"
+            VERSION="${VERSION_BASE}${SUFFIX}"
             VERSION_CODE=$(((MAJOR * 10000 + MINOR * 100 + PATCH) * 10 + 9))
+          fi
+
+          if ! git check-ref-format "refs/tags/${TAG}"; then
+            echo "生成的标签 ${TAG} 不是合法的 Git 标签名，请调整版本后缀。" >&2
+            exit 1
           fi
 
           git fetch --tags --force origin
@@ -100,7 +116,7 @@ jobs:
             echo "tag=${TAG}"
             echo "version=${VERSION}"
             echo "version_code=${VERSION_CODE}"
-            echo "apk_name=SkyADB-${BASE}-${CHANNEL}.apk"
+            echo "apk_name=SkyADB-${VERSION_BASE}${SUFFIX}-${CHANNEL}.apk"
           } >> "${GITHUB_OUTPUT}"
 
       - name: 配置 JDK

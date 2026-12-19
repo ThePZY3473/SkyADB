@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "正式版本标签，例如 v1.0.2。标签已存在时必须指向当前提交。"
+        description: "正式版本标签，例如 v1.0.2 或 v1.0.2-English-fix；标签已存在时必须指向当前提交。"
         required: true
         default: "v1.0.2"
 

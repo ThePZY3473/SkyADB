@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "基础版本标签（无需写 -beta，流水线会自动追加），例如 v1.0.2。"
+        description: "基础版本标签，可附加自定义后缀（无需写 -beta，流水线会自动追加），例如 v1.0.2 或 v1.0.2-English-fix。"
         required: true
         default: "v1.0.2"
 
