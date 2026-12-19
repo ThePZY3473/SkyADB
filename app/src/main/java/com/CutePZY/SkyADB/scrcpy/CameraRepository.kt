@@ -68,7 +68,7 @@ class CameraRepository(
                 onError = { error, serverLog ->
                     DiagnosticLogger.record(
                         module = DiagnosticModule.Camera,
-                        operation = "摄像头视频流",
+                        operation = appString(R.string.diag_op_camera_stream),
                         target = kadbManager.currentEndpoint(),
                         message = appString(R.string.camera_stream_error),
                         suggestion = appString(
@@ -89,7 +89,7 @@ class CameraRepository(
                 stop(face)
                 DiagnosticLogger.record(
                     module = DiagnosticModule.Camera,
-                    operation = "启动摄像头",
+                    operation = appString(R.string.diag_op_start_camera),
                     target = kadbManager.currentEndpoint(),
                     message = appString(R.string.camera_start_failed),
                     suggestion = appString(R.string.scrcpy_start_failed_fallback_suggestion),

@@ -1,0 +1,336 @@
+# SkyADB(CutePZY fork) User Guide
+
+SkyADB(CutePZY fork) is an ADB debugging and device management tool that runs on an Android phone. It connects to and manages target Android devices (phones, tablets, TVs, boxes, etc.) via wireless ADB / wireless debugging pairing / USB OTG, with built-in screen mirroring, app management, file management, Shell, system status, and other common capabilities.
+
+> This project is a fork of [CN-QiuWan/SkyADB-Pro](https://github.com/CN-QiuWan/SkyADB-Pro), whose upstream is [sky22333/skyadb](https://github.com/sky22333/skyadb). It is licensed under GPL-3.0.
+
+This is the English edition of the SkyADB user guide ([Chinese version](guide.md)). It can be viewed in the app under Settings → User guide (the app fetches the Chinese or English edition matching the app language, with a local cache). If the in-app edition is out of date, re-enter the page to refresh.
+
+---
+
+**Contents**
+
+- [1. Installation and Updates](#1-installation-and-updates)
+  - [Scope](#scope)
+- [2. Connecting Devices](#2-connecting-devices)
+- [3. Device Details](#3-device-details)
+- [4. Screen Tools](#4-screen-tools)
+- [5. App Management](#5-app-management)
+- [6. File Management](#6-file-management)
+  - [6.1 Browsing and Selection](#61-browsing-and-selection)
+  - [6.2 Open With Dialog](#62-open-with-dialog)
+  - [6.3 Upload and Download](#63-upload-and-download)
+  - [6.4 Other File Operations](#64-other-file-operations)
+- [7. System Tools](#7-system-tools)
+  - [7.1 Enable ADB TCP Port](#71-enable-adb-tcp-port)
+  - [7.2 Shell and ADB Shell](#72-shell-and-adb-shell)
+  - [7.3 Other System Tools](#73-other-system-tools)
+- [8. Settings](#8-settings)
+  - [8.1 Connection and Display](#81-connection-and-display)
+  - [8.2 Updates and Diagnostics](#82-updates-and-diagnostics)
+  - [8.3 User Guide and About](#83-user-guide-and-about)
+  - [8.4 GitHub Mirror](#84-github-mirror)
+    - [Advanced Configuration](#advanced-configuration)
+- [9. ADB Shell Command Reference](#9-adb-shell-command-reference)
+- [10. FAQ](#10-faq)
+- [11. Build and Development](#11-build-and-development)
+- [12. Credits and License](#12-credits-and-license)
+
+---
+## 1. Installation and Updates
+
+- Go to the [Releases page](https://github.com/ThePZY3473/SkyADB/releases/latest) to download the latest `SkyADB-{version}-release.apk`. After installation, the app is shown as `SkyADB(CutePZY fork)` on the home screen.
+- Each Release comes with a matching `.sha256` file, and the checksum is also written in the Release notes. After downloading, run:
+
+```bash
+sha256sum -c SkyADB-{version}-release.apk.sha256
+```
+
+- Releases from v1.0.2 onward include the checksum file.
+- In-app updates: go to Settings → Check for updates to check for the latest version. When a new version is found, you can download and install it directly in the app.
+- Update checks, APK downloads, and online fetching of this guide all use the GitHub mirror you configure in Settings (see section 8.4). When no mirror is configured, GitHub official addresses are accessed directly.
+
+### Scope
+
+- Supported devices: Android 7.0 (API 24) or later.
+- Build target: compileSdk 37, targetSdk 37.
+- Android 17 local network: `ACCESS_LOCAL_NETWORK` must be declared and requested at runtime for mDNS discovery, subnet scanning, and WiFi ADB connections.
+- Target devices: depends on whether the target device supports ADB over TCP / Wireless Debugging.
+
+---
+
+## 2. Connecting Devices
+
+You can connect using any of the following methods on the home screen:
+
+1. **Manual connection**: enter the target device IP and ADB port (default 5555).
+2. **Wireless pairing**: enter the pairing IP, pairing port, and 6-digit pairing code to pair via Kadb Pairing.
+3. **QR code connection**: scan the QR code on the target device's Wireless debugging page to automatically parse the pairing address and code, then pair and connect in one tap.
+4. **LAN discovery**: Android NSD / mDNS is preferred for automatic ADB service discovery; if nothing is found, TCP scanning falls back to the configured scan ranges.
+5. **USB OTG**: detect ADB / Fastboot interfaces over USB and connect directly after authorization.
+6. **Recent devices**: saved automatically after a successful connection; tap a record to quickly fill in the connection details.
+7. **Connection sharing**: generate a QR code for the current connection address so other devices can scan it and run the corresponding `adb connect`.
+
+> Tip: first enable Developer options → USB debugging / Wireless debugging on the target device. On Android 11 and later, wireless debugging pairing or QR code connection is recommended.
+
+---
+
+## 3. Device Details
+
+After connecting, you enter the device details page. It shows the device name, connection state, brand, model, Android version, SDK, ABI, resolution, battery, and other system information, and provides grouped tools:
+
+- **Screen**: Control mode (mirroring), Watch mode, Screenshot, Virtual remote.
+- **Apps**: App management, Local apps, Install APK, Online download.
+- **Files**: File management, Upload to device, Pull from device, Storage.
+- **System**: Enable ADB TCP port, Camera viewer, Media gallery, System status, System logs, Shell, ADB Shell.
+
+---
+
+## 4. Screen Tools
+
+- **Control mode**: real-time target screen mirroring based on scrcpy, with remote multi-touch and a right-side button column (Back / Home / Recents / Power / Volume / Audio / Privacy screen).
+- **Watch mode**: view the screen only, without sending control actions.
+- **Screenshot**: run `screencap` to pull a screenshot to the local cache and preview it; the save location is chosen by the user when needed.
+- **Virtual remote**: simulates common keys such as Back, Home, Recents, D-pad, OK, Volume, Mute, and media controls, and supports custom key combinations. Suitable for TVs, boxes, and other devices without touch input.
+
+---
+
+## 5. App Management
+
+- **App management**: read the target device's app list with user / system filters, search, launch, stop, freeze / unfreeze, uninstall, and export, plus multi-select batch uninstall / export.
+- **Local apps**: list the local device's user apps, export a single APK, and install it to the target device.
+- **Install APK**: choose a local APK to install on the connected device.
+- **Online download**: download APK or regular files from HTTP / HTTPS links with progress, cancellation, and resume support; after downloading, install the APK to the device or push the file to the device.
+
+---
+
+## 6. File Management
+
+File management uses a two-pane layout: the left pane browses local files and the right pane browses ADB device files; both open `/sdcard` by default. On Android 11 and later, if "All files access" permission has not been granted when entering File management, the system authorization page opens automatically. If permission is still not granted after returning, the top authorization banner and Authorize button remain so you can go to system settings again.
+
+### 6.1 Browsing and Selection
+
+- **Tap a file**:
+  - Local file: the in-app "Open with" panel appears; choose an app to open it.
+  - ADB device file: a confirmation dialog appears first; after confirming, the file is downloaded to the app cache directory and opened automatically. If the cache already has a file with the same name and size, it is reused; otherwise it is overwritten.
+- **Tap a folder**: enters the folder when nothing is selected.
+- **Tap any entry while something is selected** (including folders): toggles that entry's selection state.
+- **Swipe an entry horizontally**: selects it. Two consecutive horizontal swipes select all entries between the two swiped entries (range selection).
+- **Swipe tracking and spring-back**: the entry content follows the horizontal drag and springs back to its original position on release; the list itself does not scroll horizontally.
+- **Tap a pane area or swipe the list**: moves the active pane to that pane; the two panes keep independent selection states.
+- **Pull to refresh**: pull down from the top of the list past the threshold and release to refresh the current pane.
+- **Top path**: tap the top bar title to enter a path to jump to; the top bar also provides buttons to return to the storage root (`/sdcard`) and clear the selection.
+
+### 6.2 Open With Dialog
+
+When opening a file, the app queries available apps through system APIs and shows the in-app "Open with" panel:
+
+- A three-column grid shows app icons and names.
+- The search button in the top-right expands a search field that filters by app name.
+- Cancel at the bottom closes the panel.
+- Tap an app icon to open the file with that app; if no app is available, a hint is shown.
+
+> Local files are granted read access to the target app through the app's built-in FileProvider; remote files must be downloaded to the cache directory (`cache/downloads/`) before they can be opened.
+
+### 6.3 Upload and Download
+
+The fourth button in the bottom bar is the transfer button: when the active pane is local, it means "Upload to device"; when the active pane is the device, it means "Download from device". The icon is an arrow asset, flipped vertically to point down when the device pane is active.
+
+- Select a file or folder and tap the transfer button to create a transfer task; folders are processed recursively.
+- Uploads go to the other pane's current directory; downloads also go to the other pane's current directory.
+- **Progress dialog**: shown after a task is queued, displaying the percentage, speed, transferred / total size, file count, and current file name.
+- **Hide to background**: tap "Hide (continue in background)" in the progress dialog; the transfer continues in the background and the dialog closes.
+- **Top task entry**: whenever tasks exist (including finished ones), the File management top bar shows a task button with a badge for the number of active tasks; tap it to view all transfer tasks.
+- **Task list**: shows queued, transferring, completed, failed, and canceled tasks; running tasks can show progress or be canceled, failed tasks can be retried, and "Clear finished" at the bottom clears completed / failed / canceled records.
+- **Cancel**: a queued or transferring task can be canceled; files already transferred are kept and not deleted.
+- **Failure handling**: when a task fails, a failure dialog pops up automatically showing the error reason and suggestion. Tap "Retry" to restart the task from the beginning (progress and state are reset).
+- **Serial queue**: tasks run one by one in creation order; later tasks show "Waiting for previous task to finish…". Each task can be canceled individually without affecting other queued tasks.
+- Task records are kept only for the current File management page session and are not kept after the app restarts or after leaving the page.
+
+### 6.4 Other File Operations
+
+- **New folder**: created in the current directory of the current pane; the name cannot be empty and cannot contain `/` or `\`.
+- **Rename**: select exactly one entry, then tap the top-bar rename button.
+- **Delete**: long-press an entry to start deletion, then confirm in the dialog. Long-pressing does not change the current selection (if the long-pressed entry is already in the selection, the dialog targets all selected entries; otherwise it targets only that entry).
+- **Upload to device / Pull from device**: separate shortcuts on the Device details page, used to push local files to the device and pull device files to the local Download directory.
+- **Storage**: overview of partitions and category usage on the target device.
+
+---
+
+## 7. System Tools
+
+### 7.1 Enable ADB TCP Port
+
+"Enable ADB TCP port" in the System group on the Device details page opens a port input dialog:
+
+- The default value is `5555`; it can be changed to any port between 1 and 65535.
+- After confirmation, the app first gets the device IP, then asks the device adbd to switch to TCP mode and automatically waits to reconnect.
+- A brief device disconnect is normal; keep the phone and the target device on the same LAN.
+- If automatic reconnection fails, return to the home screen and connect manually using the displayed new port.
+
+### 7.2 Shell and ADB Shell
+
+There are two similarly named entries in the System group with different purposes:
+
+- **Shell**: runs commands on the target device (for example `getprop ro.product.model`), showing output, error output, and exit code; supports history and favorite commands. In USB Fastboot mode it can run Fastboot commands.
+- **ADB Shell**: runs common host-side `adb ...` commands, mapped by the app to the built-in kadb session capabilities without requiring an adb binary or adb server; supports history and favorite commands.
+
+See section 9 for commands supported by ADB Shell. ADB Shell and Shell keep separate history and favorites; they are not shared and are stored independently.
+
+### 7.3 Other System Tools
+
+- **Camera viewer**: select the rear / front camera and view the target device's image.
+- **Media gallery**: browse media files on the target device.
+- **System status**: real-time view of network, battery, storage, CPU, memory, screen brightness, system time, current app, and process list.
+- **System logs**: read the target device's system logs and copy them.
+
+---
+
+## 8. Settings
+
+### 8.1 Connection and Display
+
+- Default port, connection timeout, command timeout, scan ranges.
+- Status refresh interval.
+- Theme mode (Follow system / Light / Dark), Language (Chinese / English).
+- Mirror quality (Smooth / Balanced / HD / Custom), Camera quality (resolution / frame rate / bitrate).
+
+### 8.2 Updates and Diagnostics
+
+- **Check for updates**: read the latest Release; download and install updates.
+- **Diagnostic logs**: view recent errors to troubleshoot connection and feature issues.
+- **Clear recent devices**: clear saved recent connection records.
+
+### 8.3 User Guide and About
+
+- **User guide**: opens the online page for this guide, loading the Chinese or English edition according to the current app language, with scrollable reading; shows the local cache for that language first and refreshes in the background; retry is available if loading fails.
+- **Project address**: opens the official repository `https://github.com/ThePZY3473/SkyADB` (not affected by the mirror setting).
+- **Contact**: `CutePZY@qq.com`. Long-press to copy the email and show "Email copied"; tapping does nothing.
+
+### 8.4 GitHub Mirror
+
+Accelerates guide fetching and update checks; the app **does not include any built-in mirror**.
+
+- Enter a mirror domain under Settings → GitHub mirror, for example `mirror.example.com`.
+- Enter only the domain (a port is allowed), **without `http://` or `https://`**; a protocol prefix causes an error hint and is not corrected automatically.
+- Leave it blank to use GitHub official addresses.
+- When a mirror is configured, the following official addresses are rewritten according to the templates:
+  - Normal links (repository pages, raw files, Release downloads, etc. under `github.com`)
+  - API links (endpoints under `api.github.com`, such as update checks)
+- If a mirror request fails, the app does not fall back to official addresses automatically; to fall back, clear the mirror setting and retry.
+
+#### Advanced Configuration
+
+Tap "Advanced configuration" to expand two editable URL templates:
+
+| Template | Default value | Applies to |
+| --- | --- | --- |
+| Normal link template | `https://{mirror}/{path}` | `github.com/...` |
+| API template | `https://{mirror}/api/{path}` | `api.github.com/...` |
+
+Placeholders:
+
+- `{mirror}`: the mirror domain you entered above (without protocol).
+- `{path}`: the path after the domain in the original link (without the leading `/`). For example, for `https://github.com/ThePZY3473/SkyADB` the `{path}` is `ThePZY3473/SkyADB`; with `mirror.example.com` the result is `https://mirror.example.com/ThePZY3473/SkyADB`.
+
+Templates must start with `http://` or `https://` and contain both `{mirror}` and `{path}`; otherwise an error is reported and the value is not saved. Tap "Reset" to restore both templates to their defaults. Links on other domains (for example the mirror itself or other websites) are not rewritten.
+
+---
+
+## 9. ADB Shell Command Reference
+
+The ADB Shell page has the same layout as the regular Shell page: enter a command to execute, view output, and use history and favorite commands (not shared with regular Shell). The leading `adb` can be omitted or included; in single-device mode, `-s <serial>`, `-d`, and `-e` are ignored.
+
+| Command | Description |
+| --- | --- |
+| `adb version` | Show the built-in host command runner version information |
+| `adb devices` | Show the current connected session (`List of devices attached`) |
+| `adb get-state` / `adb get-serialno` | View the current connection state / serial (connection address) |
+| `adb connect <host[:port]>` | Connect to the specified address, port defaults to 5555; replaces the current ADB session |
+| `adb disconnect` | Disconnect the current ADB connection |
+| `adb tcpip <port>` | Switch the device adbd to the specified TCP port (1-65535); the device disconnects and needs to reconnect later |
+| `adb shell <command>` | Run a command on the device, e.g. `adb shell getprop ro.product.model` |
+| `adb reboot [mode]` | Reboot the device or enter `bootloader` / `recovery` / `fastboot` / `sideload` / `sideload-auto-reboot`; in a USB Fastboot session it is translated to the corresponding Fastboot reboot command |
+| `adb root` / `adb unroot` / `adb remount` | Send the corresponding adbd host service command; subject to device support (usually requires a userdebug / eng build) |
+| `adb install [-r] <absolute APK path>` | Install an APK from a local path (`-r` and similar options are ignored; overwrite behavior is determined by kadb) |
+| `adb uninstall <package>` | Uninstall the specified app |
+| `adb push <local path> <device path>` | Push a local file or folder to the device |
+| `adb pull <device path> <local path>` | Pull a file or folder from the device to a local path; if the local path is an existing directory, the original file name is kept |
+| `adb pair <host[:port]> <pairing code>` | Pair with the device using a pairing code (the port must be specified explicitly) |
+| `adb logcat [options]` | Read device logs; to avoid blocking, `-d` is added automatically when options such as `-d`, `-c`, `-g`, or `-t` are not provided |
+
+Notes:
+
+- Unsupported commands (such as `forward`, `reverse`, `sideload`, `backup`, `bugreport`, `wait-for-device`, etc.) or missing arguments show clear hints.
+- Local paths in `push` / `pull` / `install` refer to paths **on the phone running SkyADB**, not on the target device.
+- Commands such as `adb reboot`, `adb root`, and `adb remount` may disconnect or reboot the device; make sure the operation is safe before running them.
+- The app has no adb server; `adb devices` only reflects the current app session, not all adb devices on a computer.
+
+---
+
+## 10. FAQ
+
+**Connection succeeded but actions say not connected?**
+The device may have restarted adbd or switched its wireless debugging port; return to the home screen and reconnect.
+
+**The app did not reconnect automatically after enabling the ADB TCP port?**
+Some devices are slow to switch ports or restart adbd, or the device IP cannot be obtained. Connect manually on the home screen using the new port.
+
+**Opening a file says no app is available?**
+The system really has no app that can handle this file type, or the system restricts app visibility. Install a suitable app and retry.
+
+**Do remote files have to be downloaded every time?**
+No. Downloaded files are kept in the app cache directory and reused when the name and size match; they are downloaded again when the system clears the cache or the file size changes.
+
+**Upload / download failed; what should I do?**
+On failure, the app automatically shows a failure dialog where you can tap "Retry" to restart the task from the beginning; also check the device connection, target directory permissions, and available space.
+
+**Update checks or guide loading fail after configuring a mirror?**
+Make sure the mirror domain is reachable and forwards both normal links and `/api/` paths. You can adjust the templates in Advanced configuration, or clear the mirror to use official addresses and retry.
+
+**Should I use ADB Shell or Shell?**
+Use Shell for commands on the target device such as `getprop`, `ls`, `pm`; use ADB Shell for host-side adb commands such as `adb tcpip 5555`, `adb install`, and `adb reboot`.
+
+**Cannot reach the developer?**
+Send an email to `CutePZY@qq.com`, or long-press Contact on the Settings page to copy the email address.
+
+---
+
+## 11. Build and Development
+
+```bash
+# Requires JDK 17+ and the Android SDK
+./gradlew assembleRelease
+```
+
+CI automatically runs unit tests, Lint, and a Debug build on push / PR. The build check reads the version from the GitHub latest Release automatically (for example `v1.0.2` maps to `versionName` 1.0.2 and `versionCode` 100029; if reading fails, it falls back to the latest git tag) and injects it into the build. When the repository secrets `SIGNING_KEY_BASE64`, `KEY_ALIAS`, `KEY_STORE_PASSWORD`, and `KEY_PASSWORD` are configured, the Debug APK is signed with the release signing key (PRs from forks that cannot read secrets fall back to the default Debug signature). Release and beta builds are triggered manually by maintainers through the release workflows.
+
+Signing keys are injected through environment variables and never written to source files; the keystore must be in JKS format, and signing is not enabled unless all four variables are set:
+
+```bash
+export SIGNING_STORE_FILE=/path/to/keystore.jks
+export KEY_ALIAS=alias
+export KEY_STORE_PASSWORD=password
+export KEY_PASSWORD=password
+./gradlew assembleRelease
+```
+
+Tech stack: Kotlin, Jetpack Compose + Material 3, Navigation Compose, Lifecycle ViewModel + StateFlow, Kotlin Coroutines / Flow, DataStore Preferences, Kadb 2.1.3, scrcpy-server 4.1, fastboot-java (USB OTG Fastboot), OkHttp 5.3.2 / Okio, CameraX (QR scanning camera), ZXing (QR parsing), Timber, JUnit.
+
+Declared file `scrcpy-server-v4.1` (`assets/scrcpy/`) SHA-256: `deacb991ed2509715160ffdc7907e47b4160eb30d1566217e9047fd5b8850cae`.
+
+---
+
+## 12. Credits and License
+
+- [Kadb](https://github.com/flyfishxu/Kadb)
+- [scrcpy](https://github.com/Genymobile/scrcpy)
+- [ZXing](https://github.com/zxing/zxing)
+
+This project is released under the **GNU General Public License v3.0** (GPL-3.0), SPDX identifier: `GPL-3.0-only`.
+
+- Copyright (C) 2026 github.com/sky22333 (SkyADB)
+- Copyright (C) 2026 CN-QiuWan (SkyADB-Pro)
+- Copyright (C) 2026 ThePZY3473 (SkyADB(CutePZY fork))
+
+You may freely use, modify, and distribute this software; when distributing it, you must retain the copyright notices and the full license text; derivative works must be open-sourced under the same license; this project comes with no warranty. See [LICENSE](../LICENSE) in the repository root for the full terms.

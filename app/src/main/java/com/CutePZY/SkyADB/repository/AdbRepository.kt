@@ -127,12 +127,12 @@ class DefaultAdbRepository(
                 ),
             )
         }
-        return result.logFailure(DiagnosticModule.WifiAdb, "连接设备", "$host:$port")
+        return result.logFailure(DiagnosticModule.WifiAdb, appString(R.string.diag_op_connect_device), "$host:$port")
     }
 
     override suspend fun enableTcpIp(port: Int): AdbOperationResult<String> {
         return kadbManager.enableTcpIp(port)
-            .logFailure(DiagnosticModule.WifiAdb, "开启 TCP 端口", port.toString())
+            .logFailure(DiagnosticModule.WifiAdb, appString(R.string.diag_op_enable_tcp_port), port.toString())
     }
 
     override suspend fun connectUsbOtg(deviceName: String): AdbOperationResult<String> {
@@ -203,7 +203,7 @@ class DefaultAdbRepository(
             }
         }
 
-        return result.logFailure(DiagnosticModule.UsbOtg, "USB OTG 连接", deviceName)
+        return result.logFailure(DiagnosticModule.UsbOtg, appString(R.string.diag_op_usb_otg_connect), deviceName)
     }
 
     override suspend fun runFastbootCommand(command: String): AdbOperationResult<String> {
@@ -214,12 +214,12 @@ class DefaultAdbRepository(
             )
         }
         return fastbootOtgManager.sendCommand(command)
-            .logFailure(DiagnosticModule.Fastboot, "Fastboot 命令", command.take(80))
+            .logFailure(DiagnosticModule.Fastboot, appString(R.string.diag_op_fastboot_command), command.take(80))
     }
 
     override suspend fun pair(host: String, port: Int, pairingCode: String): AdbOperationResult<Unit> {
         return kadbManager.pair(host, port, pairingCode)
-            .logFailure(DiagnosticModule.Pairing, "无线配对", "$host:$port")
+            .logFailure(DiagnosticModule.Pairing, appString(R.string.diag_op_wireless_pair), "$host:$port")
     }
 
     override suspend fun refreshDeviceInfo(): AdbOperationResult<DeviceInfo> {
@@ -236,7 +236,7 @@ class DefaultAdbRepository(
             deviceInfoState.value = DeviceInfo()
             markConnectedDevices(ConnectionState.Offline)
         }
-        return result.logFailure(DiagnosticModule.WifiAdb, "刷新设备信息")
+        return result.logFailure(DiagnosticModule.WifiAdb, appString(R.string.diag_op_refresh_device_info))
     }
 
     override suspend fun runShell(command: String): AdbOperationResult<ShellCommandResult> {
@@ -247,7 +247,7 @@ class DefaultAdbRepository(
             )
         }
         return kadbManager.shell(command)
-            .logFailure(DiagnosticModule.Shell, "执行 Shell", command.take(80))
+            .logFailure(DiagnosticModule.Shell, appString(R.string.diag_op_run_shell), command.take(80))
     }
 
     override suspend fun install(
@@ -255,62 +255,62 @@ class DefaultAdbRepository(
         onProgress: ((transferred: Long, total: Long) -> Unit)?,
     ): AdbOperationResult<Unit> {
         return kadbManager.install(apkFile, onProgress)
-            .logFailure(DiagnosticModule.Install, "安装 APK", apkFile.name)
+            .logFailure(DiagnosticModule.Install, appString(R.string.diag_op_install_apk), apkFile.name)
     }
 
     override suspend fun listApps(): AdbOperationResult<List<AppInfo>> {
         return kadbManager.listApps()
-            .logFailure(DiagnosticModule.Apps, "读取应用列表")
+            .logFailure(DiagnosticModule.Apps, appString(R.string.diag_op_list_apps))
     }
 
     override suspend fun launchApp(packageName: String): AdbOperationResult<Unit> {
         return kadbManager.launchApp(packageName)
-            .logFailure(DiagnosticModule.Apps, "启动应用", packageName)
+            .logFailure(DiagnosticModule.Apps, appString(R.string.diag_op_launch_app), packageName)
     }
 
     override suspend fun forceStopApp(packageName: String): AdbOperationResult<Unit> {
         return kadbManager.forceStopApp(packageName)
-            .logFailure(DiagnosticModule.Apps, "停止应用", packageName)
+            .logFailure(DiagnosticModule.Apps, appString(R.string.diag_op_stop_app), packageName)
     }
 
     override suspend fun setAppEnabled(packageName: String, enabled: Boolean): AdbOperationResult<Unit> {
         return kadbManager.setAppEnabled(packageName, enabled)
-            .logFailure(DiagnosticModule.Apps, if (enabled) "启用应用" else "冻结应用", packageName)
+            .logFailure(DiagnosticModule.Apps, if (enabled) appString(R.string.diag_op_enable_app) else appString(R.string.diag_op_disable_app), packageName)
     }
 
     override suspend fun exportAppApk(packageName: String, localFile: File): AdbOperationResult<File> {
         return kadbManager.exportAppApk(packageName, localFile)
-            .logFailure(DiagnosticModule.Apps, "导出 APK", packageName)
+            .logFailure(DiagnosticModule.Apps, appString(R.string.diag_op_export_apk), packageName)
     }
 
     override suspend fun uninstall(packageName: String): AdbOperationResult<Unit> {
         return kadbManager.uninstall(packageName)
-            .logFailure(DiagnosticModule.Apps, "卸载应用", packageName)
+            .logFailure(DiagnosticModule.Apps, appString(R.string.diag_op_uninstall_app), packageName)
     }
 
     override suspend fun listFiles(remotePath: String): AdbOperationResult<List<RemoteFileEntry>> {
         return kadbManager.listFiles(remotePath)
-            .logFailure(DiagnosticModule.Files, "读取目录", remotePath)
+            .logFailure(DiagnosticModule.Files, appString(R.string.diag_op_list_directory), remotePath)
     }
 
     override suspend fun makeDirectory(remotePath: String): AdbOperationResult<Unit> {
         return kadbManager.makeDirectory(remotePath)
-            .logFailure(DiagnosticModule.Files, "新建文件夹", remotePath)
+            .logFailure(DiagnosticModule.Files, appString(R.string.diag_op_create_folder), remotePath)
     }
 
     override suspend fun makeDirectories(remotePath: String): AdbOperationResult<Unit> {
         return kadbManager.makeDirectories(remotePath)
-            .logFailure(DiagnosticModule.Files, "新建多级文件夹", remotePath)
+            .logFailure(DiagnosticModule.Files, appString(R.string.diag_op_create_folders), remotePath)
     }
 
     override suspend fun deleteFile(remotePath: String, isDirectory: Boolean): AdbOperationResult<Unit> {
         return kadbManager.deleteFile(remotePath, isDirectory)
-            .logFailure(DiagnosticModule.Files, if (isDirectory) "删除目录" else "删除文件", remotePath)
+            .logFailure(DiagnosticModule.Files, if (isDirectory) appString(R.string.diag_op_delete_directory) else appString(R.string.diag_op_delete_file), remotePath)
     }
 
     override suspend fun renameFile(remotePath: String, newName: String): AdbOperationResult<Unit> {
         return kadbManager.renameFile(remotePath, newName)
-            .logFailure(DiagnosticModule.Files, "重命名", remotePath)
+            .logFailure(DiagnosticModule.Files, appString(R.string.diag_op_rename), remotePath)
     }
 
     override suspend fun push(
@@ -319,17 +319,17 @@ class DefaultAdbRepository(
         onProgress: ((transferred: Long, total: Long) -> Unit)?,
     ): AdbOperationResult<Unit> {
         return kadbManager.push(localFile, remotePath, onProgress)
-            .logFailure(DiagnosticModule.Files, "推送文件", remotePath)
+            .logFailure(DiagnosticModule.Files, appString(R.string.diag_op_push_file), remotePath)
     }
 
     override suspend fun pull(remotePath: String, localFile: File): AdbOperationResult<Unit> {
         return kadbManager.pull(remotePath, localFile)
-            .logFailure(DiagnosticModule.Files, "拉取文件", remotePath)
+            .logFailure(DiagnosticModule.Files, appString(R.string.diag_op_pull_file), remotePath)
     }
 
     override suspend fun captureScreenshot(localFile: File): AdbOperationResult<File> {
         return kadbManager.captureScreenshot(localFile)
-            .logFailure(DiagnosticModule.Screenshot, "截图")
+            .logFailure(DiagnosticModule.Screenshot, appString(R.string.diag_op_screenshot))
     }
 
     override suspend fun disconnect() {

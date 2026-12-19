@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.CutePZY.SkyADB.AppServices
 import com.CutePZY.SkyADB.R
 import com.CutePZY.SkyADB.data.AppSettingsStore
+import com.CutePZY.SkyADB.i18n.AppLanguage
 import com.CutePZY.SkyADB.i18n.appString
 import com.CutePZY.SkyADB.net.GitHubMirror
 import java.io.File
@@ -29,12 +30,13 @@ data class UserGuideUiState(
 
 class UserGuideViewModel(
     private val settingsStore: AppSettingsStore = AppServices.settingsStore,
+    private val localeTagProvider: () -> String = { AppLanguage.effectiveLocaleTag() },
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(UserGuideUiState())
     val uiState: StateFlow<UserGuideUiState> = _uiState.asStateFlow()
 
-    private val cacheFile: File
-        get() = File(AppServices.context.filesDir, "user_guide/guide.md")
+    private var loadedLanguage: String? = null
+    private var loadGeneration = 0
 
     private val httpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -42,34 +44,58 @@ class UserGuideViewModel(
         .build()
 
     init {
-        load()
+        syncLanguage()
     }
 
     fun retry() {
-        load()
+        val language = documentLanguage()
+        loadedLanguage = language
+        load(language)
     }
 
-    private fun load() {
+    /** Reload when the app language switches between Chinese and English documents. */
+    fun syncLanguage(localeTag: String = localeTagProvider()) {
+        val language = documentLanguage(localeTag)
+        if (language == loadedLanguage) return
+        loadedLanguage = language
+        load(language)
+    }
+
+    private fun documentLanguage(localeTag: String = localeTagProvider()): String =
+        if (localeTag.startsWith("zh", ignoreCase = true)) "zh" else "en"
+
+    private fun cacheFile(language: String): File {
+        val name = if (language == "zh") "guide.md" else "guide-en.md"
+        return File(AppServices.context.filesDir, "user_guide/$name")
+    }
+
+    private fun guideUrl(language: String): String =
+        if (language == "zh") GuideZhUrl else GuideEnUrl
+
+    private fun load(language: String) {
+        val generation = ++loadGeneration
+        _uiState.value = UserGuideUiState()
         viewModelScope.launch {
             val cached = withContext(Dispatchers.IO) {
-                runCatching { cacheFile.takeIf { it.isFile }?.readText() }.getOrNull()
+                runCatching { cacheFile(language).takeIf { it.isFile }?.readText() }.getOrNull()
             }
-            _uiState.value = _uiState.value.copy(
+            if (generation != loadGeneration) return@launch
+            _uiState.value = UserGuideUiState(
                 content = cached,
                 loading = cached == null,
                 refreshing = cached != null,
-                error = null,
-                refreshFailed = false,
             )
-            val remote = withContext(Dispatchers.IO) { fetchGuide() }
+            val remote = withContext(Dispatchers.IO) { fetchGuide(language) }
+            if (generation != loadGeneration) return@launch
             when {
                 remote != null -> {
                     withContext(Dispatchers.IO) {
                         runCatching {
-                            cacheFile.parentFile?.mkdirs()
-                            cacheFile.writeText(remote)
+                            cacheFile(language).parentFile?.mkdirs()
+                            cacheFile(language).writeText(remote)
                         }
                     }
+                    if (generation != loadGeneration) return@launch
                     _uiState.value = _uiState.value.copy(
                         content = remote,
                         loading = false,
@@ -96,11 +122,11 @@ class UserGuideViewModel(
         }
     }
 
-    private suspend fun fetchGuide(): String? {
+    private suspend fun fetchGuide(language: String): String? {
         return runCatching {
             val settings = settingsStore.settings.first()
             val url = GitHubMirror.rewrite(
-                GuideUrl,
+                guideUrl(language),
                 settings.githubMirror,
                 settings.mirrorWebTemplate,
                 settings.mirrorApiTemplate,
@@ -116,7 +142,9 @@ class UserGuideViewModel(
     }
 
     companion object {
-        private const val GuideUrl =
+        private const val GuideZhUrl =
             "https://github.com/ThePZY3473/SkyADB/raw/main/docs/guide.md"
+        private const val GuideEnUrl =
+            "https://github.com/ThePZY3473/SkyADB/raw/main/docs/guide-en.md"
     }
 }

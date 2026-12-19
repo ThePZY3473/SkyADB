@@ -5,8 +5,10 @@ import android.util.Log
 import com.flyfishxu.kadb.cert.KadbCert
 import com.flyfishxu.kadb.cert.KadbCertPolicy
 import com.flyfishxu.kadb.cert.OkioFilePrivateKeyStore
+import com.CutePZY.SkyADB.R
 import com.CutePZY.SkyADB.diagnostics.DiagnosticLogger
 import com.CutePZY.SkyADB.diagnostics.DiagnosticModule
+import com.CutePZY.SkyADB.i18n.appString
 import java.io.File
 import okio.Path.Companion.toPath
 
@@ -26,9 +28,9 @@ object AdbIdentityManager {
             Log.w(Tag, "ADB identity initialization failed", error)
             DiagnosticLogger.record(
                 module = DiagnosticModule.App,
-                operation = "初始化 ADB 身份",
-                message = "ADB 身份初始化失败",
-                suggestion = "请重启应用后重试连接；如果目标设备弹出授权窗口，请重新允许调试授权。",
+                operation = appString(R.string.diag_op_init_adb_identity),
+                message = appString(R.string.diag_msg_adb_identity_failed),
+                suggestion = appString(R.string.diag_suggestion_adb_identity_failed),
                 cause = error,
             )
         }

@@ -1,5 +1,6 @@
 package com.CutePZY.SkyADB.i18n
 
+import android.content.res.Resources
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
@@ -36,6 +37,16 @@ enum class AppLanguage(
                 tag.startsWith("en", ignoreCase = true) -> English
                 else -> FollowSystem
             }
+        }
+
+        /** Effective app locale (per-app language first, otherwise system default). */
+        fun effectiveLocaleTag(): String {
+            val locales = AppCompatDelegate.getApplicationLocales()
+            if (!locales.isEmpty) {
+                return locales[0]?.toLanguageTag().orEmpty()
+            }
+            val systemLocales = Resources.getSystem().configuration.locales
+            return if (systemLocales.isEmpty()) "" else systemLocales[0]?.toLanguageTag().orEmpty()
         }
 
         /** Apply on the main thread; AppCompat recreates activities automatically. */

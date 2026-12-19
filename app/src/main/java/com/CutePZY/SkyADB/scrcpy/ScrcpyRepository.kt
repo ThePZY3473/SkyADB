@@ -61,7 +61,7 @@ class ScrcpyRepository(
                 onError = { error, serverLog ->
                     DiagnosticLogger.record(
                         module = DiagnosticModule.Mirror,
-                        operation = "视频流",
+                        operation = appString(R.string.diag_op_mirror_stream),
                         target = kadbManager.currentEndpoint(),
                         message = appString(R.string.scrcpy_video_stream_error),
                         suggestion = mirrorDiagnosticSuggestion(qualityPreset, optionsText, serverLog),
@@ -77,7 +77,7 @@ class ScrcpyRepository(
                 stop()
                 DiagnosticLogger.record(
                     module = DiagnosticModule.Mirror,
-                    operation = "启动镜像",
+                    operation = appString(R.string.diag_op_start_mirror),
                     target = kadbManager.currentEndpoint(),
                     message = appString(R.string.scrcpy_start_failed),
                     suggestion = mirrorDiagnosticSuggestion(qualityPreset, optionsText),
@@ -96,7 +96,7 @@ class ScrcpyRepository(
         runCatching {
             session?.controlClient?.sendTouch(event)
         }.onFailure { error ->
-            recordControlFailure("发送触摸", appString(R.string.scrcpy_send_touch_failed), error)
+            recordControlFailure(appString(R.string.diag_op_send_touch), appString(R.string.scrcpy_send_touch_failed), error)
         }
     }
 
@@ -108,14 +108,14 @@ class ScrcpyRepository(
                 session?.controlClient?.sendKey(keyCode)
             }
         }.onFailure { error ->
-            recordControlFailure("发送按键", appString(R.string.scrcpy_send_key_failed), error)
+            recordControlFailure(appString(R.string.diag_op_send_key), appString(R.string.scrcpy_send_key_failed), error)
         }
     }
 
     fun setScreenPower(on: Boolean) {
         runCatching { session?.controlClient?.setDisplayPower(on) }
             .onFailure { error ->
-                recordControlFailure("设置屏幕电源", appString(R.string.scrcpy_set_screen_power_failed), error)
+                recordControlFailure(appString(R.string.diag_op_set_screen_power), appString(R.string.scrcpy_set_screen_power_failed), error)
             }
     }
 
@@ -138,7 +138,7 @@ class ScrcpyRepository(
                 .onFailure { error ->
                     DiagnosticLogger.record(
                         module = DiagnosticModule.Mirror,
-                        operation = "停止镜像",
+                        operation = appString(R.string.diag_op_stop_mirror),
                         message = appString(R.string.scrcpy_stop_release_failed),
                         suggestion = appString(R.string.scrcpy_stop_release_failed_suggestion),
                         cause = error,

@@ -96,8 +96,8 @@ class SystemLogViewModel(
                     } else {
                         DiagnosticLogger.record(
                             module = DiagnosticModule.Logs,
-                            operation = "读取系统日志",
-                            message = "读取系统日志失败",
+                            operation = appString(R.string.diag_op_read_system_logs),
+                            message = appString(R.string.diag_msg_read_system_logs_failed),
                             suggestion = result.data.errorOutput.ifBlank {
                                 appString(R.string.logs_confirm_logcat_allowed)
                             },

@@ -661,6 +661,45 @@
     <string name="diagnostic_module_download">Download</string>
     <string name="diagnostic_module_settings">Settings</string>
 
+    <!-- Diagnostic operations -->
+    <string name="diag_op_connect_device">Connect device</string>
+    <string name="diag_op_enable_tcp_port">Enable TCP port</string>
+    <string name="diag_op_usb_otg_connect">USB OTG connect</string>
+    <string name="diag_op_fastboot_command">Fastboot command</string>
+    <string name="diag_op_wireless_pair">Wireless pairing</string>
+    <string name="diag_op_refresh_device_info">Refresh device info</string>
+    <string name="diag_op_run_shell">Run Shell command</string>
+    <string name="diag_op_install_apk">Install APK</string>
+    <string name="diag_op_list_apps">Read app list</string>
+    <string name="diag_op_launch_app">Launch app</string>
+    <string name="diag_op_stop_app">Stop app</string>
+    <string name="diag_op_enable_app">Enable app</string>
+    <string name="diag_op_disable_app">Freeze app</string>
+    <string name="diag_op_export_apk">Export APK</string>
+    <string name="diag_op_uninstall_app">Uninstall app</string>
+    <string name="diag_op_list_directory">Read directory</string>
+    <string name="diag_op_create_folder">Create folder</string>
+    <string name="diag_op_create_folders">Create nested folder</string>
+    <string name="diag_op_delete_directory">Delete directory</string>
+    <string name="diag_op_delete_file">Delete file</string>
+    <string name="diag_op_rename">Rename</string>
+    <string name="diag_op_push_file">Push file</string>
+    <string name="diag_op_pull_file">Pull file</string>
+    <string name="diag_op_screenshot">Take screenshot</string>
+    <string name="diag_op_camera_stream">Camera video stream</string>
+    <string name="diag_op_start_camera">Start camera</string>
+    <string name="diag_op_mirror_stream">Mirroring video stream</string>
+    <string name="diag_op_start_mirror">Start screen mirroring</string>
+    <string name="diag_op_send_touch">Send touch event</string>
+    <string name="diag_op_send_key">Send key event</string>
+    <string name="diag_op_set_screen_power">Set screen power</string>
+    <string name="diag_op_stop_mirror">Stop screen mirroring</string>
+    <string name="diag_op_read_system_logs">Read system logs</string>
+    <string name="diag_op_init_adb_identity">Initialize ADB identity</string>
+    <string name="diag_msg_adb_identity_failed">Failed to initialize ADB identity</string>
+    <string name="diag_suggestion_adb_identity_failed">Restart the app and try connecting again. If the target device prompts for debugging authorization, allow it again.</string>
+    <string name="diag_msg_read_system_logs_failed">Failed to read system logs</string>
+
     <!-- Diagnostic log formatting -->
     <string name="diagnostic_format_empty">No diagnostic logs</string>
     <string name="diagnostic_format_time">Time: %1$s</string>
@@ -1081,6 +1120,11 @@
     <string name="adb_shell_invalid_address">Invalid address: %1$s (expected host or host:port)</string>
     <string name="adb_shell_connect_example">Usage: adb connect 192.168.1.10:5555</string>
     <string name="adb_shell_pair_usage">Usage: adb pair 192.168.1.10:37000 123456</string>
+    <string name="adb_shell_usage_install">install [-r] &lt;apk path></string>
+    <string name="adb_shell_usage_uninstall">uninstall &lt;package></string>
+    <string name="adb_shell_usage_push">push &lt;local path> &lt;device path></string>
+    <string name="adb_shell_usage_pull">pull &lt;device path> &lt;local path></string>
+    <string name="adb_shell_usage_pair">pair &lt;host[:port]> &lt;pairing code></string>
 
     <string name="files_open_with_title">Open with</string>
     <string name="files_open_with_search">Search apps</string>

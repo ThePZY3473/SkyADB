@@ -661,6 +661,45 @@
     <string name="diagnostic_module_download">下载</string>
     <string name="diagnostic_module_settings">设置</string>
 
+    <!-- Diagnostic operations -->
+    <string name="diag_op_connect_device">连接设备</string>
+    <string name="diag_op_enable_tcp_port">开启 TCP 端口</string>
+    <string name="diag_op_usb_otg_connect">USB OTG 连接</string>
+    <string name="diag_op_fastboot_command">Fastboot 命令</string>
+    <string name="diag_op_wireless_pair">无线配对</string>
+    <string name="diag_op_refresh_device_info">刷新设备信息</string>
+    <string name="diag_op_run_shell">执行 Shell</string>
+    <string name="diag_op_install_apk">安装 APK</string>
+    <string name="diag_op_list_apps">读取应用列表</string>
+    <string name="diag_op_launch_app">启动应用</string>
+    <string name="diag_op_stop_app">停止应用</string>
+    <string name="diag_op_enable_app">启用应用</string>
+    <string name="diag_op_disable_app">冻结应用</string>
+    <string name="diag_op_export_apk">导出 APK</string>
+    <string name="diag_op_uninstall_app">卸载应用</string>
+    <string name="diag_op_list_directory">读取目录</string>
+    <string name="diag_op_create_folder">新建文件夹</string>
+    <string name="diag_op_create_folders">新建多级文件夹</string>
+    <string name="diag_op_delete_directory">删除目录</string>
+    <string name="diag_op_delete_file">删除文件</string>
+    <string name="diag_op_rename">重命名</string>
+    <string name="diag_op_push_file">推送文件</string>
+    <string name="diag_op_pull_file">拉取文件</string>
+    <string name="diag_op_screenshot">截图</string>
+    <string name="diag_op_camera_stream">摄像头视频流</string>
+    <string name="diag_op_start_camera">启动摄像头</string>
+    <string name="diag_op_mirror_stream">视频流</string>
+    <string name="diag_op_start_mirror">启动镜像</string>
+    <string name="diag_op_send_touch">发送触摸</string>
+    <string name="diag_op_send_key">发送按键</string>
+    <string name="diag_op_set_screen_power">设置屏幕电源</string>
+    <string name="diag_op_stop_mirror">停止镜像</string>
+    <string name="diag_op_read_system_logs">读取系统日志</string>
+    <string name="diag_op_init_adb_identity">初始化 ADB 身份</string>
+    <string name="diag_msg_adb_identity_failed">ADB 身份初始化失败</string>
+    <string name="diag_suggestion_adb_identity_failed">请重启应用后重试连接；如果目标设备弹出授权窗口，请重新允许调试授权。</string>
+    <string name="diag_msg_read_system_logs_failed">读取系统日志失败</string>
+
     <!-- Diagnostic log formatting -->
     <string name="diagnostic_format_empty">暂无诊断日志</string>
     <string name="diagnostic_format_time">时间：%1$s</string>
@@ -1081,6 +1120,11 @@
     <string name="adb_shell_invalid_address">地址格式无效：%1$s（应为 host 或 host:port）</string>
     <string name="adb_shell_connect_example">用法：adb connect 192.168.1.10:5555</string>
     <string name="adb_shell_pair_usage">用法：adb pair 192.168.1.10:37000 123456</string>
+    <string name="adb_shell_usage_install">install [-r] &lt;apk 路径></string>
+    <string name="adb_shell_usage_uninstall">uninstall &lt;包名></string>
+    <string name="adb_shell_usage_push">push &lt;本地路径> &lt;设备路径></string>
+    <string name="adb_shell_usage_pull">pull &lt;设备路径> &lt;本地路径></string>
+    <string name="adb_shell_usage_pair">pair &lt;host[:port]> &lt;配对码></string>
 
     <string name="files_open_with_title">打开方式</string>
     <string name="files_open_with_search">搜索应用</string>

@@ -29,6 +29,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -52,6 +53,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.CutePZY.SkyADB.R
+import com.CutePZY.SkyADB.i18n.AppLanguage
 import com.CutePZY.SkyADB.ui.components.AppTopBar
 import com.CutePZY.SkyADB.ui.theme.AppDimens
 import kotlinx.coroutines.launch
@@ -63,6 +65,10 @@ fun UserGuideScreen(
     viewModel: UserGuideViewModel = viewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val documentLanguage = AppLanguage.effectiveLocaleTag()
+    LaunchedEffect(documentLanguage) {
+        viewModel.syncLanguage(documentLanguage)
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         AppTopBar(
@@ -484,6 +490,10 @@ private fun resolveLinkUrl(target: String): String? {
     if (value.startsWith("http://") || value.startsWith("https://") || value.startsWith("mailto:")) {
         return value
     }
-    val path = value.removePrefix("./").removePrefix("../")
-    return "https://github.com/ThePZY3473/SkyADB/blob/main/$path"
+    val repoBase = "https://github.com/ThePZY3473/SkyADB/blob/main/"
+    return if (value.startsWith("../")) {
+        repoBase + value.removePrefix("../")
+    } else {
+        repoBase + "docs/" + value.removePrefix("./")
+    }
 }

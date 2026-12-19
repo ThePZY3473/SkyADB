@@ -200,7 +200,7 @@ class AdbHostCommandRunner(
 
     private suspend fun install(args: List<String>): AdbOperationResult<String> {
         val path = args.firstOrNull { !it.startsWith("-") }
-            ?: return missingArgument("install [-r] <apk 路径>")
+            ?: return missingArgument(appString(R.string.adb_shell_usage_install))
         val file = File(path)
         if (!file.isFile) {
             return AdbOperationResult.Failure(
@@ -216,7 +216,7 @@ class AdbHostCommandRunner(
 
     private suspend fun uninstall(args: List<String>): AdbOperationResult<String> {
         val packageName = args.firstOrNull { !it.startsWith("-") }
-            ?: return missingArgument("uninstall <包名>")
+            ?: return missingArgument(appString(R.string.adb_shell_usage_uninstall))
         return when (val result = adbRepository.uninstall(packageName)) {
             is AdbOperationResult.Success -> AdbOperationResult.Success(appString(R.string.adb_shell_uninstalled))
             is AdbOperationResult.Failure -> result
@@ -224,7 +224,7 @@ class AdbHostCommandRunner(
     }
 
     private suspend fun push(args: List<String>): AdbOperationResult<String> {
-        if (args.size < 2) return missingArgument("push <本地路径> <设备路径>")
+        if (args.size < 2) return missingArgument(appString(R.string.adb_shell_usage_push))
         val file = File(args[0])
         if (!file.exists()) {
             return AdbOperationResult.Failure(
@@ -240,7 +240,7 @@ class AdbHostCommandRunner(
     }
 
     private suspend fun pull(args: List<String>): AdbOperationResult<String> {
-        if (args.size < 2) return missingArgument("pull <设备路径> <本地路径>")
+        if (args.size < 2) return missingArgument(appString(R.string.adb_shell_usage_pull))
         val remotePath = args[0]
         var local = File(args[1])
         if (local.isDirectory) {
@@ -254,7 +254,7 @@ class AdbHostCommandRunner(
     }
 
     private suspend fun pair(args: List<String>): AdbOperationResult<String> {
-        if (args.size < 2) return missingArgument("pair <host[:port]> <配对码>")
+        if (args.size < 2) return missingArgument(appString(R.string.adb_shell_usage_pair))
         val parsed = parseHostPort(args[0], 0)
             ?: return AdbOperationResult.Failure(
                 message = appString(R.string.adb_shell_invalid_address, args[0]),
