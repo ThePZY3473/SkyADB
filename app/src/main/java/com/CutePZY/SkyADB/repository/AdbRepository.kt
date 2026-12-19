@@ -325,8 +325,8 @@ class DefaultAdbRepository(
                 withContext(NonCancellable) { disconnectLocked() }
             } else {
                 clearClosedFastbootSession()
-                (result as? AdbOperationResult.Failure)?.let {
-                    alsoLog(DiagnosticModule.Fastboot, appString(R.string.diag_op_fastboot_reboot), mode.name)
+                (result as? AdbOperationResult.Failure)?.let { failure ->
+                    failure.alsoLog(DiagnosticModule.Fastboot, appString(R.string.diag_op_fastboot_reboot), mode.name)
                 }
             }
             result
