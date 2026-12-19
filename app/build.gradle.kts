@@ -24,6 +24,7 @@ android {
         targetSdk = 37
         versionCode = ciVersionCode ?: 1000
         versionName = ciVersionName ?: "1.0.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -64,6 +65,14 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    packaging {
+        resources {
+            // Bouncy Castle 的 Java 多版本 OSGi 描述不是 Android 运行时资源。
+            excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
+            merges += "META-INF/LICENSE.md"
+        }
     }
 
     compileOptions {
@@ -135,6 +144,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.kadb)
+    implementation(libs.kadb.mdns)
     implementation(project(":fastboot"))
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.okhttp)

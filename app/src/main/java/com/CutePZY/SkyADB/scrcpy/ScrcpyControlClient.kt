@@ -59,6 +59,11 @@ class ScrcpyControlClient(
         }
     }
 
+    fun sendText(text: String) {
+        if (text.isEmpty()) return
+        send(ScrcpyProtocol.setClipboard(text = text, paste = true))
+    }
+
     fun resetVideo() {
         send(ScrcpyProtocol.resetVideo())
     }

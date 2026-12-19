@@ -105,6 +105,9 @@ class DefaultAdbRepository(
 
     /** 串行化 Fastboot 会话操作，避免刷新摘要、传输与断开并发访问同一个 USB 接口。 */
     private val fastbootMutex = Mutex()
+
+    /** 串行化连接、断开与设备信息刷新，避免多指镜像或页面并发操作同一 ADB 会话。 */
+    private val connectionMutex = Mutex()
     private val recentDeviceState = MutableStateFlow(emptyList<AdbDevice>())
     private val deviceInfoState = MutableStateFlow(DeviceInfo())
 
@@ -114,127 +117,135 @@ class DefaultAdbRepository(
     init {
         scope.launch {
             recentDeviceStore.devices.collect { devices ->
-                val connectedIds = recentDeviceState.value
-                    .filter { it.connectionState == ConnectionState.Connected }
-                    .map { it.id }
-                    .toSet()
-                recentDeviceState.value = devices.map { device ->
-                    if (device.id in connectedIds) {
-                        device.copy(
-                            connectionState = ConnectionState.Connected,
-                            lastConnectedText = appString(R.string.repo_status_just_connected),
-                        )
-                    } else {
-                        device
+                connectionMutex.withLock {
+                    val connectedIds = recentDeviceState.value
+                        .filter { it.connectionState == ConnectionState.Connected }
+                        .map { it.id }
+                        .toSet()
+                    val activeUsb = recentDeviceState.value.filter {
+                        it.linkKind == AdbLinkKind.UsbOtg &&
+                            it.connectionState == ConnectionState.Connected
+                    }
+                    recentDeviceState.value = activeUsb + devices.map { device ->
+                        if (device.id in connectedIds) {
+                            device.copy(
+                                connectionState = ConnectionState.Connected,
+                                lastConnectedText = appString(R.string.repo_status_just_connected),
+                            )
+                        } else {
+                            device
+                        }
                     }
                 }
             }
         }
     }
 
-    override suspend fun connect(host: String, port: Int): AdbOperationResult<String> {
-        disconnect()
-        val settings = settingsStore.settings.first()
-        val result = kadbManager.connect(
-            host = host,
-            port = port,
-            connectTimeoutMillis = settings.connectionTimeoutSeconds * 1_000,
-            socketTimeoutMillis = settings.commandTimeoutSeconds * 1_000,
-        )
-        if (result is AdbOperationResult.Success) {
-            persistConnectedDevice(
-                AdbDevice(
-                    id = "$host:$port",
-                    name = appString(R.string.repo_device_name_android),
-                    host = host,
-                    port = port,
-                    type = DeviceType.Unknown,
-                    connectionState = ConnectionState.Connected,
-                    lastConnectedText = appString(R.string.repo_status_just_connected),
-                    linkKind = AdbLinkKind.Wifi,
-                ),
+    override suspend fun connect(host: String, port: Int): AdbOperationResult<String> =
+        connectionMutex.withLock {
+            fastbootMutex.withLock { disconnectLocked() }
+            val settings = settingsStore.settings.first()
+            val result = kadbManager.connect(
+                host = host,
+                port = port,
+                connectTimeoutMillis = settings.connectionTimeoutSeconds * 1_000,
+                socketTimeoutMillis = settings.commandTimeoutSeconds * 1_000,
             )
+            if (result is AdbOperationResult.Success) {
+                persistConnectedDevice(
+                    AdbDevice(
+                        id = "$host:$port",
+                        name = appString(R.string.repo_device_name_android),
+                        host = host,
+                        port = port,
+                        type = DeviceType.Unknown,
+                        connectionState = ConnectionState.Connected,
+                        lastConnectedText = appString(R.string.repo_status_just_connected),
+                        linkKind = AdbLinkKind.Wifi,
+                    ),
+                )
+            }
+            result.logFailure(DiagnosticModule.WifiAdb, appString(R.string.diag_op_connect_device), "$host:$port")
         }
-        return result.logFailure(DiagnosticModule.WifiAdb, appString(R.string.diag_op_connect_device), "$host:$port")
-    }
 
     override suspend fun enableTcpIp(port: Int): AdbOperationResult<String> {
         return kadbManager.enableTcpIp(port)
             .logFailure(DiagnosticModule.WifiAdb, appString(R.string.diag_op_enable_tcp_port), port.toString())
     }
 
-    override suspend fun connectUsbOtg(deviceName: String): AdbOperationResult<String> {
-        val device = usbOtgHost.getDevice(deviceName)
-            ?: return AdbOperationResult.Failure(
-                message = appString(R.string.repo_usb_device_disconnected),
-                suggestion = appString(R.string.repo_usb_device_disconnected_suggestion),
-            )
-        if (!usbOtgHost.hasPermission(device)) {
-            return AdbOperationResult.Failure(
-                message = appString(R.string.repo_usb_permission_missing),
-                suggestion = appString(R.string.repo_usb_permission_missing_suggestion),
-            )
-        }
-
-        disconnect()
-        val settings = settingsStore.settings.first()
-        val mode = usbOtgHost.attachments.value.firstOrNull { it.deviceName == deviceName }?.mode
-            ?: return AdbOperationResult.Failure(
-                message = appString(R.string.repo_usb_mode_unknown),
-                suggestion = appString(R.string.repo_usb_mode_unknown_suggestion),
-            )
-
-        val result = when (mode) {
-            UsbOtgMode.Adb -> kadbManager.connectUsb(
-                usbManager = usbOtgHost.usbManager(),
-                device = device,
-                connectTimeoutMillis = settings.connectionTimeoutSeconds * 1_000,
-                socketTimeoutMillis = settings.commandTimeoutSeconds * 1_000,
-            )
-            UsbOtgMode.Fastboot -> fastbootMutex.withLock {
-                fastbootOtgManager.connect(
-                    usbManager = usbOtgHost.usbManager(),
-                    device = device,
+    override suspend fun connectUsbOtg(deviceName: String): AdbOperationResult<String> =
+        connectionMutex.withLock {
+            val device = usbOtgHost.getDevice(deviceName)
+                ?: return@withLock AdbOperationResult.Failure(
+                    message = appString(R.string.repo_usb_device_disconnected),
+                    suggestion = appString(R.string.repo_usb_device_disconnected_suggestion),
+                )
+            if (!usbOtgHost.hasPermission(device)) {
+                return@withLock AdbOperationResult.Failure(
+                    message = appString(R.string.repo_usb_permission_missing),
+                    suggestion = appString(R.string.repo_usb_permission_missing_suggestion),
                 )
             }
-        }
 
-        if (result is AdbOperationResult.Success) {
-            when (mode) {
-                UsbOtgMode.Adb -> {
-                    persistConnectedDevice(
-                        AdbDevice(
-                            id = "usb-otg:$deviceName",
-                            name = appString(R.string.repo_device_name_usb),
-                            host = "usb-otg",
-                            port = 0,
-                            type = DeviceType.Unknown,
-                            connectionState = ConnectionState.Connected,
-                            lastConnectedText = appString(R.string.repo_status_just_connected),
-                            linkKind = AdbLinkKind.UsbOtg,
-                        ),
-                    )
-                }
-                UsbOtgMode.Fastboot -> {
-                    kadbManager.markUsbFastbootSession(deviceName)
-                    persistConnectedDevice(
-                        AdbDevice(
-                            id = "fastboot:$deviceName",
-                            name = appString(R.string.repo_device_name_fastboot),
-                            host = "fastboot",
-                            port = 0,
-                            type = DeviceType.Unknown,
-                            connectionState = ConnectionState.Connected,
-                            lastConnectedText = appString(R.string.repo_status_fastboot_connected),
-                            linkKind = AdbLinkKind.UsbOtg,
-                        ),
+            fastbootMutex.withLock { disconnectLocked() }
+            val settings = settingsStore.settings.first()
+            val mode = usbOtgHost.attachments.value.firstOrNull { it.deviceName == deviceName }?.mode
+                ?: return@withLock AdbOperationResult.Failure(
+                    message = appString(R.string.repo_usb_mode_unknown),
+                    suggestion = appString(R.string.repo_usb_mode_unknown_suggestion),
+                )
+
+            val result = when (mode) {
+                UsbOtgMode.Adb -> kadbManager.connectUsb(
+                    usbManager = usbOtgHost.usbManager(),
+                    device = device,
+                    connectTimeoutMillis = settings.connectionTimeoutSeconds * 1_000,
+                    socketTimeoutMillis = settings.commandTimeoutSeconds * 1_000,
+                )
+                UsbOtgMode.Fastboot -> fastbootMutex.withLock {
+                    fastbootOtgManager.connect(
+                        usbManager = usbOtgHost.usbManager(),
+                        device = device,
                     )
                 }
             }
-        }
 
-        return result.logFailure(DiagnosticModule.UsbOtg, appString(R.string.diag_op_usb_otg_connect), deviceName)
-    }
+            if (result is AdbOperationResult.Success) {
+                when (mode) {
+                    UsbOtgMode.Adb -> {
+                        persistConnectedDevice(
+                            AdbDevice(
+                                id = "usb-otg:$deviceName",
+                                name = appString(R.string.repo_device_name_usb),
+                                host = "usb-otg",
+                                port = 0,
+                                type = DeviceType.Unknown,
+                                connectionState = ConnectionState.Connected,
+                                lastConnectedText = appString(R.string.repo_status_just_connected),
+                                linkKind = AdbLinkKind.UsbOtg,
+                            ),
+                        )
+                    }
+                    UsbOtgMode.Fastboot -> {
+                        kadbManager.markUsbFastbootSession(deviceName)
+                        persistConnectedDevice(
+                            AdbDevice(
+                                id = "fastboot:$deviceName",
+                                name = appString(R.string.repo_device_name_fastboot),
+                                host = "fastboot",
+                                port = 0,
+                                type = DeviceType.Unknown,
+                                connectionState = ConnectionState.Connected,
+                                lastConnectedText = appString(R.string.repo_status_fastboot_connected),
+                                linkKind = AdbLinkKind.UsbOtg,
+                            ),
+                        )
+                    }
+                }
+            }
+
+            result.logFailure(DiagnosticModule.UsbOtg, appString(R.string.diag_op_usb_otg_connect), deviceName)
+        }
 
     override suspend fun runFastbootCommand(command: String): AdbOperationResult<String> =
         fastbootMutex.withLock {
@@ -365,7 +376,12 @@ class DefaultAdbRepository(
             .logFailure(DiagnosticModule.Pairing, appString(R.string.diag_op_wireless_pair), "$host:$port")
     }
 
-    override suspend fun refreshDeviceInfo(): AdbOperationResult<DeviceInfo> {
+    override suspend fun refreshDeviceInfo(): AdbOperationResult<DeviceInfo> =
+        connectionMutex.withLock {
+            refreshDeviceInfoLocked()
+        }
+
+    private suspend fun refreshDeviceInfoLocked(): AdbOperationResult<DeviceInfo> {
         if (kadbManager.sessionKind() == AdbSessionKind.UsbFastboot) {
             return AdbOperationResult.Failure(
                 message = appString(R.string.repo_fastboot_no_device_info),
@@ -475,7 +491,10 @@ class DefaultAdbRepository(
             .logFailure(DiagnosticModule.Screenshot, appString(R.string.diag_op_screenshot))
     }
 
-    override suspend fun disconnect() = fastbootMutex.withLock { disconnectLocked() }
+    override suspend fun disconnect() =
+        connectionMutex.withLock {
+            fastbootMutex.withLock { disconnectLocked() }
+        }
 
     private suspend fun disconnectLocked() {
         kadbManager.disconnect()
@@ -486,9 +505,6 @@ class DefaultAdbRepository(
         }
         recentDeviceState.value = next
         deviceInfoState.value = DeviceInfo()
-        scope.launch {
-            recentDeviceStore.saveDevices(next)
-        }
     }
 
     override fun sessionKind(): AdbSessionKind = kadbManager.sessionKind()
@@ -499,11 +515,13 @@ class DefaultAdbRepository(
     }
     private suspend fun persistConnectedDevice(connectedDevice: AdbDevice) {
         recentDeviceState.value = upsertRecentDevice(connectedDevice)
-        recentDeviceStore.upsert(connectedDevice.copy(connectionState = ConnectionState.Disconnected))
+        if (connectedDevice.linkKind == AdbLinkKind.Wifi) {
+            recentDeviceStore.upsert(connectedDevice.copy(connectionState = ConnectionState.Disconnected))
+        }
 
         val unknown = appString(R.string.unknown)
-        if (connectedDevice.linkKind == AdbLinkKind.Wifi) {
-            val infoResult = refreshDeviceInfo()
+        if (connectedDevice.linkKind == AdbLinkKind.Wifi || connectedDevice.host == "usb-otg") {
+            val infoResult = refreshDeviceInfoLocked()
             if (infoResult is AdbOperationResult.Success) {
                 val deviceName = listOf(infoResult.data.brand, infoResult.data.model)
                     .filter { it != unknown }
@@ -511,24 +529,17 @@ class DefaultAdbRepository(
                     .ifBlank { appString(R.string.repo_device_name_android) }
                 val namedDevice = connectedDevice.copy(name = deviceName)
                 recentDeviceState.value = upsertRecentDevice(namedDevice)
-                recentDeviceStore.upsert(namedDevice.copy(connectionState = ConnectionState.Disconnected))
-            }
-        } else if (connectedDevice.host == "usb-otg") {
-            val infoResult = refreshDeviceInfo()
-            if (infoResult is AdbOperationResult.Success) {
-                val deviceName = listOf(infoResult.data.brand, infoResult.data.model)
-                    .filter { it != unknown }
-                    .joinToString(" ")
-                    .ifBlank { appString(R.string.repo_device_name_usb) }
-                val namedDevice = connectedDevice.copy(name = deviceName)
-                recentDeviceState.value = upsertRecentDevice(namedDevice)
-                recentDeviceStore.upsert(namedDevice.copy(connectionState = ConnectionState.Disconnected))
+                if (namedDevice.linkKind == AdbLinkKind.Wifi) {
+                    recentDeviceStore.upsert(namedDevice.copy(connectionState = ConnectionState.Disconnected))
+                }
             }
         }
     }
 
     private fun upsertRecentDevice(device: AdbDevice): List<AdbDevice> {
-        val others = recentDeviceState.value.filterNot { it.id == device.id }
+        val others = recentDeviceState.value.filter {
+            it.id != device.id && it.linkKind == AdbLinkKind.Wifi
+        }
         return (listOf(device) + others).take(MaxRecentDevices)
     }
 

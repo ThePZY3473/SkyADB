@@ -464,6 +464,7 @@
     <string name="error_rename_failed">Rename failed</string>
     <string name="usb_cannot_open_device">Unable to open the USB device</string>
     <string name="usb_replug_allow_access_suggestion">Reconnect the OTG cable and allow USB access in the system dialog.</string>
+    <string name="usb_connection_hint">Keep the data cable connected, enable USB debugging on the target and allow its debugging authorization prompt. Reconnect if authorization times out.</string>
     <string name="fastboot_connect_via_usb_otg_suggestion">Connect a device in Fastboot mode via USB OTG on the home screen first.</string>
 
     <!-- KadbManager -->
@@ -567,6 +568,7 @@
     <string name="scrcpy_control_disconnected_suggestion">The mirroring connection may have dropped. Please re-enter screen mirroring.</string>
     <string name="scrcpy_send_touch_failed">Failed to send the remote touch event</string>
     <string name="scrcpy_send_key_failed">Failed to send the remote key event</string>
+    <string name="scrcpy_send_text_failed">Failed to send the remote text</string>
     <string name="scrcpy_set_screen_power_failed">Failed to set screen power</string>
     <string name="scrcpy_mirror_diagnostic_template">Current quality: %1$s. Start parameters: %2$s. Please re-enter screen mirroring; if it keeps failing, switch to the smooth quality preset.</string>
     <string name="scrcpy_mirror_diagnostic_with_log">%1$s\nscrcpy server log:\n%2$s</string>
@@ -728,6 +730,7 @@
     <string name="diag_op_start_mirror">Start screen mirroring</string>
     <string name="diag_op_send_touch">Send touch event</string>
     <string name="diag_op_send_key">Send key event</string>
+    <string name="diag_op_send_text">Send text</string>
     <string name="diag_op_set_screen_power">Set screen power</string>
     <string name="diag_op_stop_mirror">Stop screen mirroring</string>
     <string name="diag_op_read_system_logs">Read system logs</string>

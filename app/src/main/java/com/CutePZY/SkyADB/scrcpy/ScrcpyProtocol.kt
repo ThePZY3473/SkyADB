@@ -24,10 +24,12 @@ object ScrcpyProtocol {
     const val PacketFlagKeyFrame = 1L shl 61
     const val PacketPtsMask = (1L shl 61) - 1
     const val PointerMouse = -1L
+    const val ClipboardTextMaxBytes = 240_000
 
     private const val TypeInjectKeycode = 0
     private const val TypeInjectTouchEvent = 2
     private const val TypeBackOrScreenOn = 4
+    private const val TypeSetClipboard = 9
     // 与 scrcpy server v4.1 官方 ControlMessage 一致：TYPE_SET_DISPLAY_POWER = 10。
     private const val TypeSetDisplayPower = 10
     private const val TypeResetVideo = 17
@@ -41,6 +43,27 @@ object ScrcpyProtocol {
             .putInt(keyCode)
             .putInt(repeat)
             .putInt(metaState)
+            .array()
+    }
+
+    fun setClipboard(
+        text: String,
+        paste: Boolean = true,
+        sequence: Long = 0L,
+    ): ByteArray {
+        val encoded = text.toByteArray(Charsets.UTF_8)
+        var length = minOf(encoded.size, ClipboardTextMaxBytes)
+        // 字节截断不能切在多字节 UTF-8 字符中间。
+        if (length < encoded.size) {
+            while (length > 0 && (encoded[length].toInt() and 0xc0) == 0x80) length--
+        }
+        val bytes = if (length == encoded.size) encoded else encoded.copyOf(length)
+        return ByteBuffer.allocate(14 + bytes.size).order(ByteOrder.BIG_ENDIAN)
+            .put(TypeSetClipboard.toByte())
+            .putLong(sequence)
+            .put(if (paste) 1 else 0)
+            .putInt(bytes.size)
+            .put(bytes)
             .array()
     }
 
@@ -98,6 +121,7 @@ object ScrcpyProtocol {
         MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> 0
         MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> 1
         MotionEvent.ACTION_MOVE -> 2
+        MotionEvent.ACTION_CANCEL -> 3
         else -> null
     }
 

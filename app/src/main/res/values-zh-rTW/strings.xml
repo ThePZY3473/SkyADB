@@ -464,6 +464,7 @@
     <string name="error_rename_failed">重新命名失敗</string>
     <string name="usb_cannot_open_device">無法開啟 USB 裝置</string>
     <string name="usb_replug_allow_access_suggestion">請重新插拔 OTG 線，並在系統彈窗中允許 USB 存取。</string>
+    <string name="usb_connection_hint">請保持資料線連接，在目標裝置上開啟 USB 偵錯，並允許其偵錯授權提示。若授權逾時，請重新連線。</string>
     <string name="fastboot_connect_via_usb_otg_suggestion">請先在首頁透過 USB OTG 連線處於 Fastboot 模式的裝置。</string>
 
     <!-- KadbManager -->
@@ -567,6 +568,7 @@
     <string name="scrcpy_control_disconnected_suggestion">鏡射連線可能已中斷，請重新進入螢幕鏡射。</string>
     <string name="scrcpy_send_touch_failed">遠端觸控傳送失敗</string>
     <string name="scrcpy_send_key_failed">遠端按鍵傳送失敗</string>
+    <string name="scrcpy_send_text_failed">無法傳送遠端文字</string>
     <string name="scrcpy_set_screen_power_failed">設定螢幕電源失敗</string>
     <string name="scrcpy_mirror_diagnostic_template">目前畫質：%1$s。啟動參數：%2$s。請重新進入螢幕鏡射；如果持續失敗，請切換到流暢畫質。</string>
     <string name="scrcpy_mirror_diagnostic_with_log">%1$s\nscrcpy server 日誌：\n%2$s</string>
@@ -728,6 +730,7 @@
     <string name="diag_op_start_mirror">啟動螢幕鏡射</string>
     <string name="diag_op_send_touch">傳送觸控</string>
     <string name="diag_op_send_key">傳送按鍵</string>
+    <string name="diag_op_send_text">傳送文字</string>
     <string name="diag_op_set_screen_power">設定螢幕電源</string>
     <string name="diag_op_stop_mirror">停止螢幕鏡射</string>
     <string name="diag_op_read_system_logs">讀取系統日誌</string>

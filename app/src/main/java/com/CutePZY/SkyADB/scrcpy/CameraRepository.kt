@@ -4,11 +4,11 @@ import android.content.Context
 import android.view.Surface
 import com.CutePZY.SkyADB.R
 import com.CutePZY.SkyADB.adb.KadbManager
-import com.CutePZY.SkyADB.adb.MirrorConnections
 import com.CutePZY.SkyADB.diagnostics.DiagnosticLogger
 import com.CutePZY.SkyADB.diagnostics.DiagnosticModule
 import com.CutePZY.SkyADB.i18n.appString
 import com.CutePZY.SkyADB.model.AdbOperationResult
+import com.CutePZY.SkyADB.model.operationCatching
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
@@ -31,7 +31,6 @@ class CameraRepository(
 
     private class Entry(
         val session: ScrcpySession,
-        val connections: MirrorConnections,
     )
 
     fun isRunning(face: CameraFace): Boolean = sessions[face] != null
@@ -48,14 +47,14 @@ class CameraRepository(
         stop(face)
         val captureOptions = CameraCaptureOptions(face = face, quality = quality)
         val optionsText = captureOptions.diagnosticText()
-        val connections = when (val acquired = kadbManager.beginMirrorSession(audioEnabled = false)) {
+        val kadb = when (val acquired = kadbManager.mirrorClient()) {
             is AdbOperationResult.Failure -> return@withContext acquired
             is AdbOperationResult.Success -> acquired.data
         }
-        runCatching {
+        operationCatching {
             ScrcpySession.start(
                 context = context,
-                connections = connections,
+                kadb = kadb,
                 surface = surface,
                 options = ScrcpyOptions(
                     maxSize = quality.width,
@@ -82,26 +81,27 @@ class CameraRepository(
                     cleanupScope.launch { stop(face) }
                     onStreamError(face, error)
                 },
-            ).also { sessions[face] = Entry(it, connections) }
-        }.fold(
-            onSuccess = { AdbOperationResult.Success(Unit) },
-            onFailure = { error ->
-                stop(face)
-                DiagnosticLogger.record(
-                    module = DiagnosticModule.Camera,
-                    operation = appString(R.string.diag_op_start_camera),
-                    target = kadbManager.currentEndpoint(),
-                    message = appString(R.string.camera_start_failed),
-                    suggestion = appString(R.string.scrcpy_start_failed_fallback_suggestion),
-                    cause = error,
-                )
-                AdbOperationResult.Failure(
-                    message = appString(R.string.camera_start_failed),
-                    suggestion = error.message ?: appString(R.string.camera_start_failed_suggestion),
-                    cause = error,
-                )
-            },
-        )
+            ).also { session ->
+                sessions[face] = Entry(session)
+                session.start()
+            }
+            AdbOperationResult.Success(Unit)
+        }.getOrElse { error ->
+            stop(face)
+            DiagnosticLogger.record(
+                module = DiagnosticModule.Camera,
+                operation = appString(R.string.diag_op_start_camera),
+                target = kadbManager.currentEndpoint(),
+                message = appString(R.string.camera_start_failed),
+                suggestion = appString(R.string.scrcpy_start_failed_fallback_suggestion),
+                cause = error,
+            )
+            AdbOperationResult.Failure(
+                message = appString(R.string.camera_start_failed),
+                suggestion = error.message ?: appString(R.string.camera_start_failed_suggestion),
+                cause = error,
+            )
+        }
     }
 
     fun setSurface(face: CameraFace, surface: Surface) {
@@ -120,7 +120,6 @@ class CameraRepository(
     suspend fun stop(face: CameraFace) {
         val entry = sessions.remove(face) ?: return
         runCatching { entry.session.stop() }
-        kadbManager.endMirrorSession(entry.connections)
     }
 
     suspend fun stopAll() {

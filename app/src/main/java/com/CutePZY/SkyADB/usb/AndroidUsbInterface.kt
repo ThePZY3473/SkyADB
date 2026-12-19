@@ -2,6 +2,7 @@ package com.CutePZY.SkyADB.usb
 
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbInterface
+import com.flyfishxu.kadb.usb.KadbUsb
 
 enum class UsbOtgMode {
     Adb,
@@ -16,13 +17,11 @@ object AndroidUsbInterface {
 
     fun modeOf(device: UsbDevice): UsbOtgMode? {
         return when {
-            findInterface(device, ProtocolAdb) != null -> UsbOtgMode.Adb
+            KadbUsb.isAdbDevice(device) -> UsbOtgMode.Adb
             findInterface(device, ProtocolFastboot) != null -> UsbOtgMode.Fastboot
             else -> null
         }
     }
-
-    fun findAdbInterface(device: UsbDevice): UsbInterface? = findInterface(device, ProtocolAdb)
 
     fun findFastbootInterface(device: UsbDevice): UsbInterface? = findInterface(device, ProtocolFastboot)
 

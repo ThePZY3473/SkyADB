@@ -464,6 +464,7 @@
     <string name="error_rename_failed">重命名失败</string>
     <string name="usb_cannot_open_device">无法打开 USB 设备</string>
     <string name="usb_replug_allow_access_suggestion">请重新插拔 OTG 线，并在系统弹窗中允许 USB 访问。</string>
+    <string name="usb_connection_hint">请保持数据线连接，在目标设备开启 USB 调试，并允许 USB 调试授权。授权等待超时后可重新连接。</string>
     <string name="fastboot_connect_via_usb_otg_suggestion">请先在首页通过 USB OTG 连接处于 Fastboot 模式的设备。</string>
 
     <!-- KadbManager -->
@@ -567,6 +568,7 @@
     <string name="scrcpy_control_disconnected_suggestion">镜像连接可能已断开，请重新进入屏幕镜像。</string>
     <string name="scrcpy_send_touch_failed">远程触摸发送失败</string>
     <string name="scrcpy_send_key_failed">远程按键发送失败</string>
+    <string name="scrcpy_send_text_failed">远程文本发送失败</string>
     <string name="scrcpy_set_screen_power_failed">设置屏幕电源失败</string>
     <string name="scrcpy_mirror_diagnostic_template">当前画质：%1$s。启动参数：%2$s。请重新进入屏幕镜像；如果持续失败，请切换到流畅画质。</string>
     <string name="scrcpy_mirror_diagnostic_with_log">%1$s\nscrcpy server 日志：\n%2$s</string>
@@ -728,6 +730,7 @@
     <string name="diag_op_start_mirror">启动镜像</string>
     <string name="diag_op_send_touch">发送触摸</string>
     <string name="diag_op_send_key">发送按键</string>
+    <string name="diag_op_send_text">发送文本</string>
     <string name="diag_op_set_screen_power">设置屏幕电源</string>
     <string name="diag_op_stop_mirror">停止镜像</string>
     <string name="diag_op_read_system_logs">读取系统日志</string>

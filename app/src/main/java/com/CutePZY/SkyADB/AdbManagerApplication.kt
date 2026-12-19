@@ -8,8 +8,8 @@ class AdbManagerApplication : Application() {
     override fun onCreate() {
         super.onCreate()
 
-        AdbIdentityManager.initialize(this)
         AppServices.initialize(this)
+        AdbIdentityManager.initialize(this)
 
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())

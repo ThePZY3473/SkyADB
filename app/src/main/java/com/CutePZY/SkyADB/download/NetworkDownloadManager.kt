@@ -3,17 +3,31 @@ package com.CutePZY.SkyADB.download
 import android.content.Context
 import com.CutePZY.SkyADB.R
 import com.CutePZY.SkyADB.i18n.appString
+import com.CutePZY.SkyADB.model.operationCatching
 import com.CutePZY.SkyADB.validation.DownloadInputValidator
+import com.CutePZY.SkyADB.validation.FileNamePolicy
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.net.URLDecoder
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 
 class NetworkDownloadManager(
     private val context: Context? = null,
@@ -22,18 +36,17 @@ class NetworkDownloadManager(
         .followSslRedirects(true)
         .build(),
 ) {
-    @Volatile
-    private var canceled = false
+    private val activeCall = AtomicReference<Call?>(null)
 
     fun validateUrl(url: String): Boolean {
         return DownloadInputValidator.isHttpUrl(url)
     }
 
     fun cancelCurrentDownload() {
-        canceled = true
+        activeCall.getAndSet(null)?.cancel()
     }
 
-    /** Returns the existing non-empty partial (.part) file for the URL, or null when there is nothing to resume. */
+    /** 返回该 URL 已有的非空断点续传文件（.part），没有可续传内容时返回 null。 */
     fun partialDownloadFile(url: String, preferredFileName: String? = null): File? {
         val partFile = File(downloadDir(), "${baseFileName(url, preferredFileName)}.part")
         return partFile.takeIf { it.isFile() && it.length() > 0L }
@@ -49,143 +62,190 @@ class NetworkDownloadManager(
         preferredFileName: String? = null,
         resume: Boolean = false,
         onProgress: (DownloadTask) -> Unit,
-    ): DownloadResult = withContext(Dispatchers.IO) {
-        canceled = false
+    ): DownloadResult =
+        withContext(Dispatchers.IO) {
+            if (!validateUrl(url)) {
+                return@withContext DownloadResult.Failure(
+                    message = appString(R.string.download_invalid_url),
+                    suggestion = appString(R.string.download_invalid_url_suggestion),
+                )
+            }
 
-        if (!validateUrl(url)) {
-            return@withContext DownloadResult.Failure(
-                message = appString(R.string.download_invalid_url),
-                suggestion = appString(R.string.download_invalid_url_suggestion),
-            )
-        }
-
-        runCatching {
+            val requestBuilder = Request.Builder().url(url)
             val downloadDir = downloadDir()
             cleanupDownloadDir(downloadDir)
-
             val baseName = baseFileName(url, preferredFileName)
             val partFile = File(downloadDir, "$baseName.part")
             val existingBytes = if (resume) partFile.length().takeIf { it > 0L } else null
-
-            val requestBuilder = Request.Builder().url(url)
             if (existingBytes != null) {
                 requestBuilder.header("Range", "bytes=$existingBytes-")
             }
-            val request = requestBuilder.get().build()
-
-            client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    return@withContext DownloadResult.Failure(
-                        message = appString(R.string.download_failed),
-                        suggestion = appString(R.string.download_failed_server_code_suggestion, response.code),
-                    )
+            val call: Call = client.newCall(requestBuilder.get().build())
+            check(activeCall.compareAndSet(null, call)) { "A download is already running" }
+            val cancellationWatcher =
+                CoroutineScope(currentCoroutineContext() + Dispatchers.Default).launch(
+                    start = CoroutineStart.UNDISPATCHED
+                ) {
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        call.cancel()
+                    }
                 }
+            try {
+                operationCatching {
+                    call.awaitResponse().use { response ->
+                        if (!response.isSuccessful) {
+                            return@withContext DownloadResult.Failure(
+                                message = appString(R.string.download_failed),
+                                suggestion = appString(
+                                    R.string.download_failed_server_code_suggestion,
+                                    response.code,
+                                ),
+                            )
+                        }
 
-                val append = existingBytes != null && response.code == 206
-                if (existingBytes != null && !append) {
-                    // Server replied 200: resuming is unsupported, restart from scratch.
-                    partFile.delete()
-                }
+                        val append = existingBytes != null && response.code == 206
+                        if (existingBytes != null && !append) {
+                            // 服务端不支持 Range，从头下载。
+                            partFile.delete()
+                        }
 
-                val fileName = preferredFileName
-                    ?.takeIf { it.isNotBlank() }
-                    ?: response.header("Content-Disposition")?.let(::fileNameFromContentDisposition)
-                    ?: fileNameFromUrl(url)
-                    ?: baseName
-                val targetFile = File(downloadDir, fileName)
-                targetFile.parentFile?.mkdirs()
-                partFile.parentFile?.mkdirs()
+                        val fileName = FileNamePolicy.sanitize(
+                            preferredFileName?.takeIf { it.isNotBlank() }
+                                ?: response.header("Content-Disposition")
+                                    ?.let(::fileNameFromContentDisposition)
+                                ?: fileNameFromUrl(url)
+                                ?: "download-${System.currentTimeMillis()}"
+                        )
+                        val taskDir = File(downloadDir, java.util.UUID.randomUUID().toString()).apply {
+                            mkdirs()
+                        }
+                        val targetFile = File(taskDir, fileName)
+                        targetFile.parentFile?.mkdirs()
+                        partFile.parentFile?.mkdirs()
 
-                val body = response.body
-                val startBytes = if (append) existingBytes ?: 0L else 0L
-                val totalBytes = body.contentLength().takeIf { it > 0L }?.let { it + startBytes } ?: -1L
-                var downloadedBytes = startBytes
-                var lastProgressAt = 0L
+                        val body = response.body
+                        val startBytes = if (append) existingBytes ?: 0L else 0L
+                        val totalBytes = body.contentLength()
+                            .takeIf { it > 0L }
+                            ?.let { it + startBytes } ?: -1L
+                        var downloadedBytes = startBytes
+                        var lastProgressAt = 0L
 
-                try {
-                    body.byteStream().use { input ->
-                        val output = FileOutputStream(partFile, append)
-                        output.use { out ->
-                            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                            while (true) {
-                                ensureActive()
-                                if (canceled) {
-                                    // Keep the partial file so the download can be resumed later.
-                                    return@withContext DownloadResult.Canceled
-                                }
-                                val read = input.read(buffer)
-                                if (read == -1) break
-                                out.write(buffer, 0, read)
-                                downloadedBytes += read
+                        try {
+                            body.byteStream().use { input ->
+                                FileOutputStream(partFile, append).use { output ->
+                                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                                    while (true) {
+                                        ensureActive()
+                                        if (call.isCanceled()) {
+                                            // 保留 .part 文件，稍后可继续断点续传。
+                                            return@withContext DownloadResult.Canceled
+                                        }
+                                        val read = input.read(buffer)
+                                        if (read == -1) break
+                                        output.write(buffer, 0, read)
+                                        downloadedBytes += read
 
-                                val progress = if (totalBytes > 0L) {
-                                    (downloadedBytes.toFloat() / totalBytes).coerceIn(0f, 1f)
-                                } else {
-                                    0f
-                                }
-                                val now = System.currentTimeMillis()
-                                if (now - lastProgressAt >= ProgressUpdateIntervalMillis) {
-                                    lastProgressAt = now
-                                    onProgress(
-                                        DownloadTask(
-                                            url = url,
-                                            fileName = fileName,
-                                            targetPath = "",
-                                            localPath = partFile.absolutePath,
-                                            progress = progress,
-                                            state = DownloadState.Downloading,
-                                            message = if (totalBytes > 0L) {
-                                                appString(R.string.download_progress_percent, (progress * 100).toInt())
-                                            } else {
-                                                appString(R.string.download_progress_bytes, formatBytes(downloadedBytes))
-                                            },
-                                        ),
-                                    )
+                                        val progress = if (totalBytes > 0L) {
+                                            (downloadedBytes.toFloat() / totalBytes)
+                                                .coerceIn(0f, 1f)
+                                        } else {
+                                            0f
+                                        }
+                                        val now = System.currentTimeMillis()
+                                        if (now - lastProgressAt >= ProgressUpdateIntervalMillis) {
+                                            lastProgressAt = now
+                                            onProgress(
+                                                DownloadTask(
+                                                    url = url,
+                                                    fileName = fileName,
+                                                    targetPath = "",
+                                                    localPath = partFile.absolutePath,
+                                                    progress = progress,
+                                                    state = DownloadState.Downloading,
+                                                    message = if (totalBytes > 0L) {
+                                                        appString(
+                                                            R.string.download_progress_percent,
+                                                            (progress * 100).toInt(),
+                                                        )
+                                                    } else {
+                                                        appString(
+                                                            R.string.download_progress_bytes,
+                                                            formatBytes(downloadedBytes),
+                                                        )
+                                                    },
+                                                ),
+                                            )
+                                        }
+                                    }
                                 }
                             }
+                        } catch (error: Throwable) {
+                            // 保留已下载的 .part 文件以支持续传。
+                            throw error
                         }
+
+                        if (!partFile.renameTo(targetFile)) {
+                            partFile.copyTo(targetFile, overwrite = true)
+                            partFile.delete()
+                        }
+                        onProgress(
+                            DownloadTask(
+                                url = url,
+                                fileName = fileName,
+                                targetPath = "",
+                                localPath = targetFile.absolutePath,
+                                progress = 1f,
+                                state = DownloadState.Downloading,
+                                message = appString(R.string.download_complete),
+                            ),
+                        )
+
+                        DownloadResult.Success(
+                            fileName = fileName,
+                            localPath = targetFile.absolutePath,
+                        )
                     }
-                } catch (error: Throwable) {
-                    // Keep the partial file so the download can be resumed later.
-                    throw error
                 }
-
-                if (!partFile.renameTo(targetFile)) {
-                    partFile.copyTo(targetFile, overwrite = true)
-                    partFile.delete()
-                }
-                onProgress(
-                    DownloadTask(
-                        url = url,
-                        fileName = fileName,
-                        targetPath = "",
-                        localPath = targetFile.absolutePath,
-                        progress = 1f,
-                        state = DownloadState.Downloading,
-                        message = appString(R.string.download_complete),
-                    ),
-                )
-
-                DownloadResult.Success(
-                    fileName = fileName,
-                    localPath = targetFile.absolutePath,
-                )
+                    .getOrElse { error ->
+                        if (error is CancellationException) throw error
+                        currentCoroutineContext().ensureActive()
+                        if (call.isCanceled()) return@withContext DownloadResult.Canceled
+                        DownloadResult.Failure(
+                            message = appString(R.string.download_failed),
+                            suggestion = appString(R.string.download_failed_generic_suggestion),
+                            cause = error,
+                        )
+                    }
+            } finally {
+                activeCall.compareAndSet(call, null)
+                cancellationWatcher.cancel()
+                call.cancel()
             }
-        }.getOrElse { error ->
-            if (error is CancellationException) throw error
-            DownloadResult.Failure(
-                message = appString(R.string.download_failed),
-                suggestion = appString(R.string.download_failed_generic_suggestion),
-                cause = error,
+        }
+
+    private suspend fun Call.awaitResponse(): Response =
+        suspendCancellableCoroutine { continuation ->
+            continuation.invokeOnCancellation { cancel() }
+            enqueue(
+                object : Callback {
+                    override fun onFailure(call: Call, e: IOException) {
+                        if (continuation.isActive) continuation.resumeWithException(e)
+                    }
+
+                    override fun onResponse(call: Call, response: Response) {
+                        continuation.resume(response) { _, value, _ -> value.close() }
+                    }
+                },
             )
         }
-    }
 
     private fun baseFileName(url: String, preferredFileName: String?): String {
-        return preferredFileName
-            ?.takeIf { it.isNotBlank() }
-            ?: fileNameFromUrl(url)
-            ?: "download-${System.currentTimeMillis()}"
+        return FileNamePolicy.sanitize(
+            preferredFileName?.takeIf { it.isNotBlank() } ?: fileNameFromUrl(url) ?: "download",
+        )
     }
 
     private fun downloadDir(): File {
@@ -220,10 +280,10 @@ class NetworkDownloadManager(
 
     private fun cleanupDownloadDir(directory: File) {
         directory.listFiles()
-            ?.filter { it.isFile }
+            ?.filter { it.isDirectory }
             ?.sortedByDescending { it.lastModified() }
             ?.drop(MaxCachedDownloads)
-            ?.forEach { file -> runCatching { file.delete() } }
+            ?.forEach { file -> runCatching { file.deleteRecursively() } }
     }
 
     private companion object {
