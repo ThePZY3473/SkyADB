@@ -9,7 +9,7 @@
     <string name="language_english">English</string>
     <string name="settings_ui_style_title">界面风格</string>
     <string name="settings_ui_style_desc">在 Material3 与 Miuix 之间切换，默认使用 Material3</string>
-    <string name="ui_style_material3">Material3 经典界面</string>
+    <string name="ui_style_material3">Material3</string>
     <string name="ui_style_miuix">Miuix</string>
     <string name="settings_language">语言</string>
     <string name="settings_language_desc">默认跟随系统，也可手动选择</string>

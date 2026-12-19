@@ -217,7 +217,7 @@ The host-side ADB Shell entry is not affected by this parsing and still supports
 - Default port, connection timeout, command timeout, scan ranges.
 - Status refresh interval.
 - Theme mode (Follow system / Light / Dark), Language (Follow system / Simplified Chinese / Traditional Chinese / English).
-- Interface style (Material3 Classic / Miuix, Material3 by default): switch at any time; takes effect immediately, and both interfaces share all features and settings.
+- Interface style (Material3 / Miuix, Material3 by default): switch at any time; takes effect immediately, and both interfaces share all features and settings.
 - Mirror quality (Smooth / Balanced / HD / Custom), Camera quality (resolution / frame rate / bitrate).
 
 ### 8.2 Updates and Diagnostics

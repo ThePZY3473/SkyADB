@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,6 +24,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -50,8 +53,10 @@ import com.CutePZY.SkyADB.ui.settings.SettingsUiState
 import com.CutePZY.SkyADB.ui.settings.SettingsViewModel
 import com.CutePZY.SkyADB.ui.settings.UpdateCheckStatus
 import com.CutePZY.SkyADB.ui.settings.UpdateDownloadStatus
+import com.CutePZY.SkyADB.ui.theme.AppDimens
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -539,9 +544,25 @@ private fun MiuixSettingsContent(
 
 @Composable
 private fun SettingCard(content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(AppDimens.CardRadius)
+    val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = 1.dp,
+                shape = shape,
+                clip = false,
+            ),
+        cornerRadius = AppDimens.CardRadius,
         insideMargin = PaddingValues(16.dp),
+        colors = CardDefaults.defaultColors(
+            color = if (isDark) {
+                MiuixTheme.colorScheme.surfaceContainerHighest
+            } else {
+                MiuixTheme.colorScheme.surfaceContainer
+            },
+        ),
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
