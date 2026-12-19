@@ -153,7 +153,7 @@ private fun UsbOtgConnectCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .miuixCardShadow(darkElevation = 2.dp),
+            .miuixCardShadow(),
         cornerRadius = AppDimens.CardRadius,
         insideMargin = PaddingValues(AppDimens.CardPadding),
         colors = CardDefaults.defaultColors(),
@@ -253,7 +253,7 @@ private fun ManualConnectCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .miuixCardShadow(darkElevation = 2.dp),
+            .miuixCardShadow(),
         cornerRadius = AppDimens.CardRadius,
         insideMargin = PaddingValues(AppDimens.CardPadding),
         colors = CardDefaults.defaultColors(),
@@ -396,7 +396,7 @@ private fun RecentDevicesCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .miuixCardShadow(darkElevation = 2.dp),
+            .miuixCardShadow(),
         cornerRadius = AppDimens.CardRadius,
         insideMargin = PaddingValues(AppDimens.CardPadding),
         colors = CardDefaults.defaultColors(),

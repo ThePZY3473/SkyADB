@@ -280,7 +280,7 @@ private fun DeviceContent(
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .miuixCardShadow(darkElevation = 2.dp),
+                            .miuixCardShadow(),
                         cornerRadius = AppDimens.CardRadius,
                         insideMargin = PaddingValues(AppDimens.CardPadding),
                         colors = CardDefaults.defaultColors(),
@@ -678,7 +678,7 @@ private fun InfoGrid(items: List<Pair<String, String>>) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .miuixCardShadow(darkElevation = 2.dp),
+            .miuixCardShadow(),
         cornerRadius = AppDimens.CardRadius,
         insideMargin = PaddingValues(horizontal = AppDimens.CardPadding, vertical = 6.dp),
         colors = CardDefaults.defaultColors(),
@@ -797,7 +797,7 @@ private fun ActionGrid(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .miuixCardShadow(darkElevation = 2.dp),
+            .miuixCardShadow(),
         cornerRadius = AppDimens.CardRadius,
         insideMargin = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
         colors = CardDefaults.defaultColors(),
