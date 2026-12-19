@@ -23,6 +23,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import com.CutePZY.SkyADB.data.ThemeMode
+import com.CutePZY.SkyADB.data.UiStyle
+import com.CutePZY.SkyADB.ui.miuix.MiuixAdbManagerApp
+import com.CutePZY.SkyADB.ui.miuix.theme.MiuixAdbManagerTheme
 import com.CutePZY.SkyADB.ui.AdbManagerApp
 import com.CutePZY.SkyADB.ui.theme.AdbManagerTheme
 
@@ -81,8 +84,13 @@ class MainActivity : AppCompatActivity() {
 
             LocalNetworkPermissionRequester()
 
-            AdbManagerTheme(darkTheme = darkTheme) {
-                AdbManagerApp()
+            when (settings.uiStyle) {
+                UiStyle.Material3 -> AdbManagerTheme(darkTheme = darkTheme) {
+                    AdbManagerApp()
+                }
+                UiStyle.Miuix -> MiuixAdbManagerTheme(darkTheme = darkTheme) {
+                    MiuixAdbManagerApp()
+                }
             }
         }
         handleUsbIntent(intent)

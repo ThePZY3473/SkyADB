@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.CutePZY.SkyADB.data.ThemeMode
+import com.CutePZY.SkyADB.data.UiStyle
 import com.CutePZY.SkyADB.net.GitHubMirror
 import com.CutePZY.SkyADB.i18n.AppLanguage
 import com.CutePZY.SkyADB.scrcpy.MirrorQualityPreset
@@ -82,6 +83,7 @@ fun SettingsScreen(
         onCommandTimeoutChanged = viewModel::onCommandTimeoutChanged,
         onScanRangesChanged = viewModel::onScanRangesChanged,
         onThemeModeSelected = viewModel::onThemeModeSelected,
+        onUiStyleSelected = viewModel::onUiStyleSelected,
         onMirrorQualityPresetSelected = viewModel::onMirrorQualityPresetSelected,
         onMirrorCustomResolutionChanged = viewModel::onMirrorCustomResolutionChanged,
         onMirrorCustomFpsChanged = viewModel::onMirrorCustomFpsChanged,
@@ -114,6 +116,7 @@ private fun SettingsContent(
     onCommandTimeoutChanged: (String) -> Unit,
     onScanRangesChanged: (String) -> Unit,
     onThemeModeSelected: (ThemeMode) -> Unit,
+    onUiStyleSelected: (UiStyle) -> Unit,
     onMirrorQualityPresetSelected: (MirrorQualityPreset) -> Unit,
     onMirrorCustomResolutionChanged: (String) -> Unit,
     onMirrorCustomFpsChanged: (String) -> Unit,
@@ -330,6 +333,29 @@ private fun SettingsContent(
                             isError = uiState.statusRefreshIntervalError != null,
                             supportingText = uiState.statusRefreshIntervalError?.let { { Text(it) } },
                         )
+                    }
+                }
+            }
+
+            item {
+                SettingGroupCard {
+                    SettingBlock(
+                        icon = Icons.Outlined.Tune,
+                        title = stringResource(R.string.settings_ui_style_title),
+                        description = stringResource(R.string.settings_ui_style_desc),
+                    ) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            UiStyle.entries.forEach { style ->
+                                FilterChip(
+                                    selected = uiState.uiStyle == style,
+                                    onClick = { onUiStyleSelected(style) },
+                                    label = { Text(stringResource(style.labelRes)) },
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -603,6 +629,7 @@ private fun SettingsContentPreview() {
             onCommandTimeoutChanged = {},
             onScanRangesChanged = {},
             onThemeModeSelected = {},
+            onUiStyleSelected = {},
             onMirrorQualityPresetSelected = {},
             onMirrorCustomResolutionChanged = {},
             onMirrorCustomFpsChanged = {},

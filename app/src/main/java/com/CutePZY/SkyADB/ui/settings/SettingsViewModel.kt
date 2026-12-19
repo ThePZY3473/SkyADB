@@ -12,6 +12,7 @@ import com.CutePZY.SkyADB.R
 import com.CutePZY.SkyADB.data.AppSettingsStore
 import com.CutePZY.SkyADB.data.RecentDeviceStore
 import com.CutePZY.SkyADB.data.ThemeMode
+import com.CutePZY.SkyADB.data.UiStyle
 import com.CutePZY.SkyADB.discovery.NetworkInfoProvider
 import com.CutePZY.SkyADB.discovery.ScanRangeParser
 import com.CutePZY.SkyADB.download.DownloadResult
@@ -39,6 +40,7 @@ data class SettingsUiState(
     val commandTimeoutSeconds: String = "30",
     val scanRanges: String = "",
     val themeMode: ThemeMode = ThemeMode.System,
+    val uiStyle: UiStyle = UiStyle.Material3,
     val mirrorQualityPreset: MirrorQualityPreset = MirrorQualityPreset.Balanced,
     val mirrorCustomResolution: String = "1920x1080",
     val mirrorCustomFps: String = "30",
@@ -94,6 +96,7 @@ class SettingsViewModel(
                     commandTimeoutSeconds = settings.commandTimeoutSeconds.toString(),
                     scanRanges = scanRanges,
                     themeMode = settings.themeMode,
+                    uiStyle = settings.uiStyle,
                     mirrorQualityPreset = settings.mirrorQualityPreset,
                     mirrorCustomResolution = settings.mirrorCustomResolution,
                     mirrorCustomFps = settings.mirrorCustomFps.toString(),
@@ -176,6 +179,13 @@ class SettingsViewModel(
         state.value = state.value.copy(themeMode = themeMode)
         viewModelScope.launch {
             settingsStore.updateThemeMode(themeMode)
+        }
+    }
+
+    fun onUiStyleSelected(uiStyle: UiStyle) {
+        state.value = state.value.copy(uiStyle = uiStyle)
+        viewModelScope.launch {
+            settingsStore.updateUiStyle(uiStyle)
         }
     }
 

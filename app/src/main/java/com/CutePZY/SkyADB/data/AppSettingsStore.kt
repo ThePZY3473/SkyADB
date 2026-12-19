@@ -32,6 +32,7 @@ data class AppSettings(
     val commandTimeoutSeconds: Int = 30,
     val scanRanges: String = "",
     val themeMode: ThemeMode = ThemeMode.System,
+    val uiStyle: UiStyle = UiStyle.Material3,
     val mirrorQualityPreset: MirrorQualityPreset = MirrorQualityPreset.Balanced,
     val mirrorAudioEnabled: Boolean = true,
     val mirrorCustomResolution: String = "1920x1080",
@@ -59,6 +60,11 @@ enum class ThemeMode(@param:StringRes val labelRes: Int) {
     Dark(R.string.theme_dark),
 }
 
+enum class UiStyle(@param:StringRes val labelRes: Int) {
+    Material3(R.string.ui_style_material3),
+    Miuix(R.string.ui_style_miuix),
+}
+
 class AppSettingsStore(context: Context) {
     private val dataStore = context.applicationContext.appSettingsDataStore
 
@@ -79,6 +85,9 @@ class AppSettingsStore(context: Context) {
                 themeMode = ThemeMode.entries.firstOrNull {
                     it.name == preferences[Keys.ThemeMode]
                 } ?: ThemeMode.System,
+                uiStyle = UiStyle.entries.firstOrNull {
+                    it.name == preferences[Keys.UiStyle]
+                } ?: UiStyle.Material3,
                 mirrorQualityPreset = MirrorQualityPreset.fromName(preferences[Keys.MirrorQualityPreset]),
                 mirrorAudioEnabled = preferences[Keys.MirrorAudioEnabled] ?: true,
                 mirrorCustomResolution = preferences[Keys.MirrorCustomResolution] ?: "1920x1080",
@@ -125,6 +134,12 @@ class AppSettingsStore(context: Context) {
     suspend fun updateThemeMode(themeMode: ThemeMode) {
         dataStore.edit { preferences ->
             preferences[Keys.ThemeMode] = themeMode.name
+        }
+    }
+
+    suspend fun updateUiStyle(uiStyle: UiStyle) {
+        dataStore.edit { preferences ->
+            preferences[Keys.UiStyle] = uiStyle.name
         }
     }
 
@@ -238,6 +253,7 @@ class AppSettingsStore(context: Context) {
         val CommandTimeoutSeconds = intPreferencesKey("command_timeout_seconds")
         val ScanRanges = stringPreferencesKey("scan_ranges")
         val ThemeMode = stringPreferencesKey("theme_mode")
+        val UiStyle = stringPreferencesKey("ui_style")
         val MirrorQualityPreset = stringPreferencesKey("mirror_quality_preset")
         val MirrorAudioEnabled = booleanPreferencesKey("mirror_audio_enabled")
         val MirrorCustomResolution = stringPreferencesKey("mirror_custom_resolution")
