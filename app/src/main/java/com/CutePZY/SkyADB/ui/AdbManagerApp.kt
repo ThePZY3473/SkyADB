@@ -8,13 +8,10 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.PhoneAndroid
@@ -34,9 +31,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.annotation.StringRes
@@ -85,8 +79,6 @@ fun AdbManagerApp() {
     val currentDestination = backStackEntry?.destination
     val bottomRoutes = remember { bottomDestinations.map { it.route }.toSet() }
     val showBottomBar = currentDestination?.route in bottomRoutes
-    val bottomItemShape = RoundedCornerShape(16.dp)
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -113,18 +105,6 @@ fun AdbManagerApp() {
                         val selected = currentDestination?.hierarchy?.any { it.route == destination.route } == true
                         val label = stringResource(destination.labelRes)
                         NavigationBarItem(
-                            modifier = Modifier
-                                .padding(horizontal = 4.dp, vertical = 4.dp)
-                                .shadow(
-                                    elevation = if (isDark) 1.dp else 2.dp,
-                                    shape = bottomItemShape,
-                                    clip = false,
-                                )
-                                .background(
-                                    color = MaterialTheme.colorScheme.surface,
-                                    shape = bottomItemShape,
-                                )
-                                .clip(bottomItemShape),
                             selected = selected,
                             onClick = {
                                 navController.navigate(destination.route) {

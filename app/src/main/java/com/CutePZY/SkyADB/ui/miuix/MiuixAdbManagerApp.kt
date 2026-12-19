@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -28,8 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -75,7 +72,6 @@ import com.CutePZY.SkyADB.ui.miuix.watch.WatchScreen
 import com.CutePZY.SkyADB.ui.shell.ShellMode
 import kotlinx.serialization.Serializable
 import top.yukonga.miuix.kmp.basic.NavigationBar
-import top.yukonga.miuix.kmp.basic.NavigationBarDefaults
 import top.yukonga.miuix.kmp.basic.NavigationBarDisplayMode
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -171,7 +167,7 @@ fun MiuixAdbManagerApp() {
 
     MiuixTabBackHandler(showBottomBar && selectedTab != TabHome) { selectedTab = TabHome }
 
-    val bottomNavigationHeight = 72.dp
+    val bottomNavigationHeight = 64.dp
     Scaffold(
         modifier = Modifier.focusRequester(pageFocusRequester).focusable(),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -182,42 +178,18 @@ fun MiuixAdbManagerApp() {
                 enter = fadeIn(tween(120)),
                 exit = fadeOut(tween(120)),
             ) {
-                val itemShape = RoundedCornerShape(16.dp)
-                val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
-                val itemBackgroundColor = if (isDark) {
-                    MiuixTheme.colorScheme.surfaceContainerHighest
-                } else {
-                    MiuixTheme.colorScheme.surfaceContainer
-                }
                 NavigationBar(
-                    color = MiuixTheme.colorScheme.surface,
+                    color = MiuixTheme.colorScheme.background,
                     showDivider = false,
                     mode = NavigationBarDisplayMode.IconAndText,
                 ) {
                     bottomDestinations.forEach { destination ->
-                        val selected = selectedTab == destination.route
                         NavigationBarItem(
-                            modifier = Modifier
-                                .height(bottomNavigationHeight)
-                                .padding(horizontal = 4.dp, vertical = 4.dp)
-                                .shadow(elevation = 2.dp, shape = itemShape, clip = false)
-                                .background(
-                                    color = if (selected) {
-                                        MiuixTheme.colorScheme.primary.copy(alpha = 0.16f)
-                                    } else {
-                                        itemBackgroundColor
-                                    },
-                                    shape = itemShape,
-                                )
-                                .clip(itemShape),
-                            selected = selected,
+                            modifier = Modifier.height(bottomNavigationHeight),
+                            selected = selectedTab == destination.route,
                             onClick = { selectTab(destination.route) },
                             icon = destination.icon,
                             label = stringResource(destination.labelRes),
-                            colors = NavigationBarDefaults.navigationBarItemColors(
-                                selectedContentColor = MiuixTheme.colorScheme.primary,
-                                unselectedContentColor = MiuixTheme.colorScheme.onSurfaceContainer,
-                            ),
                         )
                     }
                 }
