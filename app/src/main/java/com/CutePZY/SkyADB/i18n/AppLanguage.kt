@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import com.CutePZY.SkyADB.R
+import java.util.Locale
 
 /**
  * Per-app language preference backed by [AppCompatDelegate.setApplicationLocales].
@@ -16,6 +17,7 @@ enum class AppLanguage(
 ) {
     FollowSystem(languageTag = null, labelRes = R.string.language_follow_system),
     Chinese(languageTag = "zh-CN", labelRes = R.string.language_chinese),
+    ChineseTraditional(languageTag = "zh-TW", labelRes = R.string.language_chinese_traditional),
     English(languageTag = "en", labelRes = R.string.language_english),
     ;
 
@@ -31,10 +33,20 @@ enum class AppLanguage(
         fun current(): AppLanguage {
             val locales = AppCompatDelegate.getApplicationLocales()
             if (locales.isEmpty) return FollowSystem
-            val tag = locales[0]?.toLanguageTag().orEmpty()
-            return when {
-                tag.startsWith("zh", ignoreCase = true) -> Chinese
-                tag.startsWith("en", ignoreCase = true) -> English
+            return fromLanguageTag(locales[0]?.toLanguageTag().orEmpty())
+        }
+
+        /** 仅接受简体中文、繁体中文与英文；其他语言回退为跟随系统。 */
+        internal fun fromLanguageTag(tag: String): AppLanguage {
+            val locale = Locale.forLanguageTag(tag)
+            return when (locale.language) {
+                "zh" -> when {
+                    locale.script.equals("Hant", ignoreCase = true) -> ChineseTraditional
+                    locale.script.equals("Hans", ignoreCase = true) -> Chinese
+                    locale.country in setOf("TW", "HK", "MO") -> ChineseTraditional
+                    else -> Chinese
+                }
+                "en" -> English
                 else -> FollowSystem
             }
         }

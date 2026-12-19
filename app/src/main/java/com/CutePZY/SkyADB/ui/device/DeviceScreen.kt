@@ -1,6 +1,7 @@
 package com.CutePZY.SkyADB.ui.device
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,11 +22,13 @@ import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.InstallDesktop
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.QrCode
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Refresh
@@ -40,6 +43,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,6 +58,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,6 +82,7 @@ import com.CutePZY.SkyADB.adb.AdbSessionKind
 import com.CutePZY.SkyADB.model.ConnectionState
 import com.CutePZY.SkyADB.model.DeviceInfo
 import com.CutePZY.SkyADB.model.OperationStatus
+import com.CutePZY.SkyADB.model.RebootMode
 import com.CutePZY.SkyADB.ui.components.AppStatusBadge
 import com.CutePZY.SkyADB.ui.components.SectionHeader
 import com.CutePZY.SkyADB.ui.components.ToolActionCard
@@ -112,6 +119,7 @@ fun DeviceScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var showAdbPortDialog by remember { mutableStateOf(false) }
+    var fastbootPanel by rememberSaveable { mutableStateOf<FastbootPanel?>(null) }
 
     DeviceContent(
         bottomPadding = bottomPadding,
@@ -140,6 +148,14 @@ fun DeviceScreen(
         onScanResult = viewModel::connectToScanResult,
         onRefreshClick = viewModel::refreshDeviceInfo,
         onToggleInfoClick = viewModel::toggleInfoExpanded,
+        onReboot = viewModel::reboot,
+        onFastbootAction = { fastbootPanel = it },
+    )
+    FastbootActions(
+        panel = fastbootPanel,
+        currentSlot = uiState.fastbootSummary?.values?.get("current-slot"),
+        onClosed = { fastbootPanel = null },
+        onRefresh = viewModel::refreshDeviceInfo,
     )
     if (showAdbPortDialog) {
         AdbPortDialog(
@@ -181,9 +197,26 @@ private fun DeviceContent(
     onScanResult: (host: String, port: Int) -> Unit,
     onRefreshClick: () -> Unit,
     onToggleInfoClick: () -> Unit,
+    onReboot: (RebootMode) -> Unit = {},
+    onFastbootAction: (FastbootPanel) -> Unit = {},
 ) {
     var showQrDialog by remember { mutableStateOf(false) }
     var showScanScreen by remember { mutableStateOf(false) }
+    var showRebootMenu by remember { mutableStateOf(false) }
+    val rebootLabel = stringResource(R.string.fastboot_reboot_to)
+    val fastbootUnavailable = stringResource(R.string.fastboot_not_provided)
+    fun fastbootInfoValue(key: String): String {
+        val raw = uiState.fastbootSummary?.values?.get(key)
+        return if (key == "is-userspace") {
+            when (raw) {
+                "yes" -> "fastbootd"
+                "no" -> "Bootloader"
+                else -> fastbootUnavailable
+            }
+        } else {
+            raw?.takeIf { it.isNotBlank() } ?: fastbootUnavailable
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
     Column(modifier = Modifier.fillMaxSize()) {
@@ -270,10 +303,40 @@ private fun DeviceContent(
                                     style = MaterialTheme.typography.bodyMedium,
                                 )
                             }
-                            AppStatusBadge(state = uiState.connectionState)
+                            if (uiState.connectionState == ConnectionState.Connected && !uiState.rebooting) {
+                                Box {
+                                    Box(
+                                        modifier = Modifier.clickable(onClickLabel = rebootLabel) {
+                                            showRebootMenu = true
+                                        },
+                                    ) {
+                                        AppStatusBadge(state = uiState.connectionState)
+                                    }
+                                    DropdownMenu(
+                                        expanded = showRebootMenu,
+                                        onDismissRequest = { showRebootMenu = false },
+                                    ) {
+                                        RebootMode.entries.forEach { mode ->
+                                            DropdownMenuItem(
+                                                text = { Text(stringResource(mode.label)) },
+                                                onClick = {
+                                                    showRebootMenu = false
+                                                    onReboot(mode)
+                                                },
+                                            )
+                                        }
+                                    }
+                                }
+                            } else {
+                                AppStatusBadge(state = uiState.connectionState)
+                            }
                         }
                     }
                 }
+            }
+
+            if (uiState.rebootStatus != OperationStatus.Idle) {
+                item { DeviceRefreshStatus(status = uiState.rebootStatus) }
             }
 
             item { SectionHeader(title = stringResource(R.string.section_quick_actions)) }
@@ -299,6 +362,7 @@ private fun DeviceContent(
                     onUploadClick = onUploadClick,
                     onPullClick = onPullClick,
                     onAdb5555Click = onAdb5555Click,
+                    onFastbootAction = onFastbootAction,
                 )
             }
 
@@ -332,17 +396,29 @@ private fun DeviceContent(
             if (uiState.infoExpanded) {
                 item { DeviceRefreshStatus(status = uiState.refreshStatus) }
                 item {
-                    InfoGrid(
-                        items = listOf(
-                            stringResource(R.string.device_info_brand) to uiState.info.brand,
-                            stringResource(R.string.device_info_model) to uiState.info.model,
-                            stringResource(R.string.device_info_android_version) to uiState.info.androidVersion,
-                            "SDK" to uiState.info.sdk,
-                            "ABI" to uiState.info.abi,
-                            stringResource(R.string.device_info_resolution) to uiState.info.resolution,
-                            stringResource(R.string.device_info_battery) to uiState.info.battery,
-                        ),
-                    )
+                    if (uiState.sessionKind == AdbSessionKind.UsbFastboot) {
+                        InfoGrid(
+                            items = listOf(
+                                stringResource(R.string.fastboot_product) to fastbootInfoValue("product"),
+                                stringResource(R.string.fastboot_serial) to fastbootInfoValue("serialno"),
+                                stringResource(R.string.fastboot_bootloader_version) to fastbootInfoValue("version-bootloader"),
+                                stringResource(R.string.fastboot_slot) to fastbootInfoValue("current-slot"),
+                                stringResource(R.string.fastboot_mode) to fastbootInfoValue("is-userspace"),
+                            ),
+                        )
+                    } else {
+                        InfoGrid(
+                            items = listOf(
+                                stringResource(R.string.device_info_brand) to uiState.info.brand,
+                                stringResource(R.string.device_info_model) to uiState.info.model,
+                                stringResource(R.string.device_info_android_version) to uiState.info.androidVersion,
+                                "SDK" to uiState.info.sdk,
+                                "ABI" to uiState.info.abi,
+                                stringResource(R.string.device_info_resolution) to uiState.info.resolution,
+                                stringResource(R.string.device_info_battery) to uiState.info.battery,
+                            ),
+                        )
+                    }
                 }
             }
         }
@@ -577,18 +653,44 @@ private fun QuickActionGrid(
     onUploadClick: () -> Unit,
     onPullClick: () -> Unit,
     onAdb5555Click: () -> Unit,
+    onFastbootAction: (FastbootPanel) -> Unit = {},
 ) {
     val shellLabel = stringResource(R.string.nav_shell)
     if (sessionKind == AdbSessionKind.UsbFastboot) {
         Column(verticalArrangement = Arrangement.spacedBy(AppDimens.SectionGap)) {
             ActionGroup(
-                title = stringResource(R.string.group_screen),
+                title = stringResource(R.string.fb_images),
                 actions = listOf(
                     QuickActionSpec(
+                        stringResource(R.string.fb_flash),
+                        Icons.Outlined.InstallDesktop,
+                        onClick = { onFastbootAction(FastbootPanel.Flash) },
+                    ),
+                    QuickActionSpec(
+                        stringResource(R.string.fb_boot),
+                        Icons.Outlined.PlayArrow,
+                        onClick = { onFastbootAction(FastbootPanel.Boot) },
+                    ),
+                    QuickActionSpec(
+                        stringResource(R.string.fb_archive),
+                        Icons.Outlined.FolderOpen,
+                        onClick = { onFastbootAction(FastbootPanel.Archive) },
+                    ),
+                ),
+            )
+            ActionGroup(
+                title = stringResource(R.string.fb_device),
+                actions = listOf(
+                    QuickActionSpec(
+                        stringResource(R.string.fb_slot),
+                        Icons.Outlined.GridView,
+                        onClick = { onFastbootAction(FastbootPanel.Slot) },
+                    ),
+                    QuickActionSpec(
                         stringResource(R.string.fastboot_console_title),
-                        Icons.Outlined.Code,
-                        onShellClick,
-                        SharedToolKeys.Shell,
+                        Icons.Outlined.Terminal,
+                        onClick = onShellClick,
+                        sharedContentKey = SharedToolKeys.Shell,
                     ),
                 ),
             )

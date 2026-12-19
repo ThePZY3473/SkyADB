@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "SkyADB"
-include(":app")
+include(":app", ":fastboot")

@@ -4,7 +4,7 @@ SkyADB(CutePZY fork) is an ADB debugging and device management tool that runs on
 
 > This project is a fork of [CN-QiuWan/SkyADB-Pro](https://github.com/CN-QiuWan/SkyADB-Pro), whose upstream is [sky22333/skyadb](https://github.com/sky22333/skyadb). It is licensed under GPL-3.0.
 
-This is the English edition of the SkyADB user guide ([Chinese version](guide.md)). It can be viewed in the app under Settings → User guide (the app fetches the Chinese or English edition matching the app language, with a local cache). If the in-app edition is out of date, re-enter the page to refresh.
+This is the English edition of the SkyADB user guide ([Chinese version](guide.md) · [Traditional Chinese version](guide-zh-TW.md)). It can be viewed in the app under Settings → User guide (the app fetches the Simplified Chinese, Traditional Chinese, or English edition matching the app language, with a local cache). If the in-app edition is out of date, re-enter the page to refresh.
 
 ---
 
@@ -14,6 +14,7 @@ This is the English edition of the SkyADB user guide ([Chinese version](guide.md
   - [Scope](#scope)
 - [2. Connecting Devices](#2-connecting-devices)
 - [3. Device Details](#3-device-details)
+  - [3.1 Fastboot Actions](#31-fastboot-actions)
 - [4. Screen Tools](#4-screen-tools)
 - [5. App Management](#5-app-management)
 - [6. File Management](#6-file-management)
@@ -77,12 +78,28 @@ You can connect using any of the following methods on the home screen:
 
 ## 3. Device Details
 
-After connecting, you enter the device details page. It shows the device name, connection state, brand, model, Android version, SDK, ABI, resolution, battery, and other system information, and provides grouped tools:
+After connecting, you enter the device details page. It shows the device name, connection state, and system information (brand, model, Android version, SDK, ABI, resolution, battery; over USB Fastboot it shows product, serial number, bootloader version, current slot, and userspace mode instead), and provides grouped tools:
 
 - **Screen**: Control mode (mirroring), Watch mode, Screenshot, Virtual remote.
 - **Apps**: App management, Local apps, Install APK, Online download.
 - **Files**: File management, Upload to device, Pull from device, Storage.
 - **System**: Enable ADB TCP port, Camera viewer, Media gallery, System status, System logs, Shell, ADB Shell.
+
+Tapping the Connected status badge opens a reboot menu with Normal system, Bootloader, Recovery, and fastbootd. After confirmation the app sends the matching reboot command and disconnects on success; reconnect from the home screen after the device switches mode.
+
+### 3.1 Fastboot Actions
+
+After connecting to a device in Bootloader / Fastboot mode over USB OTG, the device details page switches to the Fastboot view (the summary is shown under System information, and the quick action groups are replaced accordingly):
+
+- **Device summary**: expand System information to see the product, serial number, bootloader version, current slot, and userspace mode (Bootloader / fastbootd) read over Fastboot; fields the device does not provide show "Not provided by device". Tap the refresh button in the top-right corner to read it again.
+- **Image actions**:
+  - **Flash image**: choose a local image file, enter a partition name (optionally choosing the default / slot A / slot B), and confirm to write the target partition with progress and speed; when slot A or B is selected, do not include a slot suffix in the partition name.
+  - **Boot image**: choose a local image file and confirm to boot it temporarily without writing to device storage.
+  - **Firmware ZIP**: choose a firmware archive and browse its files; each entry can flash an image, boot an image, or save to the local device. Flashing / booting lets you set the partition and slot in the same way, and saving asks for a destination.
+- **Device actions**:
+  - **Slot management**: view the current active slot, choose A or B, and confirm to switch the active slot; the summary refreshes automatically when done. It cannot run while nothing is selected or the selected slot is already active.
+  - **Fastboot command**: opens the Shell page to run one Fastboot protocol command at a time; pasted desktop commands with a `fastboot` prefix are also accepted (see section 7.2).
+- **Confirmation and cancellation**: flashing, booting, and slot switching ask for confirmation first. A transfer can be canceled while running, and chunks already sent may already have been written. If a firmware ZIP export (save to local device) is interrupted, the destination file may be incomplete.
 
 ---
 
@@ -172,7 +189,7 @@ The fourth button in the bottom bar is the transfer button: when the active pane
 
 There are two similarly named entries in the System group with different purposes:
 
-- **Shell**: runs commands on the target device (for example `getprop ro.product.model`), showing output, error output, and exit code; supports history and favorite commands. In USB Fastboot mode it can run Fastboot commands.
+- **Shell**: runs commands on the target device (for example `getprop ro.product.model`), showing output, error output, and exit code; supports history and favorite commands. In USB Fastboot mode it can run Fastboot commands (also reachable from the Fastboot command shortcut on the device details page).
 - **ADB Shell**: runs common host-side `adb ...` commands, mapped by the app to the built-in kadb session capabilities without requiring an adb binary or adb server; supports history and favorite commands.
 
 The regular Shell accepts pasted desktop-client commands directly:
@@ -199,7 +216,7 @@ The host-side ADB Shell entry is not affected by this parsing and still supports
 
 - Default port, connection timeout, command timeout, scan ranges.
 - Status refresh interval.
-- Theme mode (Follow system / Light / Dark), Language (Chinese / English).
+- Theme mode (Follow system / Light / Dark), Language (Follow system / Simplified Chinese / Traditional Chinese / English).
 - Mirror quality (Smooth / Balanced / HD / Custom), Camera quality (resolution / frame rate / bitrate).
 
 ### 8.2 Updates and Diagnostics
@@ -210,7 +227,7 @@ The host-side ADB Shell entry is not affected by this parsing and still supports
 
 ### 8.3 User Guide and About
 
-- **User guide**: opens the online page for this guide, loading the Chinese or English edition according to the current app language, with scrollable reading; shows the local cache for that language first and refreshes in the background; retry is available if loading fails.
+- **User guide**: opens the online page for this guide, loading the Simplified Chinese (`guide.md`), Traditional Chinese (`guide-zh-TW.md`), or English (`guide-en.md`) edition according to the current app language, with scrollable reading; shows the local cache for that language first and refreshes in the background; retry is available if loading fails.
 - **Project address**: opens the official repository `https://github.com/ThePZY3473/SkyADB` (not affected by the mirror setting).
 - **Contact**: `CutePZY@qq.com`. Long-press to copy the email and show "Email copied"; tapping does nothing.
 
@@ -322,7 +339,7 @@ export KEY_PASSWORD=password
 ./gradlew assembleRelease
 ```
 
-Tech stack: Kotlin, Jetpack Compose + Material 3, Navigation Compose, Lifecycle ViewModel + StateFlow, Kotlin Coroutines / Flow, DataStore Preferences, Kadb 2.1.3, scrcpy-server 4.1, fastboot-java (USB OTG Fastboot), OkHttp 5.3.2 / Okio, CameraX (QR scanning camera), ZXing (QR parsing), Timber, JUnit.
+The repository contains two Gradle modules, `:app` and `:fastboot`. Tech stack: Kotlin, Jetpack Compose + Material 3, Navigation Compose, Lifecycle ViewModel + StateFlow, Kotlin Coroutines / Flow, DataStore Preferences, Kadb 2.1.3, scrcpy-server 4.1, bundled `:fastboot` module (fastboot-kt v1.0.3, ported from the upstream USB OTG Fastboot implementation), OkHttp 5.3.2 / Okio, CameraX (QR scanning camera), ZXing (QR parsing), Timber, JUnit.
 
 The target-device app name / icon probe `src/probe/java/SkyAppsProbe.java` is compiled and converted to `assets/probe/classes.dex` during the build (using the Android SDK's `d8`); no manual generation is required.
 

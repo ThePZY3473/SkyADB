@@ -1,7 +1,5 @@
 package com.CutePZY.SkyADB.validation
 
-import com.rv882.fastbootjava.FastbootCommand
-
 /** 把粘贴的桌面客户端命令在分发到当前传输方式之前统一归一化。 */
 object CommandInputParser {
     enum class Error {
@@ -61,16 +59,12 @@ object CommandInputParser {
                 "set_active" -> {
                     if (!SingleArgument.matches(arguments))
                         return Result.Rejected(Error.FastbootSyntax)
-                    when (verb) {
-                        "getvar" -> FastbootCommand.getVar(arguments)
-                        "erase" -> FastbootCommand.erase(arguments)
-                        else -> FastbootCommand.setActiveSlot(arguments)
-                    }.toString()
+                    "$verb:$arguments"
                 }
                 "reboot" ->
                     when (arguments) {
-                        "" -> FastbootCommand.reboot().toString()
-                        "bootloader" -> FastbootCommand.rebootBootloader().toString()
+                        "" -> "reboot"
+                        "bootloader" -> "reboot-bootloader"
                         "fastboot",
                         "recovery" -> "reboot-$arguments"
                         else -> return Result.Rejected(Error.FastbootSyntax)

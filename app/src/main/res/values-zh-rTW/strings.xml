@@ -1,0 +1,1227 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SkyADB(CutePZY fork)</string>
+
+    <!-- Language -->
+    <string name="language_follow_system">系統</string>
+    <string name="language_chinese">简体中文</string>
+    <string name="language_chinese_traditional">繁體中文</string>
+    <string name="language_english">English</string>
+    <string name="settings_language">語言</string>
+    <string name="settings_language_desc">預設跟隨系統，也可手動選擇</string>
+
+    <!-- Theme -->
+    <string name="theme_system">系統</string>
+    <string name="theme_light">淺色</string>
+    <string name="theme_dark">深色</string>
+
+    <!-- Mirror quality -->
+    <string name="mirror_quality_smooth">流暢</string>
+    <string name="mirror_quality_balanced">均衡</string>
+    <string name="mirror_quality_high">高畫質</string>
+    <string name="mirror_quality_custom">自訂</string>
+    <string name="mirror_custom_desc">手動設定解析度、影格率與位元速率</string>
+    <string name="settings_mirror_custom_resolution_title">解析度</string>
+    <string name="settings_mirror_custom_resolution_desc">最長邊，例如 1920x1080</string>
+    <string name="settings_mirror_custom_fps_title">影格率</string>
+    <string name="settings_mirror_custom_fps_desc">每秒傳輸畫面影格數</string>
+    <string name="settings_mirror_custom_bitrate_title">位元速率</string>
+    <string name="settings_mirror_custom_bitrate_desc">影片編碼位元速率，越大越清晰</string>
+    <string name="settings_quality_resolution_label">解析度</string>
+    <string name="settings_quality_fps_label">影格率</string>
+    <string name="settings_quality_bitrate_label">位元速率</string>
+    <string name="unit_fps">影格/秒</string>
+    <string name="unit_mbps">Mbps</string>
+
+    <!-- Navigation / common -->
+    <string name="nav_devices">裝置</string>
+    <string name="nav_details">詳情</string>
+    <string name="nav_settings">設定</string>
+    <string name="nav_pairing">配對</string>
+    <string name="nav_discovery">掃描</string>
+    <string name="nav_apps">應用程式</string>
+    <string name="nav_local_apps">本機應用程式</string>
+    <string name="nav_download">下載</string>
+    <string name="nav_install">安裝</string>
+    <string name="nav_files">檔案</string>
+    <string name="nav_screenshot">截圖</string>
+    <string name="nav_shell">Shell</string>
+    <string name="action_back">返回</string>
+    <string name="unit_port">通訊埠</string>
+    <string name="unit_seconds">秒</string>
+    <string name="unknown">未知</string>
+
+    <!-- Settings screen -->
+    <string name="settings_title">設定</string>
+    <string name="settings_default_port_title">預設通訊埠</string>
+    <string name="settings_default_port_desc">預設連線通訊埠</string>
+    <string name="settings_connection_timeout_title">連線超時</string>
+    <string name="settings_connection_timeout_desc">建立連線等待時間</string>
+    <string name="settings_command_timeout_title">指令超時</string>
+    <string name="settings_command_timeout_desc">ADB 指令等待時間</string>
+    <string name="settings_scan_ranges_title">掃描網段</string>
+    <string name="settings_scan_ranges_desc">可選，自訂發現範圍</string>
+    <string name="settings_scan_ranges_placeholder">例如 10.43.180.0/24</string>
+    <string name="settings_mirror_quality_title">螢幕鏡射畫質</string>
+    <string name="settings_mirror_quality_desc">下次啟動螢幕鏡射時生效</string>
+    <string name="settings_camera_quality_title">攝影機畫質</string>
+    <string name="settings_camera_quality_desc">與螢幕鏡射畫質相互獨立，下次檢視攝影機時生效</string>
+    <string name="settings_camera_resolution_title">攝影機解析度</string>
+    <string name="settings_camera_fps_title">攝影機影格率</string>
+    <string name="settings_camera_bitrate_title">攝影機位元速率</string>
+    <string name="settings_theme_mode_title">主題模式</string>
+    <string name="settings_theme_mode_desc">選擇應用程式外觀</string>
+    <string name="settings_diagnostics_title">診斷日誌</string>
+    <string name="settings_diagnostics_desc">檢視最近錯誤</string>
+    <string name="settings_clear_recent_devices_title">清理最近裝置</string>
+    <string name="settings_clear_recent_devices_desc">移除連線歷史</string>
+    <string name="settings_project_url_title">專案網址</string>
+    <string name="settings_contact_title">聯絡方式</string>
+    <string name="settings_contact_desc">CutePZY@qq.com</string>
+    <string name="settings_status_refresh_title">狀態重新整理間隔</string>
+    <string name="settings_status_refresh_desc">系統狀態更新間隔（500-10000ms）</string>
+    <string name="settings_status_refresh_required">請輸入重新整理間隔</string>
+    <string name="settings_status_refresh_range">範圍應為 500-10000 毫秒</string>
+    <string name="unit_ms">毫秒</string>
+
+    <!-- Update check -->
+    <string name="settings_update_check_title">檢查更新</string>
+    <string name="settings_update_check_desc">檢查 GitHub Releases 是否有新版本</string>
+    <string name="settings_update_current_version">目前版本：v%1$s</string>
+    <string name="settings_update_checking">正在檢查更新\u2026</string>
+    <string name="settings_update_latest">已是最新版本</string>
+    <string name="settings_update_available">發現新版本 v%1$s</string>
+    <string name="settings_update_open_release">開啟發布頁</string>
+    <string name="settings_update_download">下載更新</string>
+    <string name="settings_update_downloading">正在下載更新（%1$d%%）</string>
+    <string name="settings_update_downloaded">更新已下載，點選安裝</string>
+    <string name="settings_update_install">安裝更新</string>
+    <string name="settings_update_failed">檢查更新失敗</string>
+    <string name="settings_update_failed_hint">請檢查網路連線後重試。</string>
+    <string name="settings_update_download_failed">下載更新失敗，請稍後重試。</string>
+
+    <!-- QR share -->
+    <string name="qr_share_title">分享連線</string>
+    <string name="qr_share_desc">掃碼連線裝置</string>
+    <string name="qr_generate_failed">二維碼生成失敗</string>
+    <string name="qr_share_close">關閉</string>
+    <string name="qr_no_connection">目前沒有可分享的連線</string>
+    <string name="qr_connection_format">adb connect %1$s:%2$d</string>
+
+    <!-- Home screen -->
+    <string name="home_title">裝置連線</string>
+    <string name="action_disconnect">斷開連線</string>
+    <string name="home_refresh_usb_desc">重新整理 USB 裝置</string>
+    <string name="home_no_usb_devices">未檢測到裝置</string>
+    <string name="device_authorized">已授權</string>
+    <string name="device_unauthorized">待授權</string>
+    <string name="action_connecting">連線中\u2026</string>
+    <string name="action_connect">連線</string>
+    <string name="home_manual_connect_title">手動連線</string>
+    <string name="home_ip_label">IP 位址</string>
+    <string name="action_wireless_pairing">無線配對</string>
+    <string name="action_discover_devices">發現裝置</string>
+    <string name="home_recent_devices_title">最近裝置</string>
+    <string name="home_no_recent_devices">暫無歷史裝置</string>
+
+    <!-- Device screen -->
+    <string name="device_details_title">裝置詳情</string>
+    <string name="device_refresh_info_desc">重新整理裝置資訊</string>
+    <string name="device_connect_hint">連線裝置後可在下方檢視系統資訊</string>
+    <string name="section_quick_actions">快捷操作</string>
+    <string name="section_system_info">系統資訊</string>
+    <string name="device_info_expanded_desc">基礎資訊缺失時會顯示為未知</string>
+    <string name="device_info_collapsed_desc">點選圖示展開檢視</string>
+    <string name="device_info_collapse_desc">收起系統資訊</string>
+    <string name="device_info_expand_desc">檢視系統資訊</string>
+    <string name="device_info_brand">品牌</string>
+    <string name="device_info_model">型號</string>
+    <string name="device_info_android_version">Android 版本</string>
+    <string name="device_info_resolution">解析度</string>
+    <string name="device_info_battery">電池</string>
+    <string name="device_status_error_format">%1$s：%2$s</string>
+    <string name="action_apps">應用程式管理</string>
+    <string name="action_install_apk">安裝 APK</string>
+    <string name="action_download_online">網路下載</string>
+    <string name="action_file_manage">檔案管理</string>
+    <string name="action_mirror">控制模式</string>
+    <string name="action_watch">觀看模式</string>
+    <string name="action_status">系統狀態</string>
+    <string name="action_camera">檢視攝影機</string>
+    <string name="action_remote">遙控器</string>
+    <string name="action_system_log">系統日誌</string>
+    <string name="apps_device_apps">裝置應用程式</string>
+    <string name="group_screen">螢幕</string>
+    <string name="group_apps">應用程式</string>
+    <string name="group_files">檔案</string>
+    <string name="group_system">系統</string>
+
+    <!-- Apps screen -->
+    <string name="apps_title">應用程式管理</string>
+    <string name="apps_subtitle">檢視、啟動、停止或解除安裝應用程式</string>
+    <string name="apps_refresh_list_desc">重新整理應用程式列表</string>
+    <string name="apps_search_label">搜尋應用程式</string>
+    <string name="apps_search_placeholder">輸入套件名稱或應用程式名稱</string>
+    <string name="apps_list_title">應用程式列表</string>
+    <string name="apps_list_desc_format">共 %1$d 個，分類和搜尋在本機即時篩選</string>
+    <string name="apps_empty_title">暫無應用程式</string>
+    <string name="apps_empty_message">連線裝置並重新整理後，應用程式會顯示在這裡。</string>
+    <string name="apps_confirm_uninstall_title">確認解除安裝應用程式？</string>
+    <string name="apps_confirm_enable_title">確認啟用應用程式？</string>
+    <string name="apps_confirm_freeze_title">確認凍結應用程式？</string>
+    <string name="apps_uninstall_message_format">將從目標裝置解除安裝 %1$s。</string>
+    <string name="apps_enable_message_format">將恢復 %1$s 的可用狀態。</string>
+    <string name="apps_freeze_system_warning">凍結系統應用程式可能影響桌面、設定或播放功能。</string>
+    <string name="apps_freeze_message_format">凍結後 %1$s 將無法啟動。</string>
+    <string name="action_uninstall">解除安裝</string>
+    <string name="action_enable">啟用</string>
+    <string name="action_freeze">凍結</string>
+    <string name="action_cancel">取消</string>
+    <string name="apps_action_menu_desc">應用程式操作</string>
+    <string name="action_launch">啟動</string>
+    <string name="action_stop">停止</string>
+    <string name="action_export">匯出</string>
+    <string name="app_status_system_frozen">系統凍結</string>
+    <string name="app_status_frozen">已凍結</string>
+    <string name="app_status_system">系統</string>
+    <string name="app_status_user">使用者</string>
+
+    <!-- Local apps screen -->
+    <string name="local_apps_title">本機應用程式</string>
+    <string name="local_apps_subtitle">匯出單 APK 使用者應用程式並安裝到目標裝置</string>
+    <string name="local_apps_refresh_desc">重新整理本機應用程式</string>
+    <string name="local_apps_search_label">搜尋本機應用程式</string>
+    <string name="local_apps_search_placeholder">輸入應用程式名或套件名稱</string>
+    <string name="local_apps_user_apps_title">使用者應用程式</string>
+    <string name="local_apps_list_desc_format">共 %1$d 個，目前僅支援可啟動的單 APK 應用程式</string>
+    <string name="local_apps_empty_title">暫無可顯示應用程式</string>
+    <string name="local_apps_empty_message">沒有讀取到使用者應用程式，或目前搜尋沒有結果。</string>
+    <string name="local_apps_install_unsupported">暫不支援</string>
+    <string name="local_apps_unknown_size">未知大小</string>
+
+    <!-- Install APK screen -->
+    <string name="install_apk_title">安裝 APK</string>
+    <string name="install_apk_subtitle">選擇本機 APK 並安裝到已連線裝置</string>
+    <string name="install_apk_local_title">本機 APK</string>
+    <string name="install_apk_local_desc">安裝前請確認目標裝置已連線</string>
+    <string name="install_apk_no_file_selected">尚未選擇檔案</string>
+    <string name="action_pick_apk">選擇 APK</string>
+
+    <!-- Online download screen -->
+    <string name="online_download_title">網路下載</string>
+    <string name="online_download_task_title">下載任務</string>
+    <string name="online_download_url_label">下載連結</string>
+    <string name="online_download_target_path_label">裝置目標目錄</string>
+    <string name="action_start">開始</string>
+    <string name="online_download_task_status_title">任務狀態</string>
+    <string name="online_download_no_task">暫無任務</string>
+    <string name="online_download_status_format">狀態：%1$s</string>
+    <string name="online_download_target_format">目標：%1$s</string>
+
+    <!-- File transfer screen -->
+    <string name="files_side_local">本機</string>
+    <string name="files_side_remote">對端</string>
+    <string name="files_title_selected_format">%1$s · 已選 %2$d</string>
+    <string name="files_title_count_format">%1$s · %2$d 項</string>
+    <string name="files_cancel_transfer_desc">取消傳輸</string>
+    <string name="action_rename">重新命名</string>
+    <string name="action_refresh">重新整理</string>
+    <string name="files_permission_required">需要「所有檔案存取」權限</string>
+    <string name="action_authorize">授權</string>
+    <string name="files_nav_up_desc">上級</string>
+    <string name="files_transfer_to_other_desc">上傳或下載選中項</string>
+    <string name="files_clear_selection_desc">取消選擇</string>
+    <string name="files_jump_root_desc">回到儲存根目錄（/sdcard）</string>
+    <string name="files_new_folder_desc">新建資料夾</string>
+    <string name="files_empty_dir">空目錄</string>
+    <string name="files_dir_meta">資料夾</string>
+    <string name="files_delete_title_format">刪除 %1$s？</string>
+    <string name="files_delete_confirm_message">確認刪除選中項？此操作可能不可恢復。</string>
+    <string name="action_delete">刪除</string>
+    <string name="files_new_name_label">新名稱</string>
+    <string name="action_confirm">確定</string>
+    <string name="files_folder_name_label">資料夾名稱</string>
+    <string name="action_create">建立</string>
+    <string name="files_jump_remote_title">跳轉對端路徑</string>
+    <string name="files_jump_local_title">跳轉本機路徑</string>
+    <string name="files_path_label">路徑</string>
+
+    <!-- Screenshot screen -->
+    <string name="screenshot_title">裝置截圖</string>
+    <string name="screenshot_subtitle">截圖先顯示預覽，需要時再儲存</string>
+    <string name="screenshot_task_title">截圖任務</string>
+    <string name="screenshot_task_desc">截圖會先儲存到快取，再由你選擇儲存位置</string>
+    <string name="screenshot_no_screenshot_yet">尚未生成截圖</string>
+    <string name="action_save">儲存</string>
+    <string name="action_clear_preview">清除預覽</string>
+    <string name="screenshot_preview_failed">預覽載入失敗</string>
+    <string name="screenshot_preview_desc">截圖預覽</string>
+
+    <!-- Shell screen -->
+    <string name="shell_title">Shell 指令</string>
+    <string name="shell_command_input_title">指令輸入</string>
+    <string name="shell_command_label">Shell 指令</string>
+    <string name="shell_command_placeholder">例如 getprop ro.product.model</string>
+    <string name="fastboot_console_title">Fastboot 指令</string>
+    <string name="fastboot_summary_title">裝置摘要</string>
+    <string name="fastboot_connected">Fastboot 已連線</string>
+    <string name="fastboot_refresh_summary">重新整理裝置摘要</string>
+    <string name="fastboot_copy_summary">複製裝置摘要</string>
+    <string name="fastboot_summary_failed">無法讀取裝置摘要</string>
+    <string name="fastboot_not_provided">裝置未提供</string>
+    <string name="fastboot_product">產品型號</string>
+    <string name="fastboot_serial">序號</string>
+    <string name="fastboot_bootloader_version">Bootloader 版本</string>
+    <string name="fastboot_slot">目前插槽</string>
+    <string name="fastboot_mode">執行模式</string>
+    <string name="fastboot_reboot_to">重新開機至</string>
+    <string name="fastboot_reboot_system">系統</string>
+    <string name="fastboot_reboot_bootloader">Bootloader</string>
+    <string name="fastboot_reboot_recovery">Recovery</string>
+    <string name="fastboot_reboot_fastbootd">fastbootd</string>
+    <string name="fastboot_reboot_sent">重新開機指令已確認，裝置切換模式後請在首頁重新連線。</string>
+    <string name="fastboot_command_done">Fastboot 指令已完成</string>
+    <string name="fastboot_command_placeholder">例如 fastboot getvar product</string>
+    <string name="adb_command_input_hint">可直接輸入 Shell 指令，也可貼上帶 adb shell 前綴的指令。</string>
+    <string name="fastboot_command_input_hint">支援 fastboot getvar product 或 getvar:product。</string>
+    <string name="command_wrong_mode">指令前綴與目前連線模式不匹配，請先連線對應的 ADB 或 Fastboot 裝置。</string>
+    <string name="command_devices_hint">devices 用於在主機端列出裝置，請在首頁 USB OTG 列表檢視已連線裝置。</string>
+    <string name="command_host_only_hint">此處不支援這條桌面客戶端指令，請使用應用程式內的連線、應用程式管理或檔案管理功能。</string>
+    <string name="command_client_options_hint">指令使用應用程式目前連線的裝置，請去掉 -s、-d、-t 等桌面客戶端參數；此處也不支援互動式 Shell 參數。</string>
+    <string name="command_fastboot_syntax_hint">請輸入一條 Fastboot 指令，例如 fastboot getvar product、getvar:product 或 fastboot reboot。</string>
+    <string name="command_fastboot_file_hint">此指令需要映像檔傳輸流程，目前指令頁不支援上傳或刷入映像檔。</string>
+    <string name="action_execute">執行指令</string>
+    <string name="shell_output_title">輸出結果</string>
+    <string name="shell_copy_output">複製輸出</string>
+    <string name="shell_output_copied">已複製</string>
+    <string name="shell_no_output">暫無輸出</string>
+    <string name="shell_history_title">歷史指令</string>
+    <string name="shell_no_history">暫無歷史指令</string>
+
+    <!-- Remote control screen -->
+    <string name="remote_title">虛擬遙控器</string>
+    <string name="remote_subtitle">傳送物理按鍵到目標裝置</string>
+    <string name="remote_common_actions">常用操作</string>
+    <string name="remote_dpad_title">方向鍵</string>
+    <string name="remote_dpad_desc">適合電視、盒子和無觸控裝置</string>
+    <string name="remote_volume_title">音量控制</string>
+    <string name="remote_media_title">媒體控制</string>
+    <string name="remote_power_title">電源</string>
+
+    <!-- Mirror screen -->
+    <string name="mirror_hide_all_desc">隱藏全部按鈕</string>
+    <string name="mirror_hide_controls_desc">隱藏控制區</string>
+    <string name="mirror_show_controls_desc">顯示控制區</string>
+    <string name="mirror_close_desc">關閉螢幕鏡射</string>
+    <string name="mirror_recent_tasks_desc">最近任務</string>
+    <string name="mirror_volume_down_desc">音量減</string>
+    <string name="mirror_volume_up_desc">音量加</string>
+    <string name="mirror_privacy_on_desc">隱私屏：關閉</string>
+    <string name="mirror_privacy_off_desc">隱私屏：開啟</string>
+    <string name="mirror_label_hide">隱藏</string>
+    <string name="mirror_label_controls">控制</string>
+    <string name="mirror_label_exit">退出</string>
+    <string name="mirror_label_home">主頁</string>
+    <string name="mirror_label_recent">最近</string>
+    <string name="mirror_label_power">電源</string>
+    <string name="mirror_label_volume_down">音量-</string>
+    <string name="mirror_label_volume_up">音量+</string>
+    <string name="mirror_label_privacy">隱私屏</string>
+    <string name="mirror_label_audio">音訊</string>
+    <string name="mirror_audio_on_desc">接管音訊：開</string>
+    <string name="mirror_audio_off_desc">接管音訊：關</string>
+    <string name="mirror_audio_restarting">正在重新開機以套用音訊設定</string>
+
+    <!-- Camera screen -->
+    <string name="camera_select_title">檢視攝影機</string>
+    <string name="camera_select_hint">選擇要檢視的攝影機</string>
+    <string name="camera_face_back">後置</string>
+    <string name="camera_face_front">前置</string>
+    <string name="camera_start_view">開始檢視</string>
+    <string name="camera_close_desc">關閉攝影機</string>
+    <string name="camera_starting">正在啟動攝影機</string>
+    <string name="camera_active">攝影機已開啟</string>
+    <string name="camera_disconnected">攝影機連線已斷開</string>
+    <string name="camera_stream_error">攝影機影片串流異常</string>
+    <string name="camera_diagnostic_template">攝影機：%1$s。啟動參數：%2$s。scrcpy server 日誌：\n%3$s</string>
+    <string name="camera_start_failed">攝影機啟動失敗</string>
+    <string name="camera_start_failed_suggestion">請確認目標裝置支援 scrcpy 攝影機採集，並檢視設定裡的診斷日誌。</string>
+    <string name="camera_face_error_format">攝影機異常：%1$s</string>
+    <string name="camera_main_failed">主畫面攝影機異常</string>
+    <string name="camera_take_photo_desc">拍照</string>
+    <string name="camera_torch_on_desc">開啟手電筒</string>
+    <string name="camera_torch_off_desc">關閉手電筒</string>
+    <string name="camera_photo_capturing">正在拍照</string>
+    <string name="camera_photo_saved">照片已儲存</string>
+    <string name="camera_photo_failed">拍照失敗</string>
+    <string name="camera_photo_view_required">攝影機畫面尚未就緒</string>
+    <string name="camera_torch_failed">手電筒控制失敗</string>
+
+    <!-- Media gallery screen -->
+    <string name="action_gallery">媒體庫</string>
+    <string name="gallery_title">媒體庫</string>
+    <string name="gallery_subtitle">攝影機拍攝的照片和錄影</string>
+    <string name="gallery_filter_all">全部</string>
+    <string name="gallery_filter_photo">照片</string>
+    <string name="gallery_filter_video">錄影</string>
+    <string name="gallery_refresh_desc">重新整理媒體庫</string>
+    <string name="gallery_empty_title">暫無媒體</string>
+    <string name="gallery_empty_message">用攝影機拍攝的照片和錄影會顯示在這裡。</string>
+    <string name="gallery_preview_desc">媒體預覽</string>
+    <string name="gallery_preview_failed">預覽載入失敗</string>
+    <string name="gallery_delete_confirm_title">刪除此項？</string>
+    <string name="gallery_delete_confirm_message">%1$s 將從應用程式儲存中永久刪除。</string>
+    <string name="gallery_saving">正在儲存</string>
+    <string name="gallery_saved">已儲存</string>
+    <string name="gallery_save_failed">儲存失敗</string>
+    <string name="gallery_cannot_open_location">無法開啟儲存位置</string>
+    <string name="gallery_confirm_writable">請確認儲存位置可寫。</string>
+    <string name="gallery_deleting">正在刪除</string>
+    <string name="gallery_delete_failed">刪除失敗</string>
+    <string name="gallery_confirm_permission">請確認該檔案可以被刪除。</string>
+
+    <!-- Location screen -->
+    <string name="location_title">查詢手機定位</string>
+    <string name="location_subtitle">讀取目標裝置的最近一次定位資訊</string>
+    <string name="location_refresh_desc">重新整理定位</string>
+    <string name="location_status_title">定位狀態</string>
+    <string name="location_last_location_title">最近一次定位</string>
+    <string name="location_provider">定位來源</string>
+    <string name="location_coordinates">座標</string>
+    <string name="location_accuracy">精度</string>
+    <string name="location_time">定位時間</string>
+    <string name="location_not_found">暫未取得定位資訊。若定位開關未開啟，本應用程式已透過 ADB 自動開啟；若仍無結果，請在目標裝置開啟任意使用定位的應用程式（如地圖）觸發一次定位，然後重新整理。</string>
+    <string name="location_loading">正在取得定位\u2026</string>
+    <string name="location_read_failed">讀取定位失敗</string>
+    <string name="location_open_map">在地圖中開啟</string>
+    <string name="location_enable_hint">已透過 ADB 自動開啟定位開關；開啟使用定位的應用程式（如地圖）可觸發一次精確定位，然後點選重新整理。</string>
+    <string name="location_mode_label">定位開關</string>
+    <string name="location_mode_on">已開啟（高精度）</string>
+    <string name="location_mode_off">已關閉</string>
+    <string name="location_mode_unknown">未知</string>
+    <string name="location_auto_enabled">已透過 ADB 自動開啟定位，正在等待定位結果\u2026</string>
+
+    <!-- System log screen -->
+    <string name="syslog_title">系統日誌</string>
+    <string name="syslog_subtitle">按需讀取目標裝置最近日誌</string>
+    <string name="syslog_copy_desc">複製日誌</string>
+    <string name="syslog_clear_desc">清空日誌</string>
+    <string name="syslog_refresh_desc">重新整理日誌</string>
+    <string name="syslog_content_title">日誌內容</string>
+    <string name="syslog_content_desc_format">顯示 %1$d / %2$d 行</string>
+    <string name="syslog_empty_title">暫無日誌</string>
+    <string name="syslog_empty_message">點選右上角重新整理讀取最近日誌。</string>
+    <string name="syslog_keyword_label">關鍵詞</string>
+    <string name="syslog_clip_label">系統日誌</string>
+    <string name="syslog_copied_toast">已複製目前日誌</string>
+
+    <!-- Diagnostic log screen -->
+    <string name="diagnostics_subtitle">僅保留本次執行的錯誤資訊</string>
+    <string name="diagnostics_clip_label">診斷日誌</string>
+    <string name="diagnostics_copied_toast">已複製診斷日誌</string>
+    <string name="diagnostics_recent_errors_title">最近錯誤</string>
+    <string name="diagnostics_count_format">%1$d 條</string>
+    <string name="diagnostics_empty_title">暫無診斷日誌</string>
+    <string name="diagnostics_empty_message">連線或功能執行失敗時，會自動記錄到這裡。</string>
+
+    <!-- Pairing screen -->
+    <string name="pairing_guide_title">使用說明</string>
+    <string name="action_collapse">收起</string>
+    <string name="action_expand">展開</string>
+    <string name="pairing_guide_step1">目標裝置開啟無線偵錯，選擇配對碼配對。</string>
+    <string name="pairing_guide_step2">填寫配對視窗中的 IP、臨時通訊埠和 6 位配對碼。</string>
+    <string name="pairing_guide_step3">配對成功後點「去連線」，確認位址後連線。</string>
+    <string name="pairing_info_title">配對資訊</string>
+    <string name="pairing_ip_label">配對 IP</string>
+    <string name="pairing_port_label">配對通訊埠</string>
+    <string name="pairing_code_label">配對碼</string>
+    <string name="action_go_connect">去連線</string>
+    <string name="action_start_pairing">開始配對</string>
+
+    <!-- Device discovery screen -->
+    <string name="discovery_title">區域網路發現</string>
+    <string name="discovery_refresh_network_desc">重新整理網路</string>
+    <string name="discovery_auto_discovery_title">自動發現</string>
+    <string name="discovery_results_title">發現結果</string>
+    <string name="discovery_searching">正在查詢裝置</string>
+    <string name="discovery_no_results">暫無發現</string>
+    <string name="discovery_mdns_error_suffix_format">%1$s 可改用下方網段掃描。</string>
+    <string name="discovery_mdns_found_format">發現 %1$d 個服務</string>
+    <string name="discovery_mdns_running">正在自動發現…</string>
+    <string name="discovery_mdns_none_found">未發現裝置</string>
+    <string name="discovery_scan_range_title">掃描範圍</string>
+    <string name="discovery_scan_progress_format">已掃描 %1$d / %2$d，發現 %3$d 個</string>
+    <string name="action_start_scan">開始掃描</string>
+    <string name="action_use">使用</string>
+    <string name="discovery_connect_wifi_first">請先連線 WiFi 或區域網路</string>
+    <string name="discovery_network_with_source">%1$s（%2$s）</string>
+    <string name="discovery_scan_range_format">%1$s，通訊埠 %2$s</string>
+
+    <!-- Shared errors (managers/repositories) -->
+    <string name="error_delete_failed">刪除失敗</string>
+    <string name="error_rename_failed">重新命名失敗</string>
+    <string name="usb_cannot_open_device">無法開啟 USB 裝置</string>
+    <string name="usb_replug_allow_access_suggestion">請重新插拔 OTG 線，並在系統彈窗中允許 USB 存取。</string>
+    <string name="fastboot_connect_via_usb_otg_suggestion">請先在首頁透過 USB OTG 連線處於 Fastboot 模式的裝置。</string>
+
+    <!-- KadbManager -->
+    <string name="kadb_not_connected">未連線裝置</string>
+    <string name="kadb_connect_before_shell_suggestion">請先在首頁連線裝置，再執行 Shell 指令。</string>
+    <string name="kadb_connect_before_device_info_suggestion">請先連線裝置，再檢視裝置詳情。</string>
+    <string name="kadb_connect_before_install_suggestion">請先連線裝置，再安裝 APK。</string>
+    <string name="kadb_connect_before_uninstall_suggestion">請先連線裝置，再解除安裝應用程式。</string>
+    <string name="kadb_connect_before_list_apps_suggestion">請先連線裝置，再檢視應用程式列表。</string>
+    <string name="kadb_connect_before_push_suggestion">請先連線裝置，再推送檔案。</string>
+    <string name="kadb_connect_before_pull_suggestion">請先連線裝置，再拉取檔案。</string>
+    <string name="kadb_connect_before_mirror_suggestion">請先連線裝置，再啟動螢幕鏡射。</string>
+    <string name="kadb_connect_failed">連線失敗</string>
+    <string name="kadb_connect_failed_probe_suggestion">裝置已回應但指令執行失敗，請確認目標裝置已允許無線偵錯授權。</string>
+    <string name="kadb_cannot_connect_device">無法連線到裝置</string>
+    <string name="kadb_cannot_connect_suggestion">請確認裝置與本機處於同一網路、ADB 通訊埠正確，並已允許偵錯授權。</string>
+    <string name="kadb_adb_interface_not_found">未找到 ADB 介面</string>
+    <string name="kadb_adb_interface_suggestion">請確認目標裝置已開啟 USB 偵錯，且目前不是 Fastboot 模式。</string>
+    <string name="kadb_usb_otg_connect_failed">USB OTG 連線失敗</string>
+    <string name="kadb_usb_otg_connect_suggestion">請確認目標裝置已允許 USB 偵錯授權，並重新插拔 OTG 線。</string>
+    <string name="kadb_pair_failed">無線偵錯配對失敗</string>
+    <string name="kadb_pair_failed_suggestion">請確認配對碼未過期，配對 IP 和配對通訊埠來自目標裝置的配對視窗。</string>
+    <string name="kadb_command_failed">指令執行失敗</string>
+    <string name="kadb_command_failed_suggestion">請檢查指令是否正確，或確認裝置仍保持連線。</string>
+    <string name="kadb_read_device_info_failed">讀取裝置資訊失敗</string>
+    <string name="kadb_read_device_info_suggestion">請確認裝置仍線上，並允許執行 ADB 指令。</string>
+    <string name="kadb_apk_install_failed">APK 安裝失敗</string>
+    <string name="kadb_apk_install_fallback_suggestion">請確認 APK 檔案完整、裝置儲存空間充足，並允許安裝該應用程式。</string>
+    <string name="kadb_app_uninstall_failed">應用程式解除安裝失敗</string>
+    <string name="kadb_app_uninstall_suggestion">請確認套件名稱正確，且該應用程式允許被目前使用者解除安裝。</string>
+    <string name="kadb_app_stop_failed">停止應用程式失敗</string>
+    <string name="kadb_app_stop_suggestion">請確認套件名稱正確，且裝置允許停止該應用程式。</string>
+    <string name="kadb_app_launch_failed">啟動應用程式失敗</string>
+    <string name="kadb_app_launch_suggestion">請確認套件名稱正確，且目標應用程式存在可啟動入口。</string>
+    <string name="kadb_app_enable_failed">啟用應用程式失敗</string>
+    <string name="kadb_app_disable_failed">凍結應用程式失敗</string>
+    <string name="kadb_app_toggle_suggestion">請確認套件名稱正確，且裝置允許修改該應用程式狀態。</string>
+    <string name="kadb_app_toggle_not_effective">指令已返回成功，但裝置實際狀態未改變</string>
+    <string name="kadb_app_toggle_not_effective_suggestion">裝置（或其廠商 ROM）靜默忽略了該指令。常見於部分廠商的系統應用程式或受保護元件。可嘗試在系統設定中凍結，或使用 device-owner / root 方式。</string>
+    <string name="kadb_apk_export_failed">匯出 APK 失敗</string>
+    <string name="kadb_apk_export_check_exist_suggestion">請確認應用程式存在，並保持裝置連線。</string>
+    <string name="kadb_apk_export_single_only_suggestion">僅支援匯出單一 APK 應用程式，請確認應用程式存在且不是分割套件。</string>
+    <string name="kadb_list_apps_failed">讀取應用程式列表失敗</string>
+    <string name="apps_probe_unavailable">無法讀取應用程式名稱和圖示，已顯示套件名稱</string>
+    <string name="apps_probe_unavailable_hint">請檢查目標裝置連線後重試。</string>
+    <string name="kadb_list_apps_suggestion">請確認裝置仍線上，並允許執行 pm list packages 指令。</string>
+    <string name="kadb_list_dir_failed">讀取目錄失敗</string>
+    <string name="kadb_list_dir_suggestion">請確認裝置路徑存在，並且目前使用者有權限讀取。</string>
+    <string name="kadb_mkdir_failed">新建資料夾失敗</string>
+    <string name="kadb_mkdir_suggestion">請確認目標路徑可寫，且資料夾名稱未被佔用。</string>
+    <string name="kadb_delete_suggestion">請確認路徑存在，目錄為空，並且目前使用者有權限刪除。</string>
+    <string name="kadb_rename_suggestion">請確認名稱合法，且目標路徑未被佔用。</string>
+    <string name="kadb_push_failed">檔案推送失敗</string>
+    <string name="kadb_push_fallback_suggestion">請確認本機檔案存在，目標路徑可寫，並保持裝置連線。</string>
+    <string name="kadb_pull_failed">檔案拉取失敗</string>
+    <string name="kadb_pull_suggestion">請確認裝置路徑存在，本機儲存位置可寫，並保持裝置連線。</string>
+    <string name="kadb_screenshot_failed">截圖失敗</string>
+    <string name="kadb_screenshot_suggestion">請確認裝置允許執行 screencap 指令。</string>
+    <string name="kadb_mirror_usb_unsupported">USB OTG 暫不支援螢幕鏡射</string>
+    <string name="kadb_mirror_usb_unsupported_suggestion">螢幕鏡射需要多路並行 ADB 連線，目前 USB OTG 僅支援單通道。請改用 Wi-Fi ADB 連線後再試。</string>
+    <string name="kadb_mirror_connect_failed">螢幕鏡射連線失敗</string>
+    <string name="kadb_mirror_restored_suggestion">請確認裝置仍保持連線，並重新嘗試進入螢幕鏡射。</string>
+    <string name="kadb_mirror_not_restored_suggestion">螢幕鏡射連線失敗，且無法恢復原來的連線，請重新連線裝置。</string>
+
+    <!-- FastbootOtgManager -->
+    <string name="fastboot_interface_not_found">未找到 Fastboot 介面</string>
+    <string name="fastboot_interface_suggestion">請確認目標裝置已進入 Bootloader / Fastboot 模式。</string>
+    <string name="fastboot_connect_failed">Fastboot 連線失敗</string>
+    <string name="fastboot_connect_failed_suggestion">請確認目標裝置處於 Fastboot 模式，OTG 線穩固，並已授權 USB 存取。</string>
+    <string name="fastboot_not_connected">未連線 Fastboot 裝置</string>
+    <string name="fastboot_command_empty">Fastboot 指令為空</string>
+    <string name="fastboot_command_empty_suggestion">請輸入有效的 Fastboot 指令，例如 getvar:product。</string>
+    <string name="fastboot_command_failed">Fastboot 指令執行失敗</string>
+    <string name="fastboot_command_failed_suggestion">請確認指令格式正確，且裝置仍處於 Fastboot 模式。</string>
+    <string name="fastboot_invalid_response_error">未收到有效的 Fastboot 回應（%1$s）</string>
+
+    <!-- AdbRepository -->
+    <string name="repo_usb_device_disconnected">USB 裝置已斷開</string>
+    <string name="repo_usb_device_disconnected_suggestion">請重新插拔 OTG 線，並在首頁重新整理 USB 裝置列表。</string>
+    <string name="repo_usb_permission_missing">尚未獲得 USB 權限</string>
+    <string name="repo_usb_permission_missing_suggestion">請在系統彈窗中允許 sky adb 存取該 USB 裝置。</string>
+    <string name="repo_usb_mode_unknown">無法識別 USB 裝置模式</string>
+    <string name="repo_usb_mode_unknown_suggestion">請確認目標裝置處於 ADB 或 Fastboot 模式。</string>
+    <string name="repo_not_fastboot">目前不是 Fastboot 連線</string>
+    <string name="repo_fastboot_no_device_info">Fastboot 模式無法讀取裝置詳情</string>
+    <string name="repo_fastboot_no_device_info_suggestion">請先重新開機到系統並透過 USB ADB 連線，或執行 Fastboot 指令取得變數。</string>
+    <string name="repo_fastboot_no_shell">Fastboot 模式不支援 Shell</string>
+    <string name="repo_fastboot_no_shell_suggestion">目前裝置處於 Fastboot 模式，請使用 getvar、reboot 等 Fastboot 指令。</string>
+    <string name="repo_device_name_android">Android 裝置</string>
+    <string name="repo_device_name_usb">USB 裝置</string>
+    <string name="repo_device_name_fastboot">Fastboot 裝置</string>
+    <string name="repo_status_just_connected">剛剛連線</string>
+    <string name="repo_status_fastboot_connected">Fastboot 已連線</string>
+
+    <!-- Scrcpy mirroring -->
+    <string name="scrcpy_video_stream_error">螢幕鏡射影片串流異常</string>
+    <string name="scrcpy_start_failed">螢幕鏡射啟動失敗</string>
+    <string name="scrcpy_start_failed_fallback_suggestion">請檢視設定裡的診斷日誌。</string>
+    <string name="scrcpy_stop_release_failed">釋放螢幕鏡射資源失敗</string>
+    <string name="scrcpy_stop_release_failed_suggestion">如果再次啟動異常，請重新連線裝置。</string>
+    <string name="scrcpy_control_disconnected_suggestion">鏡射連線可能已中斷，請重新進入螢幕鏡射。</string>
+    <string name="scrcpy_send_touch_failed">遠端觸控傳送失敗</string>
+    <string name="scrcpy_send_key_failed">遠端按鍵傳送失敗</string>
+    <string name="scrcpy_set_screen_power_failed">設定螢幕電源失敗</string>
+    <string name="scrcpy_mirror_diagnostic_template">目前畫質：%1$s。啟動參數：%2$s。請重新進入螢幕鏡射；如果持續失敗，請切換到流暢畫質。</string>
+    <string name="scrcpy_mirror_diagnostic_with_log">%1$s\nscrcpy server 日誌：\n%2$s</string>
+    <string name="scrcpy_audio_requires_connection">啟用音訊時需要 audio 連線</string>
+    <string name="scrcpy_socket_connect_failed">無法連線 scrcpy socket：%1$s</string>
+    <string name="scrcpy_unsupported_codec">不支援的影片編碼：0x%1$s</string>
+
+    <!-- UsbBulkChannel -->
+    <string name="usb_claim_interface_failed">無法佔用 USB 介面</string>
+    <string name="usb_bulk_endpoint_not_found">未找到 USB Bulk 端點</string>
+    <string name="usb_write_failed">USB 寫入失敗：%1$s</string>
+
+    <!-- LocalFileManager -->
+    <string name="files_dir_not_exist">目錄不存在</string>
+    <string name="files_not_a_directory">不是目錄</string>
+    <string name="files_list_dir_permission">無法讀取目錄，請授予「所有檔案存取」權限</string>
+    <string name="files_name_exists">已存在同名專案</string>
+    <string name="files_mkdir_failed">建立資料夾失敗</string>
+    <string name="files_target_not_exist">目標不存在</string>
+    <string name="files_rename_name_empty">名稱不能為空</string>
+    <string name="files_name_no_separator">名稱不能包含路徑分隔符</string>
+    <string name="files_cannot_read_picked">無法讀取選擇的檔案</string>
+    <string name="files_cannot_write_save_location">無法寫入選擇的儲存位置</string>
+
+    <!-- LocalAppExporter -->
+    <string name="localapps_not_exportable">此應用程式不是可匯出的單一 APK 安裝套件</string>
+    <string name="localapps_cannot_read_apk">無法讀取此應用程式的安裝套件</string>
+
+    <!-- NetworkDownloadManager -->
+    <string name="download_invalid_url">下載連結無效</string>
+    <string name="download_invalid_url_suggestion">請輸入以 http:// 或 https:// 開頭的下載連結。</string>
+    <string name="download_failed">下載失敗</string>
+    <string name="download_failed_server_code_suggestion">伺服器返回 %1$s，請檢查連結是否可存取。</string>
+    <string name="download_failed_generic_suggestion">請檢查網路連線、下載連結和儲存空間後重試。</string>
+    <string name="download_progress_percent">已下載 %1$d%%</string>
+    <string name="download_progress_bytes">正在下載 %1$s</string>
+    <string name="download_complete">下載完成</string>
+
+    <!-- AndroidAdbMdnsDiscovery -->
+    <string name="discovery_start_failed">自動發現啟動失敗，可繼續使用網段掃描。</string>
+    <string name="discovery_unavailable">自動發現不可用，可繼續使用網段掃描。</string>
+
+    <!-- Device type / connection state labels -->
+    <string name="device_type_phone">手機</string>
+    <string name="device_type_tablet">平板</string>
+    <string name="device_type_tv">電視</string>
+    <string name="device_type_box">盒子</string>
+    <string name="device_type_unknown">未知裝置</string>
+    <string name="connection_state_disconnected">未連線</string>
+    <string name="connection_state_connecting">連線中</string>
+    <string name="connection_state_connected">已連線</string>
+    <string name="connection_state_failed">連線失敗</string>
+    <string name="connection_state_offline">離線</string>
+
+    <!-- Download task states -->
+    <string name="download_state_waiting">等待下載</string>
+    <string name="download_state_downloading">下載中</string>
+    <string name="download_state_pushing">推送中</string>
+    <string name="download_state_installing">安裝中</string>
+    <string name="download_state_success">已完成</string>
+    <string name="download_state_failed">失敗</string>
+    <string name="download_state_canceled">已取消</string>
+    <string name="download_target_path_label">目標路徑</string>
+
+    <!-- LAN discovery: ADB probe states -->
+    <string name="adb_probe_port_closed_label">未開放</string>
+    <string name="adb_probe_port_closed_desc">目標通訊埠未回應</string>
+    <string name="adb_probe_not_adb_label">非 ADB</string>
+    <string name="adb_probe_not_adb_desc">通訊埠開放，但未回應 ADB 握手</string>
+    <string name="adb_probe_port_open_label">通訊埠開放</string>
+    <string name="adb_probe_port_open_desc">通訊埠可連線，可嘗試使用 ADB 連線確認</string>
+    <string name="adb_probe_unauthorized_label">需要授權</string>
+    <string name="adb_probe_unauthorized_desc">發現 ADB 服務，需要在目標裝置確認授權</string>
+    <string name="adb_probe_available_label">可連線</string>
+    <string name="adb_probe_available_desc">發現可回應的 ADB 服務</string>
+    <string name="adb_probe_secure_label">無線偵錯</string>
+    <string name="adb_probe_secure_desc">發現 Android 11+ 無線偵錯安全握手通訊埠</string>
+    <string name="adb_probe_failed_label">探測失敗</string>
+    <string name="adb_probe_failed_desc">探測過程異常，可重試掃描</string>
+
+    <!-- LAN discovery: subnet source labels -->
+    <string name="discovery_source_current_network">目前網路</string>
+    <string name="discovery_source_manual_config">手動設定</string>
+    <string name="discovery_source_recent_device">最近裝置</string>
+
+    <!-- mDNS discovery service types -->
+    <string name="mdns_service_pairing_label">無線偵錯配對</string>
+    <string name="mdns_service_pairing_action">配對</string>
+    <string name="mdns_service_pairing_desc">輸入目標裝置顯示的 6 位配對碼後完成配對</string>
+    <string name="mdns_service_connect_label">無線偵錯連線</string>
+    <string name="mdns_service_connect_action">連線</string>
+    <string name="mdns_service_connect_desc">已配對裝置可使用此通訊埠連線</string>
+    <string name="mdns_service_legacy_label">傳統 WiFi ADB</string>
+    <string name="mdns_service_legacy_desc">適用於已開啟 adb tcpip 的裝置</string>
+
+    <!-- Scan range validation -->
+    <string name="scan_range_error_too_many">最多設定 %1$d 個網段</string>
+    <string name="scan_range_error_invalid">格式錯誤或範圍過大：%1$s</string>
+
+    <!-- Input validation -->
+    <string name="error_ipv4_invalid">請輸入正確的 IPv4 位址</string>
+    <string name="error_port_not_number">%1$s只能填寫數字</string>
+    <string name="error_port_out_of_range">%1$s範圍應為 1-65535</string>
+    <string name="error_url_scheme">請輸入以 http:// 或 https:// 開頭的連結</string>
+    <string name="error_url_apk_suffix">APK 下載連結建議以 .apk 結尾</string>
+    <string name="error_device_path_prefix">%1$s需要以 / 開頭</string>
+    <string name="unit_device_path">裝置路徑</string>
+
+    <!-- Diagnostic modules -->
+    <string name="diagnostic_module_app">應用程式</string>
+    <string name="diagnostic_module_wifi_adb">Wi-Fi ADB</string>
+    <string name="diagnostic_module_usb_otg">USB OTG</string>
+    <string name="diagnostic_module_fastboot">Fastboot</string>
+    <string name="diagnostic_module_pairing">無線配對</string>
+    <string name="diagnostic_module_discovery">裝置發現</string>
+    <string name="diagnostic_module_files">檔案</string>
+    <string name="diagnostic_module_apps">應用程式管理</string>
+    <string name="diagnostic_module_install">安裝</string>
+    <string name="diagnostic_module_shell">Shell</string>
+    <string name="diagnostic_module_screenshot">截圖</string>
+    <string name="diagnostic_module_logs">系統日誌</string>
+    <string name="diagnostic_module_remote">遙控器</string>
+    <string name="diagnostic_module_mirror">螢幕鏡射</string>
+    <string name="diagnostic_module_camera">攝影機</string>
+    <string name="diagnostic_module_download">下載</string>
+    <string name="diagnostic_module_settings">設定</string>
+
+    <!-- Diagnostic operations -->
+    <string name="diag_op_connect_device">連線裝置</string>
+    <string name="diag_op_enable_tcp_port">開啟 TCP 通訊埠</string>
+    <string name="diag_op_usb_otg_connect">USB OTG 連線</string>
+    <string name="diag_op_fastboot_command">Fastboot 指令</string>
+    <string name="diag_op_fastboot_image">Fastboot 映像檔刷入或啟動</string>
+    <string name="diag_op_fastboot_pull">Fastboot 分割區傳輸</string>
+    <string name="diag_op_fastboot_reboot">重新開機裝置</string>
+    <string name="diag_op_wireless_pair">無線配對</string>
+    <string name="diag_op_refresh_device_info">重新整理裝置資訊</string>
+    <string name="diag_op_run_shell">執行 Shell</string>
+    <string name="diag_op_install_apk">安裝 APK</string>
+    <string name="diag_op_list_apps">讀取應用程式列表</string>
+    <string name="diag_op_launch_app">啟動應用程式</string>
+    <string name="diag_op_stop_app">停止應用程式</string>
+    <string name="diag_op_enable_app">啟用應用程式</string>
+    <string name="diag_op_disable_app">凍結應用程式</string>
+    <string name="diag_op_export_apk">匯出 APK</string>
+    <string name="diag_op_uninstall_app">解除安裝應用程式</string>
+    <string name="diag_op_list_directory">讀取目錄</string>
+    <string name="diag_op_create_folder">新建資料夾</string>
+    <string name="diag_op_create_folders">新建多級資料夾</string>
+    <string name="diag_op_delete_directory">刪除目錄</string>
+    <string name="diag_op_delete_file">刪除檔案</string>
+    <string name="diag_op_rename">重新命名</string>
+    <string name="diag_op_push_file">推送檔案</string>
+    <string name="diag_op_pull_file">拉取檔案</string>
+    <string name="diag_op_screenshot">截圖</string>
+    <string name="diag_op_camera_stream">攝影機影片串流</string>
+    <string name="diag_op_start_camera">啟動攝影機</string>
+    <string name="diag_op_mirror_stream">影片串流</string>
+    <string name="diag_op_start_mirror">啟動螢幕鏡射</string>
+    <string name="diag_op_send_touch">傳送觸控</string>
+    <string name="diag_op_send_key">傳送按鍵</string>
+    <string name="diag_op_set_screen_power">設定螢幕電源</string>
+    <string name="diag_op_stop_mirror">停止螢幕鏡射</string>
+    <string name="diag_op_read_system_logs">讀取系統日誌</string>
+    <string name="diag_op_init_adb_identity">初始化 ADB 身份</string>
+    <string name="diag_msg_adb_identity_failed">ADB 身份初始化失敗</string>
+    <string name="diag_suggestion_adb_identity_failed">請重新開機應用程式後重試連線；如果目標裝置彈出授權視窗，請重新允許偵錯授權。</string>
+    <string name="diag_msg_read_system_logs_failed">讀取系統日誌失敗</string>
+
+    <!-- Diagnostic log formatting -->
+    <string name="diagnostic_format_empty">暫無診斷日誌</string>
+    <string name="diagnostic_format_time">時間：%1$s</string>
+    <string name="diagnostic_format_module">模組：%1$s</string>
+    <string name="diagnostic_format_operation">操作：%1$s</string>
+    <string name="diagnostic_format_target">目標：%1$s</string>
+    <string name="diagnostic_format_reason">原因：%1$s</string>
+    <string name="diagnostic_format_suggestion">建議：%1$s</string>
+    <string name="diagnostic_format_error">異常：</string>
+
+    <!-- ViewModel operation status: Device -->
+    <string name="device_no_device_selected">未選擇裝置</string>
+    <string name="device_rebooting">正在傳送重新開機指令…</string>
+    <string name="device_refreshing">正在重新整理裝置資訊</string>
+    <string name="device_refresh_success">裝置資訊已更新</string>
+
+    <!-- ViewModel operation status: Settings -->
+    <string name="settings_timeout_required">請輸入超時時間</string>
+    <string name="settings_timeout_range">範圍應為 1-300 秒</string>
+    <string name="settings_resolution_invalid">解析度格式無效，例如 1920x1080</string>
+    <string name="settings_fps_range">影格率範圍應為 1-120</string>
+    <string name="settings_bitrate_range">位元速率範圍應為 1-100 Mbps</string>
+
+    <!-- ViewModel operation status: Mirror (控制模式) -->
+    <string name="mirror_starting">正在啟動控制模式</string>
+    <string name="mirror_reconnecting">正在重新連線控制模式</string>
+    <string name="mirror_invalid_surface">畫面表面無效，請重新進入控制模式。</string>
+    <string name="mirror_disconnected">控制模式已斷開</string>
+    <string name="mirror_reenter_hint">請重新進入控制模式。</string>
+    <string name="mirror_active">控制模式執行中</string>
+
+    <!-- 观看模式 -->
+    <string name="watch_starting">正在啟動觀看模式</string>
+    <string name="watch_invalid_surface">畫面表面無效，請重新進入觀看模式。</string>
+    <string name="watch_disconnected">觀看模式已斷開</string>
+    <string name="watch_reenter_hint">請重新進入觀看模式。</string>
+    <string name="watch_active">正在觀看</string>
+    <string name="watch_close_desc">關閉</string>
+    <string name="watch_touch_unsupported">觀看模式下不支援該操作，請使用控制模式！</string>
+
+    <!-- ViewModel operation status: Shell -->
+    <string name="shell_cannot_execute">無法執行指令</string>
+    <string name="shell_enter_command_hint">請先輸入 Shell 指令。</string>
+    <string name="shell_executing">正在執行：%1$s</string>
+    <string name="shell_command_no_output">指令執行完成，無輸出。</string>
+    <string name="shell_execute_success">指令執行完成，退出碼 %1$d</string>
+
+    <!-- ViewModel operation status: Pairing -->
+    <string name="pairing_autofill_hint">已填入自動發現的配對位址，請輸入 6 位配對碼。</string>
+    <string name="pairing_cannot_start">無法發起配對</string>
+    <string name="pairing_check_fields">請檢查配對 IP、配對通訊埠和 6 位配對碼是否正確。</string>
+    <string name="pairing_pairing_with">正在配對 %1$s:%2$s</string>
+    <string name="pairing_finding_port">正在查詢連線通訊埠\u2026</string>
+    <string name="pairing_success_port_found">配對成功，已找到連線通訊埠 %1$d。</string>
+    <string name="pairing_success_no_port">配對成功。未自動發現連線通訊埠，請確認無線偵錯頁的「IP 位址與通訊埠」後連線。</string>
+    <string name="pairing_code_length_hint">配對碼通常為 6 位數字</string>
+
+    <!-- ViewModel operation status: Screenshot -->
+    <string name="screenshot_capturing">正在擷取裝置螢幕</string>
+    <string name="screenshot_captured_choose_location">截圖已生成，請選擇儲存位置</string>
+    <string name="screenshot_cannot_save">無法儲存截圖</string>
+    <string name="screenshot_finish_capture_hint">請先完成截圖並選擇儲存位置。</string>
+    <string name="screenshot_saving">正在儲存截圖</string>
+    <string name="screenshot_cannot_open_location">無法開啟儲存位置</string>
+    <string name="screenshot_saved">截圖已儲存</string>
+    <string name="screenshot_save_failed">儲存截圖失敗</string>
+    <string name="screenshot_confirm_writable">請確認儲存位置可寫。</string>
+
+    <!-- ViewModel operation status: System log -->
+    <string name="logs_level_all">全部</string>
+    <string name="logs_reading_recent">正在讀取最近 %1$d 行日誌</string>
+    <string name="logs_read_success">已讀取 %1$d 行日誌</string>
+    <string name="logs_read_failed">讀取日誌失敗</string>
+    <string name="logs_confirm_logcat_allowed">請確認目標裝置允許讀取 logcat。</string>
+
+    <!-- ViewModel operation status: Install APK -->
+    <string name="install_wrong_file_type">檔案型別可能不正確</string>
+    <string name="install_select_apk_hint">請選擇以 .apk 結尾的安裝套件檔案。</string>
+    <string name="install_no_apk_selected">未選擇 APK</string>
+    <string name="install_select_local_apk_hint">請先選擇一個本機 APK 檔案。</string>
+    <string name="install_preparing">正在準備 APK 檔案</string>
+    <string name="install_read_failed">讀取 APK 失敗</string>
+    <string name="install_confirm_file_exists">請確認檔案仍存在，並允許 App 讀取該檔案。</string>
+
+    <!-- ViewModel operation status: Home -->
+    <string name="home_usb_permission_denied">USB 授權被拒絕</string>
+    <string name="home_usb_permission_hint">請在系統彈窗中允許 sky adb 存取該 USB 裝置後重試。</string>
+    <string name="home_autofill_discovered">已填入發現的位址，請確認後連線。</string>
+    <string name="home_pairing_success_ip_filled">配對成功，已填入 IP。請確認連線通訊埠（無線偵錯頁的「IP 位址與通訊埠」）後連線。</string>
+    <string name="home_disconnected">已斷開連線</string>
+    <string name="home_cannot_connect">無法發起連線</string>
+    <string name="home_check_ip_port">請先檢查 IP 位址和通訊埠是否正確。</string>
+    <string name="home_connecting">正在連線 %1$s:%2$s</string>
+    <string name="home_connect_success">裝置連線成功：%1$s</string>
+    <string name="home_waiting_usb_permission">等待 USB 授權\u2026</string>
+    <string name="home_usb_otg_connecting">正在透過 USB OTG 連線 %1$s 裝置\u2026</string>
+    <string name="home_usb_connect_success">USB 連線成功：%1$s</string>
+
+    <!-- ViewModel operation status: Device discovery -->
+    <string name="discovery_cannot_scan_lan">無法掃描區域網路</string>
+    <string name="discovery_connect_wifi_hint">請連線 WiFi 或區域網路後重試。</string>
+    <string name="discovery_preparing_scan">正在準備掃描 %1$d 個候選網段</string>
+    <string name="discovery_scanning">正在掃描 %1$d 個候選網段</string>
+    <string name="discovery_scan_complete">掃描完成，發現 %1$d 個 ADB 裝置</string>
+    <string name="discovery_scan_stopped">掃描已停止</string>
+    <string name="discovery_retry_later_hint">可以稍後重新掃描。</string>
+    <string name="discovery_scan_canceled">掃描已取消</string>
+
+    <!-- ViewModel operation status: Apps -->
+    <string name="apps_filter_all">全部</string>
+    <string name="apps_filter_user">使用者應用程式</string>
+    <string name="apps_filter_system">系統應用程式</string>
+    <string name="apps_loading_list">正在讀取應用程式列表</string>
+    <string name="apps_loaded_count">已讀取 %1$d 個應用程式</string>
+    <string name="apps_launching">正在啟動 %1$s</string>
+    <string name="apps_stopping">正在停止 %1$s</string>
+    <string name="apps_uninstalling">正在解除安裝 %1$s</string>
+    <string name="apps_enabling">正在啟用 %1$s</string>
+    <string name="apps_disabling">正在凍結 %1$s</string>
+    <string name="apps_operation_complete">操作完成</string>
+    <string name="apps_export_complete">APK 匯出完成</string>
+    <string name="apps_save_apk_failed">儲存 APK 失敗</string>
+    <string name="apps_save_apk_hint">請確認儲存位置可寫，並保持應用程式前臺執行。</string>
+
+    <!-- ViewModel operation status: Local apps -->
+    <string name="localapps_loading">正在讀取本機應用程式</string>
+    <string name="localapps_loaded_count">已讀取 %1$d 個可啟動使用者應用程式</string>
+    <string name="localapps_op_read">讀取本機應用程式</string>
+    <string name="localapps_read_failed">讀取本機應用程式失敗</string>
+    <string name="localapps_confirm_read_permission">請確認系統允許讀取已安裝應用程式列表。</string>
+    <string name="localapps_unsupported_app">暫不支援該應用程式</string>
+    <string name="localapps_split_apk_hint">此應用程式可能是分割套件，目前僅支援單一 APK 的使用者應用程式。</string>
+    <string name="localapps_op_export">匯出本機應用程式</string>
+    <string name="localapps_export_failed">匯出應用程式失敗</string>
+    <string name="localapps_export_failed_hint">無法讀取此應用程式的安裝套件，或已被系統限制。</string>
+    <string name="localapps_install_success">%1$s 安裝完成</string>
+    <string name="localapps_op_install">安裝本機應用程式</string>
+    <string name="localapps_install_failed">安裝應用程式失敗</string>
+    <string name="localapps_install_failed_hint">請確認目標裝置仍保持連線，並允許安裝該應用程式。</string>
+
+    <!-- ViewModel operation status: shared transfer/install labels -->
+    <string name="common_transferring_arg">正在傳輸 %1$s</string>
+    <string name="common_installing_arg">正在安裝 %1$s</string>
+    <string name="common_exporting_arg">正在匯出 %1$s</string>
+    <string name="common_apk_install_success">APK 安裝完成</string>
+
+    <!-- ViewModel operation status: Remote control -->
+    <string name="remote_key_power">電源</string>
+    <string name="remote_key_wakeup">喚醒</string>
+    <string name="remote_key_sleep">息屏</string>
+    <string name="remote_key_home">主頁</string>
+    <string name="remote_key_back">返回</string>
+    <string name="remote_key_menu">選單</string>
+    <string name="remote_key_up">上</string>
+    <string name="remote_key_down">下</string>
+    <string name="remote_key_left">左</string>
+    <string name="remote_key_right">右</string>
+    <string name="remote_key_center">確認</string>
+    <string name="remote_key_volume_up">音量+</string>
+    <string name="remote_key_volume_down">音量-</string>
+    <string name="remote_key_mute">靜音</string>
+    <string name="remote_key_play_pause">播放/暫停</string>
+    <string name="remote_key_previous">上一首</string>
+    <string name="remote_key_next">下一首</string>
+    <string name="remote_sending">正在傳送 %1$s</string>
+    <string name="remote_sent">已傳送：%1$s</string>
+    <string name="remote_send_failed">按鍵傳送失敗</string>
+    <string name="remote_key_control_blocked">目標裝置禁止 ADB 按鍵控制，請檢查開發者選項中的安全偵錯設定。</string>
+    <string name="remote_confirm_connected">請確認目標裝置仍保持連線。</string>
+
+    <!-- ViewModel operation status: Online download -->
+    <string name="download_mode_install_apk">下載 APK 並安裝</string>
+    <string name="download_mode_push_file">下載檔案並推送</string>
+    <string name="download_cannot_start">無法開始下載</string>
+    <string name="download_check_url_path">請先檢查下載連結和目標路徑。</string>
+    <string name="download_preparing">正在準備下載</string>
+    <string name="download_waiting_filename">等待取得檔名\u2026</string>
+    <string name="download_op_download">下載檔案</string>
+    <string name="download_canceled">下載已取消</string>
+    <string name="download_canceled_hint">可以修改連結或目標路徑後重新開始。</string>
+    <string name="download_complete_installing_apk">下載完成，正在安裝 APK</string>
+    <string name="download_complete_pushing">下載完成，正在推送檔案</string>
+    <string name="download_pushing_file">正在推送檔案</string>
+    <string name="download_finishing_push">正在完成推送</string>
+    <string name="download_push_complete">檔案推送完成</string>
+    <string name="download_pushed_to">檔案已推送到 %1$s</string>
+
+    <!-- ViewModel operation status: File transfer -->
+    <string name="files_items_count">%1$d 項</string>
+    <string name="files_path_empty">路徑不能為空</string>
+    <string name="files_cannot_create_folder">無法新建資料夾</string>
+    <string name="files_folder_name_invalid">名稱不能為空，也不能包含路徑分隔符。</string>
+    <string name="files_creating_folder">正在新建 %1$s</string>
+    <string name="files_folder_created">資料夾已建立</string>
+    <string name="files_create_failed">新建失敗</string>
+    <string name="files_confirm_dir_writable">請確認目錄可寫。</string>
+    <string name="files_cannot_rename">無法重新命名</string>
+    <string name="files_select_exactly_one">請先選中恰好 1 個專案。</string>
+    <string name="files_rename_name_invalid">名稱不能為空，也不能包含路徑分隔符</string>
+    <string name="files_renaming">正在重新命名</string>
+    <string name="files_renamed_to">已重新命名為 %1$s</string>
+    <string name="files_confirm_name_available">請確認名稱可用。</string>
+    <string name="files_deleting_count">正在刪除 %1$d 項</string>
+    <string name="files_deleted_count">已刪除 %1$d 項</string>
+    <string name="files_delete_incomplete">刪除未完成</string>
+    <string name="files_no_file_selected">未選擇檔案</string>
+    <string name="files_select_files_hint">點選一個或多個檔案，再傳到對面。</string>
+    <string name="files_uploaded_count">已上傳 %1$d 個檔案</string>
+    <string name="files_downloaded_count">已下載 %1$d 個檔案</string>
+    <string name="files_transfer_canceled">已取消傳輸</string>
+    <string name="files_transfer_interrupted">傳輸中斷</string>
+    <string name="files_check_connection_hint">請檢查連線與目標路徑後重試。</string>
+    <string name="files_local_file_missing">本機檔案不存在：%1$s</string>
+    <string name="files_uploading_progress">上傳 %1$d/%2$d \u00b7 %3$s</string>
+    <string name="files_uploading_short">上傳 %1$d/%2$d</string>
+    <string name="files_upload_finishing">完成 %1$d/%2$d</string>
+    <string name="files_downloading_progress">下載 %1$d/%2$d \u00b7 %3$s</string>
+    <string name="files_cannot_read_local_dir">無法讀取本機目錄</string>
+    <string name="files_grant_storage_permission">請授予儲存權限。</string>
+
+    <!-- 系统状态 -->
+    <string name="status_title">系統狀態</string>
+    <string name="status_refresh_desc">重新整理狀態</string>
+    <string name="status_updated_at">更新時間：%1$s</string>
+    <string name="status_no_data">暫無狀態資料</string>
+    <string name="status_connect_hint">連線裝置後檢視系統狀態</string>
+    <string name="status_failed">取得系統狀態失敗</string>
+    <string name="status_loading">正在採集系統狀態\u2026</string>
+
+    <string name="status_network">網路狀態</string>
+    <string name="status_battery">電池狀態</string>
+    <string name="status_storage">儲存狀態</string>
+    <string name="status_cpu">CPU 使用率</string>
+    <string name="status_memory">記憶體使用率</string>
+    <string name="status_brightness">螢幕亮度</string>
+    <string name="status_system_time">系統時間</string>
+    <string name="status_current_app">目前執行應用程式</string>
+    <string name="status_app_processes">應用程式處理程序</string>
+    <string name="status_system_processes">系統處理程序</string>
+    <string name="status_running_services">目前執行服務</string>
+
+    <string name="status_battery_charging">充電中</string>
+    <string name="status_battery_discharging">放電中</string>
+    <string name="status_battery_not_charging">未充電</string>
+    <string name="status_battery_full">已充滿</string>
+    <string name="status_battery_format">%1$s%%，%2$s</string>
+    <string name="status_no_active_network">無活動網路</string>
+    <string name="status_storage_format">已用 %1$s / %2$s（%3$s）</string>
+    <string name="status_memory_format">已用 %1$s / %2$s（%3$s）</string>
+    <string name="status_brightness_format">%1$d / 255（%2$d%%）</string>
+    <string name="status_processes_format">%1$d 個處理程序</string>
+    <string name="status_services_format">%1$d 個服務</string>
+
+    <!-- 应用批量操作 -->
+    <string name="apps_select_mode_desc">進入多選模式</string>
+    <string name="apps_batch_uninstall">批次解除安裝</string>
+    <string name="apps_batch_export">批次匯出</string>
+    <string name="apps_batch_cancel">取消多選</string>
+    <string name="apps_selected_count">已選 %1$d 個</string>
+    <string name="apps_batch_uninstall_title">解除安裝選中的 %1$d 個應用程式？</string>
+    <string name="apps_batch_uninstall_message">選中的應用程式將從目標裝置移除。</string>
+    <string name="apps_batch_export_title">匯出選中的 %1$d 個應用程式？</string>
+    <string name="apps_batch_export_message">選中的 APK 檔案將儲存到下載目錄。</string>
+    <string name="apps_batch_processing">正在處理 %1$d/%2$d</string>
+    <string name="apps_batch_complete">批次操作完成：%1$d 個成功，%2$d 個失敗</string>
+
+    <!-- 遥控器自定义按键 -->
+    <string name="remote_custom_keys_title">自訂按鍵</string>
+    <string name="remote_add_custom_key">新增自訂按鍵</string>
+    <string name="remote_custom_key_hint">用逗號分隔按鍵，支援 KEYCODE_HOME、HOME 或數字鍵碼（如 3）。例如 HOME,HOME 或 POWER,VOLUME_DOWN</string>
+    <string name="remote_custom_key_label">自訂按鍵</string>
+    <string name="remote_custom_key_saved">自訂按鍵已儲存</string>
+    <string name="remote_custom_key_invalid">按鍵名稱或組合無效</string>
+    <string name="remote_clear_custom_keys">清空自訂按鍵</string>
+    <string name="remote_delete_custom_key">刪除</string>
+    <string name="remote_custom_key_empty">暫無自訂按鍵</string>
+
+    <!-- Shell 命令收藏 -->
+    <string name="shell_favorites_title">收藏</string>
+    <string name="shell_add_favorite">加入收藏</string>
+    <string name="shell_remove_favorite">取消收藏</string>
+    <string name="shell_no_favorites">暫無收藏指令</string>
+    <string name="shell_favorite_added">已加入收藏</string>
+    <string name="shell_favorite_removed">已取消收藏</string>
+    <string name="shell_favorites_hint">點選星標可收藏常用指令</string>
+
+    <!-- 文件多选传输 -->
+    <string name="files_select_all_desc">全選</string>
+    <string name="files_upload_selected">上傳選中項</string>
+    <string name="files_download_selected">下載選中項</string>
+    <string name="files_transfering">正在傳輸 %1$d 項</string>
+
+    <!-- 断点续传 -->
+    <string name="download_resume">繼續下載</string>
+    <string name="download_resuming">正在繼續下載\u2026</string>
+    <string name="download_cannot_resume">伺服器不支援斷點續傳</string>
+    <string name="download_file_exists">檔案已存在，是否繼續下載？</string>
+    <string name="download_file_exists_yes">繼續</string>
+    <string name="download_file_exists_no">重新下載</string>
+
+    <!-- 一键开启 5555 无线 ADB 常连端口 (1.0.1) -->
+    <string name="action_adb_5555">開啟ADB TCP通訊埠</string>
+    <string name="adb_5555_desc">開啟裝置 5555 無線 ADB 常駐通訊埠</string>
+    <string name="adb_5555_running">正在開啟裝置 %1$d 通訊埠\u2026</string>
+    <string name="adb_5555_reconnecting">adbd 正在重新開機，正在自動連線 %1$s\u2026</string>
+    <string name="adb_5555_success">%2$d 通訊埠已開啟，已自動連線到 %1$s</string>
+    <string name="adb_5555_triggered">指令已下發，自動重連未成功，請手動連線 %1$s</string>
+    <string name="adb_5555_connect_first">請先連線裝置</string>
+    <string name="adb_5555_no_ip">指令已傳送，但未能取得裝置 IP，請用裝置 IP:%1$d 手動連線</string>
+    <string name="adb_5555_switch_failed">切換裝置到 TCP 模式失敗</string>
+
+    <!-- 文件快捷操作 (1.0.1) -->
+    <string name="action_push_to_device">上傳到裝置</string>
+    <string name="action_pull_from_device">從裝置拉取</string>
+    <string name="action_storage_overview">儲存空間</string>
+
+    <!-- 存储空间概览 -->
+    <string name="storage_overview_title">儲存空間概覽</string>
+    <string name="storage_overview_empty">暫無儲存資訊</string>
+    <string name="storage_overview_scanning">正在讀取儲存資訊\u2026</string>
+
+    <!-- 扫码配对 (1.0.1) -->
+    <string name="qr_scan_title">掃碼連線</string>
+    <string name="qr_scan_desc">將相機對準被分享的連線二維碼</string>
+    <string name="qr_scan_permission_title">需要相機權限</string>
+    <string name="qr_scan_permission_message">掃描連線二維碼需要使用相機。</string>
+    <string name="qr_scan_permission_denied">相機權限被拒絕</string>
+    <string name="qr_scan_invalid">不是有效的連線二維碼</string>
+    <string name="qr_scan_close">關閉</string>
+    <string name="qr_scan_connecting">正在連線 %1$s\u2026</string>
+    <string name="qr_scan_connect_success">已連線 %1$s</string>
+
+    <!-- 存储空间概览（1.0.1 重做） -->
+    <string name="storage_section_user">使用者資料</string>
+    <string name="storage_of_total_format">/ %1$s</string>
+    <string name="storage_free_format">剩餘 %1$s</string>
+    <string name="storage_cat_images">圖片</string>
+    <string name="storage_cat_videos">影片</string>
+    <string name="storage_cat_audio">音訊</string>
+    <string name="storage_cat_documents">文件</string>
+    <string name="storage_cat_downloads">下載</string>
+    <string name="storage_cat_apk">安裝套件</string>
+    <string name="storage_cat_archives">壓縮包</string>
+    <string name="storage_cat_other">其他檔案</string>
+
+    <!-- 设备文件 / 拉取（1.0.1） -->
+    <string name="device_files_title">從裝置拉取</string>
+    <string name="device_files_up">上一級</string>
+    <string name="device_files_empty">空資料夾</string>
+    <string name="device_files_select_first">請先選擇檔案</string>
+    <string name="device_files_pull_selected">拉取所選（%1$d）</string>
+    <string name="device_files_pulling">正在拉取\u2026</string>
+    <string name="device_files_pull_done">已拉取 %1$d 個檔案到 Download</string>
+    <string name="device_files_pull_partial">成功 %1$d 個，失敗 %2$d 個</string>
+
+    <!-- 上传到设备（1.0.1） -->
+    <string name="upload_title">上傳到裝置</string>
+    <string name="upload_subtitle">檔案將儲存到 /sdcard/Uploads</string>
+    <string name="upload_pick">從本機選擇檔案</string>
+    <string name="upload_no_items">尚未選擇檔案</string>
+    <string name="upload_state_pending">待上傳</string>
+    <string name="upload_state_uploading">上傳中\u2026</string>
+    <string name="upload_state_done">完成</string>
+    <string name="upload_state_failed">失敗</string>
+    <string name="upload_done">已上傳 %1$d 個檔案</string>
+    <string name="upload_partial">成功 %1$d 個，失敗 %2$d 個</string>
+
+
+    <string name="settings_contact_copied">已複製郵箱</string>
+    <string name="settings_github_mirror_title">GitHub 鏡像站</string>
+    <string name="settings_github_mirror_desc">加速說明文件取得與更新檢查（不內建鏡像）</string>
+    <string name="settings_github_mirror_placeholder">mirror.example.com</string>
+    <string name="settings_github_mirror_hint">只填網域，不要帶 http:// 或 https://</string>
+    <string name="settings_mirror_error_scheme">不要填寫 http:// 或 https://，只填網域</string>
+    <string name="settings_mirror_error_invalid">鏡像站格式無效，只填網域（可帶通訊埠），不要包含路徑或空格</string>
+    <string name="settings_mirror_advanced_show">進階設定選項</string>
+    <string name="settings_mirror_advanced_hide">收起進階設定選項</string>
+    <string name="settings_mirror_advanced_desc">手動設定鏡像站的套用格式。{mirror} 為鏡像站網域，{path} 為原連結網域後的路徑。預設：一般連結 https://{mirror}/{path}，API 連結 https://{mirror}/api/{path}。</string>
+    <string name="settings_mirror_web_template_label">普通連結模板</string>
+    <string name="settings_mirror_api_template_label">API 模板</string>
+    <string name="settings_mirror_template_error">模板必須以 http:// 或 https:// 開頭，並同時包含 {mirror} 與 {path}</string>
+    <string name="settings_mirror_reset">重設</string>
+    <string name="settings_user_guide_title">使用者指南</string>
+    <string name="settings_user_guide_desc">線上取得最新使用說明</string>
+    <string name="user_guide_title">使用者指南</string>
+    <string name="user_guide_loading">正在載入指南…</string>
+    <string name="user_guide_failed">指南載入失敗</string>
+    <string name="user_guide_retry">重試</string>
+    <string name="user_guide_empty">暫無指南內容</string>
+    <string name="user_guide_offline_refresh_failed">線上重新整理失敗，目前顯示本機快取</string>
+
+    <string name="action_adb_shell">ADB Shell</string>
+    <string name="adb_5555_dialog_title">開啟 ADB TCP 通訊埠</string>
+    <string name="adb_5555_dialog_desc">輸入要開啟的 ADB 遠端通訊埠（1~65535）。裝置會短暫斷開並自動重連，請保持同一區域網路。</string>
+    <string name="adb_5555_port_label">通訊埠</string>
+    <string name="adb_5555_port_error">通訊埠範圍應為 1~65535</string>
+    <string name="adb_shell_title">ADB Shell</string>
+    <string name="adb_shell_command_label">ADB 指令</string>
+    <string name="adb_shell_placeholder">例如 adb tcpip 5555</string>
+    <string name="adb_shell_unsupported_command">不支援的指令：%1$s</string>
+    <string name="adb_shell_supported_commands">可用指令：devices、connect、disconnect、tcpip、shell、reboot、root、unroot、remount、install、uninstall、push、pull、pair、logcat、version、get-state、get-serialno</string>
+    <string name="adb_shell_no_device">目前沒有已連線的裝置</string>
+    <string name="adb_shell_connect_first">請先在首頁連線裝置。</string>
+    <string name="adb_shell_connected">已連線 %1$s</string>
+    <string name="adb_shell_disconnected">已斷開目前 ADB 連線</string>
+    <string name="adb_shell_tcpip_switched">已將 ADB TCP 通訊埠切換為 %1$d，裝置將斷開，請稍後重新連線</string>
+    <string name="adb_shell_reboot_sent">已傳送重新開機指令（%1$s）</string>
+    <string name="adb_shell_reboot_usage">用法：adb reboot [bootloader|recovery|fastboot|sideload]</string>
+    <string name="adb_shell_invalid_reboot_mode">不支援的重新開機模式：%1$s</string>
+    <string name="adb_shell_command_sent">指令已傳送</string>
+    <string name="adb_shell_installed">安裝成功</string>
+    <string name="adb_shell_uninstalled">解除安裝成功</string>
+    <string name="adb_shell_pushed">已推送至 %1$s</string>
+    <string name="adb_shell_pulled">已下載至 %1$s</string>
+    <string name="adb_shell_paired">配對成功</string>
+    <string name="adb_shell_local_file_not_found">本機檔案不存在：%1$s</string>
+    <string name="adb_shell_local_path_hint">請填寫裝置上的完整絕對路徑，例如 /sdcard/Download/app.apk</string>
+    <string name="adb_shell_missing_argument">指令缺少參數：%1$s</string>
+    <string name="adb_shell_invalid_address">位址格式無效：%1$s（應為 host 或 host:port）</string>
+    <string name="adb_shell_connect_example">用法：adb connect 192.168.1.10:5555</string>
+    <string name="adb_shell_pair_usage">用法：adb pair 192.168.1.10:37000 123456</string>
+    <string name="adb_shell_usage_install">install [-r] &lt;apk 路徑></string>
+    <string name="adb_shell_usage_uninstall">uninstall &lt;套件名稱></string>
+    <string name="adb_shell_usage_push">push &lt;本機路徑> &lt;裝置路徑></string>
+    <string name="adb_shell_usage_pull">pull &lt;裝置路徑> &lt;本機路徑></string>
+    <string name="adb_shell_usage_pair">pair &lt;host[:port]> &lt;配對碼></string>
+
+    <string name="files_open_with_title">開啟方式</string>
+    <string name="files_open_with_search">搜尋應用程式</string>
+    <string name="files_open_with_search_hint">搜尋應用程式名稱</string>
+    <string name="files_open_with_empty">沒有可用的應用程式</string>
+    <string name="files_open_failed">無法開啟檔案</string>
+    <string name="files_open_no_app_hint">沒有找到可以開啟該檔案的應用程式。</string>
+    <string name="files_remote_open_title">下載並開啟</string>
+    <string name="files_remote_open_message">檔案位於 ADB 裝置上，需要先下載到快取目錄才能開啟：\n\n%1$s</string>
+    <string name="files_remote_open_confirm">下載並開啟</string>
+    <string name="files_transfer_upload_title">上傳中</string>
+    <string name="files_transfer_download_title">下載中</string>
+    <string name="files_transfer_waiting">等待前面的任務完成…</string>
+    <string name="files_transfer_cancel">取消任務</string>
+    <string name="files_transfer_hide">隱藏（後臺繼續）</string>
+    <string name="files_transfer_close">關閉</string>
+    <string name="files_transfer_retry">重試</string>
+    <string name="files_transfer_retry_hint">點選“重試”將從頭開始傳輸此任務。</string>
+    <string name="files_transfer_failed_title">傳輸失敗</string>
+    <string name="files_transfer_files_progress">檔案 %1$d/%2$d</string>
+    <string name="files_transfer_speed_format">%1$s/s</string>
+    <string name="files_transfer_list_title">傳輸任務</string>
+    <string name="files_transfer_list_desc">檢視所有傳輸任務</string>
+    <string name="files_transfer_clear_finished">清除已結束</string>
+    <string name="files_transfer_empty">暫無傳輸任務</string>
+    <string name="files_transfer_status_queued">排隊中</string>
+    <string name="files_transfer_status_running">傳輸中</string>
+    <string name="files_transfer_status_completed">已完成</string>
+    <string name="files_transfer_status_failed">失敗</string>
+    <string name="files_transfer_status_canceled">已取消</string>
+    <string name="files_transfer_view">檢視</string>
+    <string name="adb_shell_invalid_port">通訊埠無效，應為 1~65535，例如 adb tcpip 5555</string>
+    <string name="fb_flash">刷入映像檔</string>
+    <string name="fb_boot">啟動映像檔</string>
+    <string name="fb_archive">韌體 ZIP</string>
+    <string name="fb_slot">插槽管理</string>
+    <string name="fb_images">映像檔操作</string>
+    <string name="fb_device">裝置管理</string>
+    <string name="fb_choose_image">選擇映像檔</string>
+    <string name="fb_choose_zip">選擇 ZIP</string>
+    <string name="fb_partition">分割區名稱</string>
+    <string name="fb_slot_default">裝置預設插槽</string>
+    <string name="fb_confirm_flash">確認要將映像檔刷入 %1$s 嗎？</string>
+    <string name="fb_confirm_boot">要啟動所選的映像檔嗎？</string>
+    <string name="fb_start">開始</string>
+    <string name="fb_action_cancelled">操作已取消。</string>
+    <string name="fb_action_failed">操作失敗</string>
+    <string name="fb_read_file_failed">無法讀取所選檔案</string>
+    <string name="fb_open_image_failed">無法開啟所選映像檔</string>
+    <string name="fb_image_empty">所選映像檔為空</string>
+    <string name="fb_preparing">正在準備…</string>
+    <string name="fb_file_empty">尚未選擇檔案</string>
+    <string name="fb_open">操作</string>
+    <string name="fb_archive_empty">此壓縮檔中沒有檔案</string>
+    <string name="fb_select_slot">選擇目標插槽</string>
+    <string name="fb_current_slot">目前插槽：%1$s</string>
+    <string name="fb_slot_confirm">要將使用中的插槽切換為 %1$s 嗎？</string>
+    <string name="fb_invalid_partition">選擇 A 或 B 插槽時，請輸入不含插槽後綴的分割區名稱。</string>
+    <string name="fb_done">關閉</string>
+    <string name="fb_cancelled_partial">已取消。先前送出的稀疏映像片段可能已寫入。</string>
+    <string name="fb_progress">傳輸：%1$d%% · %2$s/s</string>
+    <string name="fb_export">儲存到本機</string>
+    <string name="fb_exported">檔案已儲存。</string>
+    <string name="fb_export_incomplete">檔案匯出被中斷或失敗，目的地的檔案可能不完整。</string>
+</resources>

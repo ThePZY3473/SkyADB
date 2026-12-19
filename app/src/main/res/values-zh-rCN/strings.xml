@@ -4,7 +4,8 @@
 
     <!-- Language -->
     <string name="language_follow_system">系统</string>
-    <string name="language_chinese">中文</string>
+    <string name="language_chinese">简体中文</string>
+    <string name="language_chinese_traditional">繁體中文</string>
     <string name="language_english">English</string>
     <string name="settings_language">语言</string>
     <string name="settings_language_desc">默认跟随系统，也可手动选择</string>
@@ -262,6 +263,24 @@
     <string name="shell_command_label">Shell 命令</string>
     <string name="shell_command_placeholder">例如 getprop ro.product.model</string>
     <string name="fastboot_console_title">Fastboot 命令</string>
+    <string name="fastboot_summary_title">设备摘要</string>
+    <string name="fastboot_connected">Fastboot 已连接</string>
+    <string name="fastboot_refresh_summary">刷新设备摘要</string>
+    <string name="fastboot_copy_summary">复制设备摘要</string>
+    <string name="fastboot_summary_failed">读取设备摘要失败</string>
+    <string name="fastboot_not_provided">设备未提供</string>
+    <string name="fastboot_product">产品型号</string>
+    <string name="fastboot_serial">序列号</string>
+    <string name="fastboot_bootloader_version">Bootloader 版本</string>
+    <string name="fastboot_slot">当前槽位</string>
+    <string name="fastboot_mode">运行模式</string>
+    <string name="fastboot_reboot_to">重启到</string>
+    <string name="fastboot_reboot_system">正常系统</string>
+    <string name="fastboot_reboot_bootloader">Bootloader</string>
+    <string name="fastboot_reboot_recovery">Recovery</string>
+    <string name="fastboot_reboot_fastbootd">fastbootd</string>
+    <string name="fastboot_reboot_sent">重启指令已确认，设备切换模式后请在首页重新连接。</string>
+    <string name="fastboot_command_done">Fastboot 命令执行完成</string>
     <string name="fastboot_command_placeholder">例如 fastboot getvar product</string>
     <string name="adb_command_input_hint">可直接输入 Shell 命令，也可粘贴带 adb shell 前缀的命令。</string>
     <string name="fastboot_command_input_hint">支持 fastboot getvar product 或 getvar:product。</string>
@@ -678,6 +697,9 @@
     <string name="diag_op_enable_tcp_port">开启 TCP 端口</string>
     <string name="diag_op_usb_otg_connect">USB OTG 连接</string>
     <string name="diag_op_fastboot_command">Fastboot 命令</string>
+    <string name="diag_op_fastboot_image">Fastboot 镜像刷写或启动</string>
+    <string name="diag_op_fastboot_pull">Fastboot 分区传输</string>
+    <string name="diag_op_fastboot_reboot">重启设备</string>
     <string name="diag_op_wireless_pair">无线配对</string>
     <string name="diag_op_refresh_device_info">刷新设备信息</string>
     <string name="diag_op_run_shell">执行 Shell</string>
@@ -724,6 +746,7 @@
 
     <!-- ViewModel operation status: Device -->
     <string name="device_no_device_selected">未选择设备</string>
+    <string name="device_rebooting">正在发送重启命令…</string>
     <string name="device_refreshing">正在刷新设备信息</string>
     <string name="device_refresh_success">设备信息已更新</string>
 
@@ -1169,4 +1192,36 @@
     <string name="files_transfer_status_canceled">已取消</string>
     <string name="files_transfer_view">查看</string>
     <string name="adb_shell_invalid_port">端口无效，应为 1~65535，例如 adb tcpip 5555</string>
+    <string name="fb_flash">刷写镜像</string>
+    <string name="fb_boot">启动镜像</string>
+    <string name="fb_archive">固件 ZIP</string>
+    <string name="fb_slot">槽位管理</string>
+    <string name="fb_images">镜像操作</string>
+    <string name="fb_device">设备管理</string>
+    <string name="fb_choose_image">选择镜像</string>
+    <string name="fb_choose_zip">选择 ZIP</string>
+    <string name="fb_partition">分区名称</string>
+    <string name="fb_slot_default">设备默认槽位</string>
+    <string name="fb_confirm_flash">确认将镜像刷写到 %1$s？</string>
+    <string name="fb_confirm_boot">确认启动选中的镜像？</string>
+    <string name="fb_start">开始</string>
+    <string name="fb_action_cancelled">操作已取消。</string>
+    <string name="fb_action_failed">操作失败</string>
+    <string name="fb_read_file_failed">无法读取所选文件</string>
+    <string name="fb_open_image_failed">无法打开所选镜像</string>
+    <string name="fb_image_empty">所选镜像为空</string>
+    <string name="fb_preparing">正在准备…</string>
+    <string name="fb_file_empty">未选择文件</string>
+    <string name="fb_open">操作</string>
+    <string name="fb_archive_empty">压缩包内没有文件</string>
+    <string name="fb_select_slot">选择目标槽位</string>
+    <string name="fb_current_slot">当前槽位：%1$s</string>
+    <string name="fb_slot_confirm">确认将活动槽位切换到 %1$s？</string>
+    <string name="fb_invalid_partition">选择 A 或 B 槽位时，请输入不带槽位后缀的分区名。</string>
+    <string name="fb_done">关闭</string>
+    <string name="fb_cancelled_partial">已取消，此前已发送的稀疏分片可能已经写入设备。</string>
+    <string name="fb_progress">传输进度：%1$d%% · %2$s/s</string>
+    <string name="fb_export">保存到本机</string>
+    <string name="fb_exported">文件已保存。</string>
+    <string name="fb_export_incomplete">文件导出被中断或失败，目标文件可能不完整。</string>
 </resources>

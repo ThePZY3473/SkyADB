@@ -8,9 +8,6 @@
 -keep class com.flyfishxu.** { *; }
 -dontwarn com.flyfishxu.**
 
--keep class io.github.rohitverma882.** { *; }
--dontwarn io.github.rohitverma882.**
-
 -dontwarn okhttp3.**
 -dontwarn okio.**
 -dontwarn org.bouncycastle.**

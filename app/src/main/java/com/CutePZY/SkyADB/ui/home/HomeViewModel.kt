@@ -67,16 +67,22 @@ class HomeViewModel(
         viewModelScope.launch {
             AppServices.usbOtgActions.events.collect { event ->
                 when (event) {
-                    is UsbPermissionEvent.Granted -> connectUsbOtg(event.deviceName)
+                    is UsbPermissionEvent.Granted -> {
+                        if (state.value.connectingUsbDeviceName == event.deviceName) {
+                            connectUsbOtg(event.deviceName)
+                        }
+                    }
                     is UsbPermissionEvent.Denied -> {
-                        state.value = state.value.copy(
-                            connectingUsbDeviceName = null,
-                            connectEnabled = true,
-                            operationStatus = OperationStatus.Failed(
-                                text = appString(R.string.home_usb_permission_denied),
-                                suggestion = appString(R.string.home_usb_permission_hint),
-                            ),
-                        )
+                        if (state.value.connectingUsbDeviceName == event.deviceName) {
+                            state.value = state.value.copy(
+                                connectingUsbDeviceName = null,
+                                connectEnabled = true,
+                                operationStatus = OperationStatus.Failed(
+                                    text = appString(R.string.home_usb_permission_denied),
+                                    suggestion = appString(R.string.home_usb_permission_hint),
+                                ),
+                            )
+                        }
                     }
                     is UsbPermissionEvent.Detached -> onUsbDeviceDetached(event.deviceName)
                 }

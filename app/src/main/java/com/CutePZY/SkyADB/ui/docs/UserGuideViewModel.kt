@@ -53,7 +53,7 @@ class UserGuideViewModel(
         load(language)
     }
 
-    /** Reload when the app language switches between Chinese and English documents. */
+    /** Reload when the app language switches between Chinese, Traditional Chinese and English documents. */
     fun syncLanguage(localeTag: String = localeTagProvider()) {
         val language = documentLanguage(localeTag)
         if (language == loadedLanguage) return
@@ -62,15 +62,26 @@ class UserGuideViewModel(
     }
 
     private fun documentLanguage(localeTag: String = localeTagProvider()): String =
-        if (localeTag.startsWith("zh", ignoreCase = true)) "zh" else "en"
+        when (AppLanguage.fromLanguageTag(localeTag)) {
+            AppLanguage.ChineseTraditional -> "zh-TW"
+            AppLanguage.Chinese -> "zh"
+            else -> "en"
+        }
 
     private fun cacheFile(language: String): File {
-        val name = if (language == "zh") "guide.md" else "guide-en.md"
+        val name = when (language) {
+            "zh" -> "guide.md"
+            "zh-TW" -> "guide-zh-TW.md"
+            else -> "guide-en.md"
+        }
         return File(AppServices.context.filesDir, "user_guide/$name")
     }
 
-    private fun guideUrl(language: String): String =
-        if (language == "zh") GuideZhUrl else GuideEnUrl
+    private fun guideUrl(language: String): String = when (language) {
+        "zh" -> GuideZhUrl
+        "zh-TW" -> GuideZhTwUrl
+        else -> GuideEnUrl
+    }
 
     private fun load(language: String) {
         val generation = ++loadGeneration
@@ -146,5 +157,7 @@ class UserGuideViewModel(
             "https://github.com/ThePZY3473/SkyADB/raw/main/docs/guide.md"
         private const val GuideEnUrl =
             "https://github.com/ThePZY3473/SkyADB/raw/main/docs/guide-en.md"
+        private const val GuideZhTwUrl =
+            "https://github.com/ThePZY3473/SkyADB/raw/main/docs/guide-zh-TW.md"
     }
 }

@@ -54,6 +54,7 @@
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenLayout|screenSize|smallestScreenSize|keyboardHidden"
+            android:launchMode="singleTask"
             android:enableOnBackInvokedCallback="true"
             android:exported="true"
             android:theme="@style/Theme.Skyadb">

@@ -4,7 +4,8 @@
 
     <!-- Language -->
     <string name="language_follow_system">System</string>
-    <string name="language_chinese">Chinese</string>
+    <string name="language_chinese">Simplified Chinese</string>
+    <string name="language_chinese_traditional">Traditional Chinese</string>
     <string name="language_english">English</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_desc">Follow system or choose manually</string>
@@ -262,6 +263,24 @@
     <string name="shell_command_label">Shell command</string>
     <string name="shell_command_placeholder">e.g. getprop ro.product.model</string>
     <string name="fastboot_console_title">Fastboot commands</string>
+    <string name="fastboot_summary_title">Device summary</string>
+    <string name="fastboot_connected">Fastboot connected</string>
+    <string name="fastboot_refresh_summary">Refresh device summary</string>
+    <string name="fastboot_copy_summary">Copy device summary</string>
+    <string name="fastboot_summary_failed">Unable to read device summary</string>
+    <string name="fastboot_not_provided">Not provided</string>
+    <string name="fastboot_product">Product</string>
+    <string name="fastboot_serial">Serial number</string>
+    <string name="fastboot_bootloader_version">Bootloader version</string>
+    <string name="fastboot_slot">Active slot</string>
+    <string name="fastboot_mode">Mode</string>
+    <string name="fastboot_reboot_to">Reboot to</string>
+    <string name="fastboot_reboot_system">System</string>
+    <string name="fastboot_reboot_bootloader">Bootloader</string>
+    <string name="fastboot_reboot_recovery">Recovery</string>
+    <string name="fastboot_reboot_fastbootd">fastbootd</string>
+    <string name="fastboot_reboot_sent">Reboot command accepted. Reconnect from the home page after the device changes mode.</string>
+    <string name="fastboot_command_done">Fastboot command completed</string>
     <string name="fastboot_command_placeholder">e.g. fastboot getvar product</string>
     <string name="adb_command_input_hint">Accepts shell commands with or without the adb shell prefix.</string>
     <string name="fastboot_command_input_hint">Accepts fastboot getvar product or getvar:product.</string>
@@ -678,6 +697,9 @@
     <string name="diag_op_enable_tcp_port">Enable TCP port</string>
     <string name="diag_op_usb_otg_connect">USB OTG connect</string>
     <string name="diag_op_fastboot_command">Fastboot command</string>
+    <string name="diag_op_fastboot_image">Flash or boot Fastboot image</string>
+    <string name="diag_op_fastboot_pull">Transfer Fastboot partition</string>
+    <string name="diag_op_fastboot_reboot">Reboot device</string>
     <string name="diag_op_wireless_pair">Wireless pairing</string>
     <string name="diag_op_refresh_device_info">Refresh device info</string>
     <string name="diag_op_run_shell">Run Shell command</string>
@@ -724,6 +746,7 @@
 
     <!-- ViewModel operation status: Device -->
     <string name="device_no_device_selected">No device selected</string>
+    <string name="device_rebooting">Sending reboot command…</string>
     <string name="device_refreshing">Refreshing device info</string>
     <string name="device_refresh_success">Device info updated</string>
 
@@ -1169,4 +1192,36 @@
     <string name="files_transfer_status_canceled">Canceled</string>
     <string name="files_transfer_view">View</string>
     <string name="adb_shell_invalid_port">Invalid port; expected 1-65535, e.g. adb tcpip 5555</string>
+    <string name="fb_flash">Flash image</string>
+    <string name="fb_boot">Boot image</string>
+    <string name="fb_archive">Firmware ZIP</string>
+    <string name="fb_slot">Slot management</string>
+    <string name="fb_images">Images</string>
+    <string name="fb_device">Device management</string>
+    <string name="fb_choose_image">Choose image</string>
+    <string name="fb_choose_zip">Choose ZIP</string>
+    <string name="fb_partition">Partition name</string>
+    <string name="fb_slot_default">Device default</string>
+    <string name="fb_confirm_flash">Flash image to %1$s?</string>
+    <string name="fb_confirm_boot">Boot the selected image?</string>
+    <string name="fb_start">Start</string>
+    <string name="fb_action_cancelled">Operation cancelled.</string>
+    <string name="fb_action_failed">Operation failed</string>
+    <string name="fb_read_file_failed">Unable to read the selected file</string>
+    <string name="fb_open_image_failed">Unable to open the selected image</string>
+    <string name="fb_image_empty">The selected image is empty</string>
+    <string name="fb_preparing">Preparing…</string>
+    <string name="fb_file_empty">No file selected</string>
+    <string name="fb_open">Actions</string>
+    <string name="fb_archive_empty">No files in this archive</string>
+    <string name="fb_select_slot">Choose target slot</string>
+    <string name="fb_current_slot">Current slot: %1$s</string>
+    <string name="fb_slot_confirm">Switch active slot to %1$s?</string>
+    <string name="fb_invalid_partition">Enter a partition name without a slot suffix when selecting A or B.</string>
+    <string name="fb_done">Close</string>
+    <string name="fb_cancelled_partial">Cancelled. Earlier sparse pieces may already have been written.</string>
+    <string name="fb_progress">Transfer: %1$d%% · %2$s/s</string>
+    <string name="fb_export">Save to device</string>
+    <string name="fb_exported">File saved.</string>
+    <string name="fb_export_incomplete">File export was interrupted or failed; the destination may be incomplete.</string>
 </resources>

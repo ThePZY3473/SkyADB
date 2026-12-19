@@ -16,19 +16,26 @@ import com.CutePZY.SkyADB.model.AppInfo
 import com.CutePZY.SkyADB.model.ConnectionState
 import com.CutePZY.SkyADB.model.DeviceInfo
 import com.CutePZY.SkyADB.model.DeviceType
+import com.CutePZY.SkyADB.model.FastbootDeviceSummary
+import com.CutePZY.SkyADB.model.RebootMode
 import com.CutePZY.SkyADB.model.RemoteFileEntry
 import com.CutePZY.SkyADB.model.ShellCommandResult
 import com.CutePZY.SkyADB.usb.UsbOtgHost
 import com.CutePZY.SkyADB.usb.UsbOtgMode
 import java.io.File
+import java.io.FileInputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 interface AdbRepository {
     val recentDevices: Flow<List<AdbDevice>>
@@ -38,6 +45,25 @@ interface AdbRepository {
     /** 让设备 adbd 切换到 TCP 模式监听指定端口（等价于 `adb tcpip <port>`）。 */
     suspend fun enableTcpIp(port: Int): AdbOperationResult<String>
     suspend fun runFastbootCommand(command: String): AdbOperationResult<String>
+    suspend fun fastbootCommand(command: String, expectedSession: String): AdbOperationResult<String>
+    suspend fun fastbootImage(
+        action: String,
+        partition: String,
+        stream: FileInputStream,
+        size: Long,
+        maxChunkSize: Long?,
+        expectedSession: String,
+        onProgress: (Long, Long) -> Unit,
+    ): AdbOperationResult<String>
+    suspend fun fastbootPull(
+        action: String,
+        partition: String,
+        file: File,
+        expectedSession: String,
+        onProgress: (Long, Long) -> Unit,
+    ): AdbOperationResult<String>
+    suspend fun fastbootSummary(): AdbOperationResult<FastbootDeviceSummary>
+    suspend fun reboot(mode: RebootMode, deviceId: String): AdbOperationResult<String>
     suspend fun pair(host: String, port: Int, pairingCode: String): AdbOperationResult<Unit>
     suspend fun refreshDeviceInfo(): AdbOperationResult<DeviceInfo>
     suspend fun runShell(command: String): AdbOperationResult<ShellCommandResult>
@@ -77,6 +103,8 @@ class DefaultAdbRepository(
 ) : AdbRepository {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    /** 串行化 Fastboot 会话操作，避免刷新摘要、传输与断开并发访问同一个 USB 接口。 */
+    private val fastbootMutex = Mutex()
     private val recentDeviceState = MutableStateFlow(emptyList<AdbDevice>())
     private val deviceInfoState = MutableStateFlow(DeviceInfo())
 
@@ -163,10 +191,12 @@ class DefaultAdbRepository(
                 connectTimeoutMillis = settings.connectionTimeoutSeconds * 1_000,
                 socketTimeoutMillis = settings.commandTimeoutSeconds * 1_000,
             )
-            UsbOtgMode.Fastboot -> fastbootOtgManager.connect(
-                usbManager = usbOtgHost.usbManager(),
-                device = device,
-            )
+            UsbOtgMode.Fastboot -> fastbootMutex.withLock {
+                fastbootOtgManager.connect(
+                    usbManager = usbOtgHost.usbManager(),
+                    device = device,
+                )
+            }
         }
 
         if (result is AdbOperationResult.Success) {
@@ -206,15 +236,128 @@ class DefaultAdbRepository(
         return result.logFailure(DiagnosticModule.UsbOtg, appString(R.string.diag_op_usb_otg_connect), deviceName)
     }
 
-    override suspend fun runFastbootCommand(command: String): AdbOperationResult<String> {
-        if (kadbManager.sessionKind() != AdbSessionKind.UsbFastboot) {
-            return AdbOperationResult.Failure(
-                message = appString(R.string.repo_not_fastboot),
-                suggestion = appString(R.string.fastboot_connect_via_usb_otg_suggestion),
-            )
+    override suspend fun runFastbootCommand(command: String): AdbOperationResult<String> =
+        fastbootMutex.withLock {
+            if (kadbManager.sessionKind() != AdbSessionKind.UsbFastboot) {
+                return@withLock AdbOperationResult.Failure(
+                    message = appString(R.string.repo_not_fastboot),
+                    suggestion = appString(R.string.fastboot_connect_via_usb_otg_suggestion),
+                )
+            }
+            try {
+                fastbootOtgManager.sendCommand(command)
+                    .logFailure(DiagnosticModule.Fastboot, appString(R.string.diag_op_fastboot_command), command.take(80))
+            } finally {
+                clearClosedFastbootSession()
+            }
         }
-        return fastbootOtgManager.sendCommand(command)
-            .logFailure(DiagnosticModule.Fastboot, appString(R.string.diag_op_fastboot_command), command.take(80))
+
+    override suspend fun fastbootCommand(
+        command: String,
+        expectedSession: String,
+    ): AdbOperationResult<String> = fastbootMutex.withLock {
+        if (!matchesFastbootSession(expectedSession)) {
+            return@withLock notFastbootFailure()
+        }
+        try {
+            fastbootOtgManager.sendCommand(command)
+                .logFailure(DiagnosticModule.Fastboot, appString(R.string.diag_op_fastboot_command), command.take(80))
+        } finally {
+            clearClosedFastbootSession()
+        }
+    }
+
+    override suspend fun fastbootImage(
+        action: String,
+        partition: String,
+        stream: FileInputStream,
+        size: Long,
+        maxChunkSize: Long?,
+        expectedSession: String,
+        onProgress: (Long, Long) -> Unit,
+    ): AdbOperationResult<String> = fastbootMutex.withLock {
+        if (!matchesFastbootSession(expectedSession)) {
+            return@withLock notFastbootFailure()
+        }
+        try {
+            fastbootOtgManager.image(action, partition, stream, size, maxChunkSize, expectedSession, onProgress)
+                .logFailure(DiagnosticModule.Fastboot, appString(R.string.diag_op_fastboot_image), action)
+        } finally {
+            clearClosedFastbootSession()
+        }
+    }
+
+    override suspend fun fastbootPull(
+        action: String,
+        partition: String,
+        file: File,
+        expectedSession: String,
+        onProgress: (Long, Long) -> Unit,
+    ): AdbOperationResult<String> = fastbootMutex.withLock {
+        if (!matchesFastbootSession(expectedSession)) {
+            return@withLock notFastbootFailure()
+        }
+        try {
+            fastbootOtgManager.pull(action, partition, file, expectedSession, onProgress)
+                .logFailure(DiagnosticModule.Fastboot, appString(R.string.diag_op_fastboot_pull), action)
+        } finally {
+            clearClosedFastbootSession()
+        }
+    }
+
+    override suspend fun reboot(mode: RebootMode, deviceId: String): AdbOperationResult<String> =
+        fastbootMutex.withLock {
+            if (recentDeviceState.value.none { it.id == deviceId && it.connectionState == ConnectionState.Connected }) {
+                return@withLock AdbOperationResult.Failure(
+                    message = appString(R.string.kadb_not_connected),
+                    suggestion = appString(R.string.kadb_connect_before_shell_suggestion),
+                )
+            }
+            val result = when (kadbManager.sessionKind()) {
+                AdbSessionKind.UsbFastboot -> fastbootOtgManager.sendCommand(mode.fastbootCommand)
+                AdbSessionKind.Wifi, AdbSessionKind.UsbAdb -> kadbManager.reboot(mode.adbTarget)
+                AdbSessionKind.None -> return@withLock AdbOperationResult.Failure(
+                    message = appString(R.string.kadb_not_connected),
+                    suggestion = appString(R.string.kadb_connect_before_shell_suggestion),
+                )
+            }
+            if (result is AdbOperationResult.Success) {
+                withContext(NonCancellable) { disconnectLocked() }
+            } else {
+                clearClosedFastbootSession()
+                (result as? AdbOperationResult.Failure)?.let {
+                    alsoLog(DiagnosticModule.Fastboot, appString(R.string.diag_op_fastboot_reboot), mode.name)
+                }
+            }
+            result
+        }
+
+    override suspend fun fastbootSummary(): AdbOperationResult<FastbootDeviceSummary> =
+        fastbootMutex.withLock {
+            try {
+                fastbootOtgManager.readSummary()
+                    .logFailure(DiagnosticModule.Fastboot, appString(R.string.fastboot_summary_title))
+            } finally {
+                clearClosedFastbootSession()
+            }
+        }
+
+    private fun matchesFastbootSession(expectedSession: String): Boolean =
+        kadbManager.sessionKind() == AdbSessionKind.UsbFastboot &&
+            fastbootOtgManager.currentSessionId() == expectedSession
+
+    private fun notFastbootFailure() = AdbOperationResult.Failure(
+        message = appString(R.string.repo_not_fastboot),
+        suggestion = appString(R.string.fastboot_connect_via_usb_otg_suggestion),
+    )
+
+    private suspend fun clearClosedFastbootSession() {
+        if (
+            kadbManager.sessionKind() == AdbSessionKind.UsbFastboot &&
+            fastbootOtgManager.currentDeviceName() == null
+        ) {
+            withContext(NonCancellable) { disconnectLocked() }
+        }
     }
 
     override suspend fun pair(host: String, port: Int, pairingCode: String): AdbOperationResult<Unit> {
@@ -332,7 +475,9 @@ class DefaultAdbRepository(
             .logFailure(DiagnosticModule.Screenshot, appString(R.string.diag_op_screenshot))
     }
 
-    override suspend fun disconnect() {
+    override suspend fun disconnect() = fastbootMutex.withLock { disconnectLocked() }
+
+    private suspend fun disconnectLocked() {
         kadbManager.disconnect()
         fastbootOtgManager.disconnect()
         kadbManager.clearUsbFastbootSession()

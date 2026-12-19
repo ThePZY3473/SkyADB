@@ -4,7 +4,7 @@ SkyADB(CutePZY fork) 是一款运行在 Android 手机上的 ADB 调试与设备
 
 > 本项目 fork 自 [CN-QiuWan/SkyADB-Pro](https://github.com/CN-QiuWan/SkyADB-Pro)，其上游为 [sky22333/skyadb](https://github.com/sky22333/skyadb)。遵循 GPL-3.0 协议。
 
-本文档是 SkyADB 的用户文档中文版（[English version](guide-en.md)），应用内可在「设置 → 用户文档」在线查看（按应用语言自动获取中文版或英文版，联网获取，带本地缓存）。若应用内版本不是最新，可重新进入页面刷新。
+本文档是 SkyADB 的用户文档简体中文版（另有 [繁體中文版](guide-zh-TW.md)、[English version](guide-en.md)）。应用内可在「设置 → 用户文档」在线查看，按应用语言自动获取简体中文版、繁體中文版或英文版（联网获取，带本地缓存）。若应用内版本不是最新，可重新进入页面刷新。
 
 ---
 
@@ -14,6 +14,7 @@ SkyADB(CutePZY fork) 是一款运行在 Android 手机上的 ADB 调试与设备
   - [运行范围](#运行范围)
 - [2. 连接设备](#2-连接设备)
 - [3. 设备详情](#3-设备详情)
+  - [3.1 Fastboot 快捷操作](#31-fastboot-快捷操作)
 - [4. 屏幕工具](#4-屏幕工具)
 - [5. 应用管理](#5-应用管理)
 - [6. 文件管理](#6-文件管理)
@@ -77,12 +78,28 @@ sha256sum -c SkyADB-{版本}-release.apk.sha256
 
 ## 3. 设备详情
 
-连接成功后进入设备详情页，可查看设备名称、连接状态、品牌、型号、Android 版本、SDK、ABI、分辨率、电池等系统信息，并按分组进入各项工具：
+连接成功后进入设备详情页，可查看设备名称、连接状态与系统信息（品牌、型号、Android 版本、SDK、ABI、分辨率、电池；USB Fastboot 连接下则显示产品型号、序列号、Bootloader 版本、当前槽位与运行模式），并按分组进入各项工具：
 
 - **屏幕**：控制模式（镜像）、观看模式、截图、虚拟遥控器。
 - **应用**：应用管理、本机应用、安装 APK、在线下载。
 - **文件**：文件管理、上传到设备、从设备拉取、存储空间。
 - **系统**：开启 ADB TCP 端口、查看摄像头、媒体库、系统状态、系统日志、Shell、ADB Shell。
+
+点击已连接状态徽章会弹出重启菜单，可选择「正常系统」「Bootloader」「Recovery」或「fastbootd」；确认后应用发送对应的重启命令，并在成功后断开当前连接，设备切换模式后请回到首页重新连接。
+
+### 3.1 Fastboot 快捷操作
+
+通过 USB OTG 连接处于 Bootloader / Fastboot 模式的设备后，设备详情页会切换为 Fastboot 视图（摘要随系统信息展开，快捷操作分组随之替换）：
+
+- **设备摘要**：展开「系统信息」可查看 Fastboot 读取到的产品型号、序列号、Bootloader 版本、当前槽位与运行模式（Bootloader / fastbootd）；设备未提供某项时显示「设备未提供」。点击右上角刷新按钮可重新读取。
+- **镜像操作**：
+  - **刷写镜像**：选择本机镜像文件，填写分区名（可选设备默认 / A / B 槽位），确认后写入目标分区，并显示进度与速率；选择 A 或 B 槽位时分区名不要带槽位后缀。
+  - **启动镜像**：选择本机镜像文件并确认后临时启动，不写入设备存储。
+  - **固件 ZIP**：选择固件压缩包并浏览包内文件；每个条目可刷写镜像、启动镜像或保存到本机，刷写 / 启动前同样可设置分区与槽位，保存时需选择保存位置。
+- **设备管理**：
+  - **槽位管理**：查看当前活动槽位，选择 A 或 B 并确认后切换活动槽位，完成后自动刷新摘要；尚未选择或所选槽位与当前槽位相同时无法执行。
+  - **Fastboot 命令**：进入 Shell 页面，一次执行一条 Fastboot 协议命令，也可以粘贴带 `fastboot` 前缀的桌面客户端命令（见第 7.2 节）。
+- **确认与取消**：刷写、启动、槽位切换前都会弹出确认框；传输期间可取消，此前已经发送的分片可能已写入设备。固件 ZIP 的导出（保存到本机）被中断时，目标文件可能不完整。
 
 ---
 
@@ -172,7 +189,7 @@ sha256sum -c SkyADB-{版本}-release.apk.sha256
 
 「系统」分组里有两个名称相近但用途不同的入口：
 
-- **Shell**：在目标设备上执行命令（例如 `getprop ro.product.model`），显示输出、错误输出与退出码，支持历史记录和常用命令收藏；USB Fastboot 模式下可执行 Fastboot 命令。
+- **Shell**：在目标设备上执行命令（例如 `getprop ro.product.model`），显示输出、错误输出与退出码，支持历史记录和常用命令收藏；USB Fastboot 模式下可执行 Fastboot 命令（也可从设备详情页的「Fastboot 命令」快捷入口进入）。
 - **ADB Shell**：在主机侧执行常见的 `adb ...` 命令，由应用映射到内置的 kadb 会话能力，不依赖 adb 二进制或 adb server；支持历史记录和常用命令收藏。
 
 普通 Shell 支持直接粘贴桌面客户端形式的命令：
@@ -199,7 +216,7 @@ ADB Shell（主机侧）入口不受上述解析影响，仍支持第 9 节列�
 
 - 默认端口、连接超时、命令超时、扫描网段。
 - 状态刷新间隔。
-- 主题模式（跟随系统 / 浅色 / 深色）、语言（中文 / English）。
+- 主题模式（跟随系统 / 浅色 / 深色）、语言（跟随系统 / 简体中文 / 繁體中文 / English）。
 - 镜像画质（流畅 / 均衡 / 高清 / 自定义）、摄像头画质（分辨率 / 帧率 / 码率）。
 
 ### 8.2 更新与诊断
@@ -210,7 +227,7 @@ ADB Shell（主机侧）入口不受上述解析影响，仍支持第 9 节列�
 
 ### 8.3 用户文档与关于
 
-- **用户文档**：进入本文档的在线页面，根据当前应用语言加载中文版或英文版，支持滚动阅读；先展示对应语言的本地缓存，再后台刷新，加载失败时可重试。
+- **用户文档**：进入本文档的在线页面，根据当前应用语言加载简体中文版（`guide.md`）、繁體中文版（`guide-zh-TW.md`）或英文版（`guide-en.md`），支持滚动阅读；先展示对应语言的本地缓存，再后台刷新，加载失败时可重试。
 - **项目地址**：打开官方仓库 `https://github.com/ThePZY3473/SkyADB`（不受镜像站设置影响）。
 - **联系方式**：`CutePZY@qq.com`。长按可复制邮箱并提示「已复制邮箱」；点击不做任何操作。
 
@@ -322,7 +339,9 @@ export KEY_PASSWORD=password
 ./gradlew assembleRelease
 ```
 
-技术栈：Kotlin、Jetpack Compose + Material 3、Navigation Compose、Lifecycle ViewModel + StateFlow、Kotlin Coroutines / Flow、DataStore Preferences、Kadb 2.1.3、scrcpy-server 4.1、fastboot-java（USB OTG Fastboot）、OkHttp 5.3.2 / Okio、CameraX（扫码相机）、ZXing（二维码解析）、Timber、JUnit。
+仓库包含 `:app` 与 `:fastboot` 两个 Gradle 模块。
+
+技术栈：Kotlin、Jetpack Compose + Material 3、Navigation Compose、Lifecycle ViewModel + StateFlow、Kotlin Coroutines / Flow、DataStore Preferences、Kadb 2.1.3、scrcpy-server 4.1、内置 `:fastboot` 模块（fastboot-kt v1.0.3，移植自上游的 USB OTG Fastboot 实现）、OkHttp 5.3.2 / Okio、CameraX（扫码相机）、ZXing（二维码解析）、Timber、JUnit。
 
 目标设备应用名称 / 图标探针 `src/probe/java/SkyAppsProbe.java` 会在构建时自动编译并转为 `assets/probe/classes.dex`（使用 Android SDK 的 `d8`），无需手动生成。
 
