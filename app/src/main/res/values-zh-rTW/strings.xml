@@ -477,14 +477,9 @@
     <string name="kadb_connect_before_push_suggestion">請先連線裝置，再推送檔案。</string>
     <string name="kadb_connect_before_pull_suggestion">請先連線裝置，再拉取檔案。</string>
     <string name="kadb_connect_before_mirror_suggestion">請先連線裝置，再啟動螢幕鏡射。</string>
-    <string name="kadb_connect_failed">連線失敗</string>
-    <string name="kadb_connect_failed_probe_suggestion">裝置已回應但指令執行失敗，請確認目標裝置已允許無線偵錯授權。</string>
     <string name="kadb_cannot_connect_device">無法連線到裝置</string>
     <string name="kadb_cannot_connect_suggestion">請確認裝置與本機處於同一網路、ADB 通訊埠正確，並已允許偵錯授權。</string>
-    <string name="kadb_adb_interface_not_found">未找到 ADB 介面</string>
-    <string name="kadb_adb_interface_suggestion">請確認目標裝置已開啟 USB 偵錯，且目前不是 Fastboot 模式。</string>
     <string name="kadb_usb_otg_connect_failed">USB OTG 連線失敗</string>
-    <string name="kadb_usb_otg_connect_suggestion">請確認目標裝置已允許 USB 偵錯授權，並重新插拔 OTG 線。</string>
     <string name="kadb_pair_failed">無線偵錯配對失敗</string>
     <string name="kadb_pair_failed_suggestion">請確認配對碼未過期，配對 IP 和配對通訊埠來自目標裝置的配對視窗。</string>
     <string name="kadb_command_failed">指令執行失敗</string>
@@ -523,11 +518,6 @@
     <string name="kadb_pull_suggestion">請確認裝置路徑存在，本機儲存位置可寫，並保持裝置連線。</string>
     <string name="kadb_screenshot_failed">截圖失敗</string>
     <string name="kadb_screenshot_suggestion">請確認裝置允許執行 screencap 指令。</string>
-    <string name="kadb_mirror_usb_unsupported">USB OTG 暫不支援螢幕鏡射</string>
-    <string name="kadb_mirror_usb_unsupported_suggestion">螢幕鏡射需要多路並行 ADB 連線，目前 USB OTG 僅支援單通道。請改用 Wi-Fi ADB 連線後再試。</string>
-    <string name="kadb_mirror_connect_failed">螢幕鏡射連線失敗</string>
-    <string name="kadb_mirror_restored_suggestion">請確認裝置仍保持連線，並重新嘗試進入螢幕鏡射。</string>
-    <string name="kadb_mirror_not_restored_suggestion">螢幕鏡射連線失敗，且無法恢復原來的連線，請重新連線裝置。</string>
 
     <!-- FastbootOtgManager -->
     <string name="fastboot_interface_not_found">未找到 Fastboot 介面</string>
@@ -569,17 +559,13 @@
     <string name="scrcpy_send_touch_failed">遠端觸控傳送失敗</string>
     <string name="scrcpy_send_key_failed">遠端按鍵傳送失敗</string>
     <string name="scrcpy_send_text_failed">無法傳送遠端文字</string>
+    <string name="scrcpy_audio_stream_error">無法使用音訊，影像仍持續播放</string>
     <string name="scrcpy_set_screen_power_failed">設定螢幕電源失敗</string>
     <string name="scrcpy_mirror_diagnostic_template">目前畫質：%1$s。啟動參數：%2$s。請重新進入螢幕鏡射；如果持續失敗，請切換到流暢畫質。</string>
     <string name="scrcpy_mirror_diagnostic_with_log">%1$s\nscrcpy server 日誌：\n%2$s</string>
-    <string name="scrcpy_audio_requires_connection">啟用音訊時需要 audio 連線</string>
     <string name="scrcpy_socket_connect_failed">無法連線 scrcpy socket：%1$s</string>
-    <string name="scrcpy_unsupported_codec">不支援的影片編碼：0x%1$s</string>
 
     <!-- UsbBulkChannel -->
-    <string name="usb_claim_interface_failed">無法佔用 USB 介面</string>
-    <string name="usb_bulk_endpoint_not_found">未找到 USB Bulk 端點</string>
-    <string name="usb_write_failed">USB 寫入失敗：%1$s</string>
 
     <!-- LocalFileManager -->
     <string name="files_dir_not_exist">目錄不存在</string>
@@ -608,7 +594,6 @@
     <string name="download_complete">下載完成</string>
 
     <!-- AndroidAdbMdnsDiscovery -->
-    <string name="discovery_start_failed">自動發現啟動失敗，可繼續使用網段掃描。</string>
     <string name="discovery_unavailable">自動發現不可用，可繼續使用網段掃描。</string>
 
     <!-- Device type / connection state labels -->
@@ -731,6 +716,7 @@
     <string name="diag_op_send_touch">傳送觸控</string>
     <string name="diag_op_send_key">傳送按鍵</string>
     <string name="diag_op_send_text">傳送文字</string>
+    <string name="diag_op_audio_stream">音訊串流</string>
     <string name="diag_op_set_screen_power">設定螢幕電源</string>
     <string name="diag_op_stop_mirror">停止螢幕鏡射</string>
     <string name="diag_op_read_system_logs">讀取系統日誌</string>

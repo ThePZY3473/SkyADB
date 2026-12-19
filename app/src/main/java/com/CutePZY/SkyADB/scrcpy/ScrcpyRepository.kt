@@ -51,6 +51,7 @@ class ScrcpyRepository(
         customOptions: ScrcpyOptions? = null,
         onVideoSize: (Int, Int) -> Unit,
         onStreamError: (Throwable) -> Unit = {},
+        onAudioError: (Throwable) -> Unit = {},
     ): AdbOperationResult<Unit> =
         withContext(Dispatchers.IO) {
             val token = generation.incrementAndGet()
@@ -92,6 +93,18 @@ class ScrcpyRepository(
                                     )
                                     requestStop()
                                     onStreamError(error)
+                                },
+                                onAudioError = { error ->
+                                    DiagnosticLogger.record(
+                                        module = DiagnosticModule.Mirror,
+                                        operation = appString(R.string.diag_op_audio_stream),
+                                        target = kadbManager.currentEndpoint(),
+                                        message = appString(R.string.scrcpy_audio_stream_error),
+                                        suggestion =
+                                            appString(R.string.scrcpy_start_failed_fallback_suggestion),
+                                        cause = error,
+                                    )
+                                    onAudioError(error)
                                 },
                             )
                         session = created

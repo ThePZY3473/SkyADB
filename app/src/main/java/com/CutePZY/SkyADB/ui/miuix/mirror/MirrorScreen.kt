@@ -169,6 +169,16 @@ fun MirrorScreen(
             )
         }
 
+        uiState.audioError?.let { message ->
+            MirrorNotice(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = 56.dp, start = 96.dp, end = 96.dp),
+                message = message,
+            )
+        }
+
         if (uiState.status is OperationStatus.Running || uiState.status is OperationStatus.Failed) {
             MirrorStatus(
                 modifier = Modifier.align(Alignment.Center),
@@ -179,6 +189,29 @@ fun MirrorScreen(
 }
 
 private const val DoubleBackExitIntervalMillis = 400L
+
+@Composable
+private fun MirrorNotice(
+    modifier: Modifier,
+    message: String,
+) {
+    Card(
+        modifier = modifier,
+        cornerRadius = 12.dp,
+        insideMargin = PaddingValues(0.dp),
+        colors = CardDefaults.defaultColors(
+            color = MiuixTheme.colorScheme.surface,
+            contentColor = MiuixTheme.colorScheme.error,
+        ),
+    ) {
+        Text(
+            text = message,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            color = MiuixTheme.colorScheme.error,
+            style = MiuixTheme.textStyles.footnote1,
+        )
+    }
+}
 
 @Composable
 private fun MirrorSideControls(

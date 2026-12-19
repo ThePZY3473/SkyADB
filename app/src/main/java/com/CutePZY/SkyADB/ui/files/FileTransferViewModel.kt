@@ -6,6 +6,7 @@ import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Environment
 import android.os.SystemClock
+import android.system.Os
 import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -20,11 +21,13 @@ import com.CutePZY.SkyADB.model.OperationStatus
 import com.CutePZY.SkyADB.model.RemoteFileEntry
 import com.CutePZY.SkyADB.repository.AdbRepository
 import com.CutePZY.SkyADB.validation.DevicePathValidator
+import com.CutePZY.SkyADB.validation.FileNamePolicy
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -513,7 +516,7 @@ class FileTransferViewModel(
 
     fun createFolder(name: String) {
         val safeName = name.trim()
-        if (safeName.isBlank() || safeName.contains('/') || safeName.contains('\\')) {
+        if (!FileNamePolicy.isValid(safeName)) {
             publishStatus(
                 OperationStatus.Failed(
                     appString(R.string.files_cannot_create_folder),
@@ -593,7 +596,7 @@ class FileTransferViewModel(
     fun confirmRename() {
         val entry = state.value.selectedEntries.singleOrNull() ?: return
         val newName = state.value.renameInput.trim()
-        if (newName.isBlank() || newName.contains('/') || newName.contains('\\')) {
+        if (!FileNamePolicy.isValid(newName)) {
             state.value = state.value.copy(renameError = appString(R.string.files_rename_name_invalid))
             return
         }
@@ -1115,6 +1118,9 @@ class FileTransferViewModel(
         onProgress: (doneBytes: Long, fileName: String, force: Boolean) -> Unit,
     ) {
         coroutineContext.ensureActive()
+        if (!FileNamePolicy.isValid(entry.name)) {
+            throw TaskFailure(appString(R.string.files_name_no_separator))
+        }
         if (entry.isDirectory) {
             val destDir = File(localDir, entry.name)
             withContext(Dispatchers.IO) { destDir.mkdirs() }
@@ -1127,18 +1133,27 @@ class FileTransferViewModel(
             }
             return
         }
-        val dest = File(localDir, entry.name)
-        withContext(Dispatchers.IO) {
-            dest.parentFile?.mkdirs()
-            if (dest.exists()) dest.delete()
-        }
+        val localRoot = File(localDir)
+        val dest = File(localRoot, entry.name)
+        withContext(Dispatchers.IO) { localRoot.mkdirs() }
         onProgress(counter.bytesDone, entry.name, false)
-        when (val result = adbRepository.pull(entry.path, dest)) {
-            is AdbOperationResult.Success -> Unit
-            is AdbOperationResult.Failure -> {
-                withContext(Dispatchers.IO) { dest.delete() }
-                throw TaskFailure(result.message, result.suggestion)
+        // 先写入同目录临时文件，再原子替换目标；失败不会留下半成品或破坏已有文件。
+        val staging = withContext(Dispatchers.IO) {
+            File.createTempFile(".skyadb-", ".part", localRoot)
+        }
+        try {
+            when (val result = adbRepository.pull(entry.path, staging)) {
+                is AdbOperationResult.Success -> {
+                    coroutineContext.ensureActive()
+                    withContext(Dispatchers.IO) {
+                        Os.rename(staging.absolutePath, dest.absolutePath)
+                    }
+                }
+                is AdbOperationResult.Failure ->
+                    throw TaskFailure(result.message, result.suggestion)
             }
+        } finally {
+            withContext(Dispatchers.IO + NonCancellable) { staging.delete() }
         }
         counter.doneFiles += 1
         counter.bytesDone += entry.sizeBytes.coerceAtLeast(0L)

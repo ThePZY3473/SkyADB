@@ -9,6 +9,30 @@ import org.junit.Test
 
 class ScrcpyProtocolTest {
     @Test
+    fun clipboardLimitPreservesUtf8CharacterBoundaries() {
+        val text = "a" + "你".repeat(ScrcpyProtocol.ClipboardTextMaxBytes)
+        val packet = ScrcpyProtocol.setClipboard(text)
+        val buffer = ByteBuffer.wrap(packet).order(ByteOrder.BIG_ENDIAN)
+        buffer.position(10)
+        val size = buffer.int
+        val bytes = ByteArray(size).also { buffer.get(it) }
+        val decoded = bytes.toString(Charsets.UTF_8)
+        assertEquals(decoded.toByteArray(Charsets.UTF_8).size, size)
+        org.junit.Assert.assertFalse(decoded.contains('\uFFFD'))
+    }
+
+    @Test
+    fun setClipboard_usesPasteFlagAndUtf8() {
+        val packet = ScrcpyProtocol.setClipboard("你好scrcpy", paste = true, sequence = 0L)
+        val buffer = ByteBuffer.wrap(packet).order(ByteOrder.BIG_ENDIAN)
+
+        assertEquals(9, buffer.get().toInt())
+        assertEquals(0L, buffer.long)
+        assertEquals(1, buffer.get().toInt())
+        assertEquals("你好scrcpy".toByteArray(Charsets.UTF_8).size, buffer.int)
+    }
+
+    @Test
     fun keyEvent_hasExpectedFields() {
         val packet = ScrcpyProtocol.keyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_HOME)
         val buffer = ByteBuffer.wrap(packet).order(ByteOrder.BIG_ENDIAN)

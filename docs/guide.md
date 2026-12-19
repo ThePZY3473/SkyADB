@@ -342,11 +342,11 @@ export KEY_PASSWORD=password
 
 仓库包含 `:app` 与 `:fastboot` 两个 Gradle 模块。
 
-技术栈：Kotlin、Jetpack Compose + Material 3、Navigation Compose、Lifecycle ViewModel + StateFlow、Kotlin Coroutines / Flow、DataStore Preferences、Kadb 2.1.3、scrcpy-server 4.1、内置 `:fastboot` 模块（fastboot-kt v1.0.3，移植自上游的 USB OTG Fastboot 实现）、OkHttp 5.3.2 / Okio、CameraX（扫码相机）、ZXing（二维码解析）、Timber、JUnit。
+技术栈：Kotlin、Jetpack Compose + Material 3、Navigation Compose、Lifecycle ViewModel + StateFlow、Kotlin Coroutines / Flow、DataStore Preferences、Kadb 2.1.5、kadb-mdns 2.1.4、scrcpy-server 5.0.1、内置 `:fastboot` 模块（fastboot-kt v1.0.3，移植自上游的 USB OTG Fastboot 实现）、OkHttp 5.5.0 / Okio 3.18.2、CameraX（扫码相机）、ZXing（二维码解析）、Timber、JUnit。
 
 目标设备应用名称 / 图标探针 `src/probe/java/SkyAppsProbe.java` 会在构建时自动编译并转为 `assets/probe/classes.dex`（使用 Android SDK 的 `d8`），无需手动生成。
 
-声明文件 `scrcpy-server-v4.1`（`assets/scrcpy/`）SHA-256：`deacb991ed2509715160ffdc7907e47b4160eb30d1566217e9047fd5b8850cae`。
+声明文件 `scrcpy-server-v5.0.1`（`assets/scrcpy/`）SHA-256：`764eb6f79811d5211fe9df341120882ba9994c7a61b897d7bf3fb662e53bc536`。
 
 ---
 

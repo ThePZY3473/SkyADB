@@ -34,6 +34,8 @@ data class MirrorUiState(
     val screenPowerOn: Boolean = true,
     /** 是否接管设备音频输出；与观看模式共用同一持久化设置。 */
     val audioEnabled: Boolean = true,
+    /** 音频不可用提示；不打断视频镜像。 */
+    val audioError: String? = null,
 )
 
 class MirrorViewModel(
@@ -103,6 +105,7 @@ class MirrorViewModel(
             status = OperationStatus.Running(
                 appString(if (reconnecting) R.string.mirror_reconnecting else R.string.mirror_starting),
             ),
+            audioError = null,
         )
         viewModelScope.launch {
             val settings = settingsStore.settings.first()
@@ -153,6 +156,11 @@ class MirrorViewModel(
                         )
                         scheduleReconnect()
                     },
+                    onAudioError = {
+                        state.value = state.value.copy(
+                            audioError = appString(R.string.scrcpy_audio_stream_error),
+                        )
+                    },
                 )
             ) {
                 is AdbOperationResult.Success -> {
@@ -197,6 +205,7 @@ class MirrorViewModel(
             if (surface != null && repository.isRunning()) {
                 state.value = state.value.copy(
                     status = OperationStatus.Running(appString(R.string.mirror_audio_restarting)),
+                    audioError = null,
                 )
                 started = false
                 repository.stop()

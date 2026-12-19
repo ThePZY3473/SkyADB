@@ -16,6 +16,7 @@ import com.CutePZY.SkyADB.usb.UsbOtgAttachment
 import com.CutePZY.SkyADB.usb.UsbOtgMode
 import com.CutePZY.SkyADB.usb.UsbPermissionEvent
 import com.CutePZY.SkyADB.validation.NetworkInputValidator
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,6 +41,9 @@ class HomeViewModel(
 ) : ViewModel() {
     private val state = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = state.asStateFlow()
+
+    /** 当前连接尝试；新的连接或断开操作会取消旧任务，避免 UI 状态乱序。 */
+    private var connectionJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -134,6 +138,7 @@ class HomeViewModel(
     }
 
     fun onDisconnectClicked() {
+        connectionJob?.cancel()
         viewModelScope.launch {
             adbRepository.disconnect()
             state.value = state.value.copy(
@@ -167,7 +172,8 @@ class HomeViewModel(
             operationStatus = OperationStatus.Running(appString(R.string.home_connecting, current.ip, current.port)),
         )
 
-        viewModelScope.launch {
+        connectionJob?.cancel()
+        connectionJob = viewModelScope.launch {
             when (val result = adbRepository.connect(current.ip, current.port.toInt())) {
                 is AdbOperationResult.Success -> {
                     state.value = state.value.copy(
@@ -215,7 +221,15 @@ class HomeViewModel(
             return
         }
         if (connecting) {
-            state.value = state.value.copy(connectingUsbDeviceName = null)
+            connectionJob?.cancel()
+            state.value = state.value.copy(
+                connectingUsbDeviceName = null,
+                connectEnabled = validateForm(state.value.ip, state.value.port).isValid,
+                operationStatus = OperationStatus.Failed(
+                    appString(R.string.repo_usb_device_disconnected),
+                    appString(R.string.usb_connection_hint),
+                ),
+            )
         }
     }
 
@@ -231,7 +245,8 @@ class HomeViewModel(
             connectEnabled = false,
             operationStatus = OperationStatus.Running(appString(R.string.home_usb_otg_connecting, modeLabel)),
         )
-        viewModelScope.launch {
+        connectionJob?.cancel()
+        connectionJob = viewModelScope.launch {
             when (val result = adbRepository.connectUsbOtg(deviceName)) {
                 is AdbOperationResult.Success -> {
                     state.value = state.value.copy(

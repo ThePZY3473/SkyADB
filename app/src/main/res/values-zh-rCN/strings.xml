@@ -477,14 +477,9 @@
     <string name="kadb_connect_before_push_suggestion">请先连接设备，再推送文件。</string>
     <string name="kadb_connect_before_pull_suggestion">请先连接设备，再拉取文件。</string>
     <string name="kadb_connect_before_mirror_suggestion">请先连接设备，再启动屏幕镜像。</string>
-    <string name="kadb_connect_failed">连接失败</string>
-    <string name="kadb_connect_failed_probe_suggestion">设备已响应但命令执行失败，请确认目标设备已允许无线调试授权。</string>
     <string name="kadb_cannot_connect_device">无法连接到设备</string>
     <string name="kadb_cannot_connect_suggestion">请确认设备与本机处于同一网络、ADB 端口正确，并已允许调试授权。</string>
-    <string name="kadb_adb_interface_not_found">未找到 ADB 接口</string>
-    <string name="kadb_adb_interface_suggestion">请确认目标设备已开启 USB 调试，且当前不是 Fastboot 模式。</string>
     <string name="kadb_usb_otg_connect_failed">USB OTG 连接失败</string>
-    <string name="kadb_usb_otg_connect_suggestion">请确认目标设备已允许 USB 调试授权，并重新插拔 OTG 线。</string>
     <string name="kadb_pair_failed">无线调试配对失败</string>
     <string name="kadb_pair_failed_suggestion">请确认配对码未过期，配对 IP 和配对端口来自目标设备的配对窗口。</string>
     <string name="kadb_command_failed">命令执行失败</string>
@@ -523,11 +518,6 @@
     <string name="kadb_pull_suggestion">请确认设备路径存在，本机保存位置可写，并保持设备连接。</string>
     <string name="kadb_screenshot_failed">截图失败</string>
     <string name="kadb_screenshot_suggestion">请确认设备允许执行 screencap 命令。</string>
-    <string name="kadb_mirror_usb_unsupported">USB OTG 暂不支持屏幕镜像</string>
-    <string name="kadb_mirror_usb_unsupported_suggestion">屏幕镜像需要多路并行 ADB 连接，当前 USB OTG 仅支持单通道。请改用 Wi-Fi ADB 连接后再试。</string>
-    <string name="kadb_mirror_connect_failed">屏幕镜像连接失败</string>
-    <string name="kadb_mirror_restored_suggestion">请确认设备仍在线，并重新尝试进入屏幕镜像。</string>
-    <string name="kadb_mirror_not_restored_suggestion">镜像连接失败，且无法恢复原会话，请重新连接设备。</string>
 
     <!-- FastbootOtgManager -->
     <string name="fastboot_interface_not_found">未找到 Fastboot 接口</string>
@@ -569,17 +559,13 @@
     <string name="scrcpy_send_touch_failed">远程触摸发送失败</string>
     <string name="scrcpy_send_key_failed">远程按键发送失败</string>
     <string name="scrcpy_send_text_failed">远程文本发送失败</string>
+    <string name="scrcpy_audio_stream_error">音频不可用，视频仍可使用</string>
     <string name="scrcpy_set_screen_power_failed">设置屏幕电源失败</string>
     <string name="scrcpy_mirror_diagnostic_template">当前画质：%1$s。启动参数：%2$s。请重新进入屏幕镜像；如果持续失败，请切换到流畅画质。</string>
     <string name="scrcpy_mirror_diagnostic_with_log">%1$s\nscrcpy server 日志：\n%2$s</string>
-    <string name="scrcpy_audio_requires_connection">启用音频时需要 audio 连接</string>
     <string name="scrcpy_socket_connect_failed">无法连接 scrcpy socket：%1$s</string>
-    <string name="scrcpy_unsupported_codec">不支持的视频编码：0x%1$s</string>
 
     <!-- UsbBulkChannel -->
-    <string name="usb_claim_interface_failed">无法占用 USB 接口</string>
-    <string name="usb_bulk_endpoint_not_found">未找到 USB Bulk 端点</string>
-    <string name="usb_write_failed">USB 写入失败：%1$s</string>
 
     <!-- LocalFileManager -->
     <string name="files_dir_not_exist">目录不存在</string>
@@ -608,7 +594,6 @@
     <string name="download_complete">下载完成</string>
 
     <!-- AndroidAdbMdnsDiscovery -->
-    <string name="discovery_start_failed">自动发现启动失败，可继续使用网段扫描。</string>
     <string name="discovery_unavailable">自动发现不可用，可继续使用网段扫描。</string>
 
     <!-- Device type / connection state labels -->
@@ -731,6 +716,7 @@
     <string name="diag_op_send_touch">发送触摸</string>
     <string name="diag_op_send_key">发送按键</string>
     <string name="diag_op_send_text">发送文本</string>
+    <string name="diag_op_audio_stream">音频流</string>
     <string name="diag_op_set_screen_power">设置屏幕电源</string>
     <string name="diag_op_stop_mirror">停止镜像</string>
     <string name="diag_op_read_system_logs">读取系统日志</string>

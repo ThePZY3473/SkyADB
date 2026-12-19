@@ -340,11 +340,11 @@ export KEY_PASSWORD=password
 ./gradlew assembleRelease
 ```
 
-The repository contains two Gradle modules, `:app` and `:fastboot`. Tech stack: Kotlin, Jetpack Compose + Material 3, Navigation Compose, Lifecycle ViewModel + StateFlow, Kotlin Coroutines / Flow, DataStore Preferences, Kadb 2.1.3, scrcpy-server 4.1, bundled `:fastboot` module (fastboot-kt v1.0.3, ported from the upstream USB OTG Fastboot implementation), OkHttp 5.3.2 / Okio, CameraX (QR scanning camera), ZXing (QR parsing), Timber, JUnit.
+The repository contains two Gradle modules, `:app` and `:fastboot`. Tech stack: Kotlin, Jetpack Compose + Material 3, Navigation Compose, Lifecycle ViewModel + StateFlow, Kotlin Coroutines / Flow, DataStore Preferences, Kadb 2.1.5, kadb-mdns 2.1.4, scrcpy-server 5.0.1, bundled `:fastboot` module (fastboot-kt v1.0.3, ported from the upstream USB OTG Fastboot implementation), OkHttp 5.5.0 / Okio 3.18.2, CameraX (QR scanning camera), ZXing (QR parsing), Timber, JUnit.
 
 The target-device app name / icon probe `src/probe/java/SkyAppsProbe.java` is compiled and converted to `assets/probe/classes.dex` during the build (using the Android SDK's `d8`); no manual generation is required.
 
-Declared file `scrcpy-server-v4.1` (`assets/scrcpy/`) SHA-256: `deacb991ed2509715160ffdc7907e47b4160eb30d1566217e9047fd5b8850cae`.
+Declared file `scrcpy-server-v5.0.1` (`assets/scrcpy/`) SHA-256: `764eb6f79811d5211fe9df341120882ba9994c7a61b897d7bf3fb662e53bc536`.
 
 ---
 
