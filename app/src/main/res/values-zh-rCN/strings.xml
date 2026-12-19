@@ -1031,7 +1031,7 @@
     <string name="settings_contact_copied">已复制邮箱</string>
     <string name="settings_github_mirror_title">GitHub 镜像站</string>
     <string name="settings_github_mirror_desc">加速文档获取与更新检查（不内置镜像）</string>
-    <string name="settings_github_mirror_placeholder">github.cutepzy.dpdns.org</string>
+    <string name="settings_github_mirror_placeholder">mirror.example.com</string>
     <string name="settings_github_mirror_hint">只填域名，不要带 http:// 或 https://</string>
     <string name="settings_mirror_error_scheme">不要填写 http:// 或 https://，只填域名</string>
     <string name="settings_mirror_error_invalid">镜像站格式无效，只填域名（可带端口），不要包含路径或空格</string>

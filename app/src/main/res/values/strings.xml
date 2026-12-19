@@ -1031,7 +1031,7 @@
     <string name="settings_contact_copied">Email copied</string>
     <string name="settings_github_mirror_title">GitHub mirror</string>
     <string name="settings_github_mirror_desc">Speeds up docs and update checks (no mirrors built in)</string>
-    <string name="settings_github_mirror_placeholder">github.cutepzy.dpdns.org</string>
+    <string name="settings_github_mirror_placeholder">mirror.example.com</string>
     <string name="settings_github_mirror_hint">Domain only, without http:// or https://</string>
     <string name="settings_mirror_error_scheme">Do not include http:// or https://; enter the domain only</string>
     <string name="settings_mirror_error_invalid">Invalid mirror; enter a domain only (optional port), no path or spaces</string>

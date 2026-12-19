@@ -4,7 +4,7 @@ package com.CutePZY.SkyADB.net
  * 把 GitHub 官方链接按用户配置的镜像站模板重写。
  *
  * 模板占位符：
- * - `{mirror}`：镜像站域名（用户填写，不带协议，如 github.cutepzy.dpdns.org）
+ * - `{mirror}`：镜像站域名（用户填写，不带协议，如 mirror.example.com）
  * - `{path}`：原链接中域名之后的路径（不带开头的 `/`）
  *
  * 默认模板：

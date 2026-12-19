@@ -211,7 +211,7 @@ ADB Shell 支持的命令见第 9 节。ADB Shell 与 Shell 的历史记录、�
 
 用于加速文档获取与更新检查，应用**不内置任何镜像**。
 
-- 在「设置 → GitHub 镜像站」输入镜像站域名，例如 `github.cutepzy.dpdns.org`。
+- 在「设置 → GitHub 镜像站」输入镜像站域名，例如 `mirror.example.com`。
 - 输入框只填写域名（可带端口），**不要带 `http://` 或 `https://`**；误填协议前缀会报错并提示，不会自动修正。
 - 留空即使用 GitHub 官方地址。
 - 填写镜像站后，访问以下官方地址时会按模板自动重写域名：
@@ -231,7 +231,7 @@ ADB Shell 支持的命令见第 9 节。ADB Shell 与 Shell 的历史记录、�
 占位符说明：
 
 - `{mirror}`：你在上方填写的镜像站域名（不含协议）。
-- `{path}`：原链接中域名之后的路径（不含开头的 `/`）。例如原链接 `https://github.com/ThePZY3473/SkyADB` 的 `{path}` 为 `ThePZY3473/SkyADB`，填写 `github.cutepzy.dpdns.org` 后得到 `https://github.cutepzy.dpdns.org/ThePZY3473/SkyADB`。
+- `{path}`：原链接中域名之后的路径（不含开头的 `/`）。例如原链接 `https://github.com/ThePZY3473/SkyADB` 的 `{path}` 为 `ThePZY3473/SkyADB`，填写 `mirror.example.com` 后得到 `https://mirror.example.com/ThePZY3473/SkyADB`。
 
 模板必须以 `http://` 或 `https://` 开头，并同时包含 `{mirror}` 与 `{path}`，否则会报错且不会保存。点击「重置」可把两条模板恢复为默认值。其他域名的链接（例如你填写的镜像站自身或其他网站）不会被重写。
 
