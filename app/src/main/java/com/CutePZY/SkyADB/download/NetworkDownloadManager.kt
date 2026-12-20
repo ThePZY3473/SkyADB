@@ -31,6 +31,8 @@ import okhttp3.Response
 
 class NetworkDownloadManager(
     private val context: Context? = null,
+    /** 持久下载目录（AI 助手下载用）；为空时使用应用缓存目录并自动清理旧任务。 */
+    private val persistentDirectory: File? = null,
     private val client: OkHttpClient = OkHttpClient.Builder()
         .followRedirects(true)
         .followSslRedirects(true)
@@ -73,7 +75,7 @@ class NetworkDownloadManager(
 
             val requestBuilder = Request.Builder().url(url)
             val downloadDir = downloadDir()
-            cleanupDownloadDir(downloadDir)
+            if (persistentDirectory == null) cleanupDownloadDir(downloadDir)
             val baseName = baseFileName(url, preferredFileName)
             val partFile = File(downloadDir, "$baseName.part")
             val existingBytes = if (resume) partFile.length().takeIf { it > 0L } else null
@@ -249,6 +251,7 @@ class NetworkDownloadManager(
     }
 
     private fun downloadDir(): File {
+        persistentDirectory?.let { return it.also(File::mkdirs) }
         val baseDir = context?.cacheDir ?: File(System.getProperty("java.io.tmpdir") ?: ".")
         return File(baseDir, "downloads")
     }

@@ -97,6 +97,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        // 正常退出应用时通知下次启动开启新对话，配置变更或转到后台重建不触发。
+        if (isFinishing && !isChangingConfigurations) {
+            com.CutePZY.SkyADB.ai.AiConfigStore(this).startNewSessionAfterExit()
+        }
         unregisterReceiver(usbReceiver)
         AppServices.usbOtgActions.requestPermission = {}
         super.onDestroy()

@@ -4,6 +4,7 @@ import android.content.Context
 import com.CutePZY.SkyADB.adb.AdbHostCommandRunner
 import com.CutePZY.SkyADB.adb.KadbManager
 import com.CutePZY.SkyADB.adb.FastbootOtgManager
+import com.CutePZY.SkyADB.ai.AgentSessions
 import com.CutePZY.SkyADB.data.AppSettingsStore
 import com.CutePZY.SkyADB.data.RecentDeviceStore
 import com.CutePZY.SkyADB.discovery.AndroidAdbMdnsDiscovery
@@ -27,6 +28,8 @@ object AppServices {
         get() = requireNotNull(appContext) { "AppServices 尚未初始化 Context" }
 
     val kadbManager: KadbManager by lazy { KadbManager() }
+    /** AI 工具使用的附加 ADB 会话池，主会话仍由 kadbManager 持有。 */
+    val agentSessions: AgentSessions by lazy { AgentSessions(kadbManager) }
     val fastbootOtgManager: FastbootOtgManager by lazy { FastbootOtgManager() }
     val usbOtgHost: UsbOtgHost by lazy {
         UsbOtgHost(requireNotNull(appContext) { "AppServices 尚未初始化 Context" })

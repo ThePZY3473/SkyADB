@@ -66,7 +66,7 @@ interface AdbRepository {
     suspend fun reboot(mode: RebootMode, deviceId: String): AdbOperationResult<String>
     suspend fun pair(host: String, port: Int, pairingCode: String): AdbOperationResult<Unit>
     suspend fun refreshDeviceInfo(): AdbOperationResult<DeviceInfo>
-    suspend fun runShell(command: String): AdbOperationResult<ShellCommandResult>
+    suspend fun runShell(command: String, timeoutMillis: Long? = 30_000): AdbOperationResult<ShellCommandResult>
     suspend fun install(
         apkFile: File,
         onProgress: ((transferred: Long, total: Long) -> Unit)? = null,
@@ -398,14 +398,14 @@ class DefaultAdbRepository(
         return result.logFailure(DiagnosticModule.WifiAdb, appString(R.string.diag_op_refresh_device_info))
     }
 
-    override suspend fun runShell(command: String): AdbOperationResult<ShellCommandResult> {
+    override suspend fun runShell(command: String, timeoutMillis: Long?): AdbOperationResult<ShellCommandResult> {
         if (kadbManager.sessionKind() == AdbSessionKind.UsbFastboot) {
             return AdbOperationResult.Failure(
                 message = appString(R.string.repo_fastboot_no_shell),
                 suggestion = appString(R.string.repo_fastboot_no_shell_suggestion),
             )
         }
-        return kadbManager.shell(command)
+        return kadbManager.shell(command, timeoutMillis = timeoutMillis)
             .logFailure(DiagnosticModule.Shell, appString(R.string.diag_op_run_shell), command.take(80))
     }
 

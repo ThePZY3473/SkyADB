@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Settings
@@ -29,6 +30,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -39,6 +41,9 @@ import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.CutePZY.SkyADB.ai.AiViewModel
+import com.CutePZY.SkyADB.ui.ai.AiScreen
+import com.CutePZY.SkyADB.ui.ai.AiSettingsScreen
 import com.CutePZY.SkyADB.ui.apps.AppsScreen
 import com.CutePZY.SkyADB.ui.camera.CameraScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -79,6 +84,9 @@ fun AdbManagerApp() {
     val currentDestination = backStackEntry?.destination
     val bottomRoutes = remember { bottomDestinations.map { it.route }.toSet() }
     val showBottomBar = currentDestination?.route in bottomRoutes
+    val aiViewModel: AiViewModel = viewModel()
+    val aiListState = rememberLazyListState()
+    val aiFollowsBottom = remember { mutableStateOf(true) }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -218,6 +226,22 @@ fun AdbManagerApp() {
                             onLogsClick = { navController.navigate(LogsRoute) },
                             onShellClick = { navController.navigate(AppDestination.Shell.route) },
                             onAdbShellClick = { navController.navigate(AdbShellRoute) },
+                        )
+                    }
+                    appComposable(AppDestination.Ai.route) {
+                        AiScreen(
+                            viewModel = aiViewModel,
+                            onSettingsClick = { navController.navigate(AiSettingsRoute) },
+                            listState = aiListState,
+                            followState = aiFollowsBottom,
+                            bottomPadding = bottomPadding,
+                        )
+                    }
+                    appComposable(AiSettingsRoute) {
+                        AiSettingsScreen(
+                            viewModel = aiViewModel,
+                            onDismiss = { navController.popBackStack() },
+                            bottomPadding = bottomPadding,
                         )
                     }
                     appComposable(AppDestination.Settings.route) {
@@ -361,6 +385,7 @@ fun AdbManagerApp() {
 private val bottomDestinations = listOf(
     AppDestination.Home,
     AppDestination.Device,
+    AppDestination.Ai,
     AppDestination.Settings,
 )
 
@@ -371,6 +396,7 @@ private sealed class AppDestination(
 ) {
     data object Home : AppDestination("home", R.string.nav_devices, Icons.Outlined.Devices)
     data object Device : AppDestination("device", R.string.nav_details, Icons.Outlined.PhoneAndroid)
+    data object Ai : AppDestination("ai", R.string.ai_nav, Icons.Outlined.AutoAwesome)
     data object Settings : AppDestination("settings", R.string.nav_settings, Icons.Outlined.Settings)
     data object Pairing : AppDestination("pairing", R.string.nav_pairing, Icons.Outlined.PhoneAndroid)
     data object Discovery : AppDestination("discovery", R.string.nav_discovery, Icons.Outlined.Devices)
@@ -391,6 +417,7 @@ private const val DiscoveryPortKey = "discovery_port"
 private const val PairingHostKey = "pairing_host"
 private const val PairingPortKey = "pairing_port"
 private const val LogsRoute = "logs"
+private const val AiSettingsRoute = "ai_settings"
 
 private const val RemoteRoute = "remote"
 private const val MirrorRoute = "mirror"

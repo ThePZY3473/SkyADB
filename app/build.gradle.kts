@@ -124,6 +124,16 @@ dependencies {
     implementation(libs.miuix.preference)
     implementation(libs.miuix.icons)
     implementation(libs.miuix.nav)
+    implementation(libs.koog.openai)
+    implementation(libs.koog.ktor)
+    implementation(libs.koog.mcp) {
+        // 排除与当前 kotlinx-serialization 版本不匹配且 Android 未使用的后端。
+        exclude(group = "ai.koog", module = "prompt-executor-llms-all")
+        exclude(group = "ai.koog", module = "prompt-executor-llms-all-android")
+        exclude(group = "ai.koog", module = "serialization-jackson")
+    }
+    implementation(libs.ktor.okhttp)
+    implementation(libs.enriched.markdown)
     implementation(platform(libs.androidx.compose.bom))
 
     implementation(libs.androidx.appcompat)
