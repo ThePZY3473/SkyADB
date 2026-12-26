@@ -4,10 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.CutePZY.SkyADB.AppServices
 import com.CutePZY.SkyADB.R
-import com.CutePZY.SkyADB.adb.AdbServerManager
 import com.CutePZY.SkyADB.adb.AdbSessionKind
-import com.CutePZY.SkyADB.data.AdbImplementation
-import com.CutePZY.SkyADB.data.AdbRuntime
 import com.CutePZY.SkyADB.i18n.appString
 import com.CutePZY.SkyADB.model.AdbDevice
 import com.CutePZY.SkyADB.model.AdbOperationResult
@@ -17,20 +14,11 @@ import com.CutePZY.SkyADB.model.FastbootDeviceSummary
 import com.CutePZY.SkyADB.model.OperationStatus
 import com.CutePZY.SkyADB.model.RebootMode
 import com.CutePZY.SkyADB.repository.AdbRepository
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-
-/** 设备页顶部 adb server 状态栏的状态。 */
-enum class AdbServerStatus {
-    Running,
-    Stopped,
-    Checking,
-}
 
 data class DeviceUiState(
     val deviceName: String = appString(R.string.device_no_device_selected),
@@ -47,10 +35,6 @@ data class DeviceUiState(
     val connectionAddress: String? = null,
     val storageLoading: Boolean = false,
     val storageOverview: String? = null,
-    val adbImplementation: AdbImplementation = AdbRuntime.state.value.implementation,
-    val adbServerStatus: AdbServerStatus = if (AdbRuntime.isOriginal) AdbServerStatus.Checking else AdbServerStatus.Running,
-    val adbServerBusy: Boolean = false,
-    val adbServerMessage: OperationStatus = OperationStatus.Idle,
 )
 
 class DeviceViewModel(
@@ -60,14 +44,6 @@ class DeviceViewModel(
     val uiState: StateFlow<DeviceUiState> = state.asStateFlow()
 
     init {
-        // 轮询 adb server 状态，模式/端口变化后也会在一个轮询周期内反映。
-        viewModelScope.launch {
-            while (true) {
-                refreshAdbServerStatus()
-                delay(AdbServerPollIntervalMillis)
-            }
-        }
-
         viewModelScope.launch {
             adbRepository.selectedDeviceInfo.collect { info ->
                 state.value = state.value.copy(info = info)
@@ -107,85 +83,6 @@ class DeviceViewModel(
                 }
             }
         }
-    }
-
-    private suspend fun refreshAdbServerStatus() {
-        val runtime = AdbRuntime.state.value
-        val status = if (runtime.implementation == AdbImplementation.OriginalAdb) {
-            val running = withContext(Dispatchers.IO) { AdbServerManager.isRunning(runtime.serverPort) }
-            if (running) AdbServerStatus.Running else AdbServerStatus.Stopped
-        } else {
-            AdbServerStatus.Running
-        }
-        val current = state.value
-        if (current.adbImplementation != runtime.implementation || current.adbServerStatus != status) {
-            state.value = current.copy(
-                adbImplementation = runtime.implementation,
-                adbServerStatus = status,
-                adbServerMessage = if (runtime.implementation == AdbImplementation.Kadb) {
-                    OperationStatus.Idle
-                } else {
-                    current.adbServerMessage
-                },
-            )
-        }
-    }
-
-    private fun runAdbServerAction(
-        successText: Int,
-        action: suspend (Int) -> AdbOperationResult<Unit>,
-    ) {
-        if (state.value.adbServerBusy) return
-        if (AdbRuntime.state.value.implementation != AdbImplementation.OriginalAdb) return
-        val port = AdbRuntime.serverPort
-        state.value = state.value.copy(
-            adbServerBusy = true,
-            adbServerMessage = OperationStatus.Running(appString(R.string.adb_server_status_checking)),
-        )
-        viewModelScope.launch {
-            val result = action(port)
-            state.value = when (result) {
-                is AdbOperationResult.Success -> state.value.copy(
-                    adbServerBusy = false,
-                    adbServerMessage = OperationStatus.Success(appString(successText)),
-                )
-                is AdbOperationResult.Failure -> state.value.copy(
-                    adbServerBusy = false,
-                    adbServerMessage = OperationStatus.Failed(result.message, result.suggestion),
-                )
-            }
-            refreshAdbServerStatus()
-        }
-    }
-
-    /** 启动当前端口的 adb server。 */
-    fun startAdbServer() = runAdbServerAction(R.string.adb_server_started) { port ->
-        AdbServerManager.start(AppServices.context, port)
-    }
-
-    /** 终止 adb server，并断开全部外部连接（由用户重新连接设备）。 */
-    fun stopAdbServer() = runAdbServerAction(R.string.adb_server_stopped) { port ->
-        stopMirrorSessionsForDisconnect()
-        try {
-            adbRepository.disconnect()
-        } catch (_: Exception) {
-        }
-        AdbServerManager.kill(AppServices.context, port)
-    }
-
-    /** 重新启动 adb server：终止 + 启动，同时断开全部外部连接。 */
-    fun restartAdbServer() = runAdbServerAction(R.string.adb_server_restarted) { port ->
-        stopMirrorSessionsForDisconnect()
-        try {
-            adbRepository.disconnect()
-        } catch (_: Exception) {
-        }
-        AdbServerManager.restart(AppServices.context, port)
-    }
-
-    private suspend fun stopMirrorSessionsForDisconnect() {
-        runCatching { AppServices.scrcpyRepository.requestStop() }
-        runCatching { AppServices.cameraRepository.stopAll() }
     }
 
     /** 当前可分享的 adb connect 地址（仅 WiFi 会话），格式 host:port。 */
@@ -414,7 +311,6 @@ class DeviceViewModel(
         /** adbd 重启后自动重连的尝试次数与间隔。 */
         const val AutoReconnectAttempts = 6
         const val AutoReconnectDelayMillis = 2_000L
-        const val AdbServerPollIntervalMillis = 1_200L
 
         val IpRegex = Regex("\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b")
 

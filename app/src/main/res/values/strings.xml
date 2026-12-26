@@ -1427,11 +1427,9 @@
     <string name="files_batch_replace">Replace</string>
     <string name="files_batch_regex">Use regular expression for find and replace</string>
     <string name="files_batch_replace_hint">Leave Find empty to disable replacement</string>
-    <string name="files_batch_insert_hint">↓ Insert {} into the selected text field</string>
     <string name="files_batch_time_link">Time pattern: %1$s</string>
     <string name="files_batch_time_title">Time pattern</string>
     <string name="files_batch_time_pattern">Pattern</string>
-    <string name="files_batch_time_preview">Preview</string>
     <string name="files_batch_time_more">More</string>
     <string name="files_batch_preview">Preview</string>
     <string name="files_batch_preview_title">Preview</string>

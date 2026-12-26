@@ -2,9 +2,10 @@ package com.CutePZY.SkyADB.ui.files
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,10 +35,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.CutePZY.SkyADB.R
@@ -617,6 +621,7 @@ private fun ConflictOption(label: String, selected: Boolean, onClick: () -> Unit
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BatchRenameDialog(
     batch: BatchRenameUiState?,
@@ -625,11 +630,56 @@ fun BatchRenameDialog(
     onFindChange: (String) -> Unit,
     onReplaceChange: (String) -> Unit,
     onRegexChange: (Boolean) -> Unit,
-    onInsertToken: (String) -> Unit,
     onOpenTime: () -> Unit,
     onPreview: () -> Unit,
 ) {
     if (batch == null || batch.previewVisible || batch.timeDialogVisible) return
+    var templateField by remember {
+        mutableStateOf(TextFieldValue(batch.options.template, TextRange(batch.options.template.length)))
+    }
+    var findField by remember {
+        mutableStateOf(TextFieldValue(batch.options.find, TextRange(batch.options.find.length)))
+    }
+    var replaceField by remember {
+        mutableStateOf(TextFieldValue(batch.options.replace, TextRange(batch.options.replace.length)))
+    }
+    var lastFocused by remember { mutableStateOf(BatchRenameInput.Template) }
+
+    fun insertAt(target: BatchRenameInput, token: String) {
+        when (target) {
+            BatchRenameInput.Template -> {
+                val result = BatchRenameRules.insertAtSelection(
+                    templateField.text,
+                    templateField.selection.start,
+                    templateField.selection.end,
+                    token,
+                )
+                templateField = TextFieldValue(result.text, TextRange(result.cursor))
+                onTemplateChange(result.text)
+            }
+            BatchRenameInput.Find -> {
+                val result = BatchRenameRules.insertAtSelection(
+                    findField.text,
+                    findField.selection.start,
+                    findField.selection.end,
+                    token,
+                )
+                findField = TextFieldValue(result.text, TextRange(result.cursor))
+                onFindChange(result.text)
+            }
+            BatchRenameInput.Replace -> {
+                val result = BatchRenameRules.insertAtSelection(
+                    replaceField.text,
+                    replaceField.selection.start,
+                    replaceField.selection.end,
+                    token,
+                )
+                replaceField = TextFieldValue(result.text, TextRange(result.cursor))
+                onReplaceChange(result.text)
+            }
+        }
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.files_batch_rename_title)) },
@@ -641,21 +691,26 @@ fun BatchRenameDialog(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 OutlinedTextField(
-                    value = batch.options.template,
-                    onValueChange = onTemplateChange,
+                    value = templateField,
+                    onValueChange = {
+                        templateField = it
+                        lastFocused = BatchRenameInput.Template
+                        onTemplateChange(it.text)
+                    },
                     label = { Text(stringResource(R.string.files_batch_template)) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
+                        .onFocusChanged { if (it.isFocused) lastFocused = BatchRenameInput.Template },
+                )
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     listOf("{P}", "{S}", "{T}", "{N}", "{zN}").forEach { token ->
                         Surface(
-                            onClick = { onInsertToken(token) },
+                            onClick = { insertAt(BatchRenameInput.Template, token) },
                             shape = RoundedCornerShape(8.dp),
                             color = MaterialTheme.colorScheme.secondaryContainer,
                         ) {
@@ -684,18 +739,30 @@ fun BatchRenameDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 OutlinedTextField(
-                    value = batch.options.find,
-                    onValueChange = onFindChange,
+                    value = findField,
+                    onValueChange = {
+                        findField = it
+                        lastFocused = BatchRenameInput.Find
+                        onFindChange(it.text)
+                    },
                     label = { Text(stringResource(R.string.files_batch_find)) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { if (it.isFocused) lastFocused = BatchRenameInput.Find },
                 )
                 OutlinedTextField(
-                    value = batch.options.replace,
-                    onValueChange = onReplaceChange,
+                    value = replaceField,
+                    onValueChange = {
+                        replaceField = it
+                        lastFocused = BatchRenameInput.Replace
+                        onReplaceChange(it.text)
+                    },
                     label = { Text(stringResource(R.string.files_batch_replace)) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { if (it.isFocused) lastFocused = BatchRenameInput.Replace },
                 )
                 Text(
                     stringResource(R.string.files_batch_replace_hint),
@@ -711,11 +778,6 @@ fun BatchRenameDialog(
                     Checkbox(checked = batch.options.useRegex, onCheckedChange = onRegexChange)
                     Text(stringResource(R.string.files_batch_regex), style = MaterialTheme.typography.bodySmall)
                 }
-                Text(
-                    stringResource(R.string.files_batch_insert_hint),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
                 batch.error?.let { error ->
                     Text(error, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                 }
@@ -728,7 +790,7 @@ fun BatchRenameDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = { onInsertToken("{}") }) { Text("{}") }
+            TextButton(onClick = { insertAt(lastFocused, "{}") }) { Text("{}") }
         },
     )
 }
@@ -765,6 +827,7 @@ fun BatchRenamePreviewDialog(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BatchTimePatternDialog(
     batch: BatchRenameUiState?,
@@ -773,11 +836,18 @@ fun BatchTimePatternDialog(
     onConfirm: (String) -> Unit,
 ) {
     if (batch == null || !batch.timeDialogVisible) return
-    var pattern by remember { mutableStateOf(batch.timePattern) }
-    val sample = remember(pattern) {
-        runCatching {
-            DateTimeFormatter.ofPattern(pattern, Locale.US).format(LocalDateTime.now())
-        }.getOrDefault("")
+    var patternField by remember {
+        mutableStateOf(TextFieldValue(batch.timePattern, TextRange(batch.timePattern.length)))
+    }
+    val sample = rememberTimePatternPreview(patternField.text)
+    val insertToken: (String) -> Unit = { token ->
+        val result = BatchRenameRules.insertAtSelection(
+            patternField.text,
+            patternField.selection.start,
+            patternField.selection.end,
+            token,
+        )
+        patternField = TextFieldValue(result.text, TextRange(result.cursor))
     }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -790,26 +860,25 @@ fun BatchTimePatternDialog(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 OutlinedTextField(
-                    value = pattern,
-                    onValueChange = { pattern = it },
+                    value = patternField,
+                    onValueChange = { patternField = it },
                     label = { Text(stringResource(R.string.files_batch_time_pattern)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
-                    "${stringResource(R.string.files_batch_time_preview)}: $sample",
+                    text = sample,
                     style = MaterialTheme.typography.labelMedium,
                     color = if (sample.isNotBlank()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                 )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     listOf("yyyy", "MM", "dd", "HH", "mm", "ss").forEach { token ->
                         Surface(
-                            onClick = { pattern += token },
+                            onClick = { insertToken(token) },
                             shape = RoundedCornerShape(8.dp),
                             color = MaterialTheme.colorScheme.secondaryContainer,
                         ) {
@@ -820,13 +889,15 @@ fun BatchTimePatternDialog(
             }
         },
         confirmButton = {
-            Row {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 TextButton(onClick = onOpenDoc) { Text(stringResource(R.string.files_batch_time_more)) }
-                TextButton(onClick = { onConfirm(pattern) }) { Text(stringResource(R.string.action_confirm)) }
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+                TextButton(onClick = { onConfirm(patternField.text) }) { Text(stringResource(R.string.action_confirm)) }
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         },
     )
 }

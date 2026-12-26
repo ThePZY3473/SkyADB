@@ -28,6 +28,12 @@ data class BatchRenamePreview(
     val error: String? = null,
 )
 
+/** 批量重命名弹窗中可接收快捷文本的输入框。 */
+enum class BatchRenameInput { Template, Find, Replace }
+
+/** 在文本框的光标/选区位置插入文本后的结果。 */
+data class BatchTextInsertion(val text: String, val cursor: Int)
+
 object BatchRenameRules {
     const val DefaultTemplate = "{P}{S}"
     const val DefaultTimePattern = "yyyy-MM-dd_HH-mm-ss"
@@ -148,6 +154,46 @@ object BatchRenameRules {
         } catch (_: DateTimeParseException) {
             false
         }
+    }
+
+    /** 在光标/选区位置插入文本；有选区时替换选区，返回新文本与新光标位置。 */
+    fun insertAtSelection(text: String, selectionStart: Int, selectionEnd: Int, token: String): BatchTextInsertion {
+        val start = minOf(selectionStart, selectionEnd).coerceIn(0, text.length)
+        val end = maxOf(selectionStart, selectionEnd).coerceIn(0, text.length)
+        val newText = buildString(text.length + token.length) {
+            append(text, 0, start)
+            append(token)
+            append(text, end, text.length)
+        }
+        return BatchTextInsertion(newText, start + token.length)
+    }
+
+    /** 时间表达式是否包含未加引号的毫秒字段（S/SS/SSS），用于决定预览刷新频率。 */
+    fun timePatternHasMillis(pattern: String): Boolean {
+        var index = 0
+        var inQuote = false
+        while (index < pattern.length) {
+            val ch = pattern[index]
+            if (ch == '\'') {
+                if (inQuote && index + 1 < pattern.length && pattern[index + 1] == '\'') {
+                    index += 2
+                    continue
+                }
+                inQuote = !inQuote
+            } else if (!inQuote && ch == 'S') {
+                return true
+            }
+            index++
+        }
+        return false
+    }
+
+    /** 按指定时间格式化时间表达式；非法表达式返回空字符串。 */
+    fun formatTimePattern(pattern: String, nowMillis: Long, zone: ZoneId = ZoneId.systemDefault()): String {
+        return runCatching {
+            DateTimeFormatter.ofPattern(pattern, Locale.US)
+                .format(Instant.ofEpochMilli(nowMillis).atZone(zone))
+        }.getOrDefault("")
     }
 
     /** 同名冲突时生成“名称 (1)”“名称 (2)”等，保留扩展名（目录不拆扩展名）。 */

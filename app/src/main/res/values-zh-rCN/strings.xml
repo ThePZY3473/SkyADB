@@ -1427,11 +1427,9 @@
     <string name="files_batch_replace">替换</string>
     <string name="files_batch_regex">使用正则表达式查找替换</string>
     <string name="files_batch_replace_hint">不使用替换功能请将查找内容留空</string>
-    <string name="files_batch_insert_hint">↓ 在选中文本框直接插入 {}</string>
     <string name="files_batch_time_link">时间表达式：%1$s</string>
     <string name="files_batch_time_title">时间表达式</string>
     <string name="files_batch_time_pattern">表达式</string>
-    <string name="files_batch_time_preview">预览</string>
     <string name="files_batch_time_more">更多</string>
     <string name="files_batch_preview">预览</string>
     <string name="files_batch_preview_title">预览</string>

@@ -7,6 +7,8 @@ import com.CutePZY.SkyADB.i18n.appString
 import com.CutePZY.SkyADB.model.AdbOperationResult
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.util.Locale
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -71,12 +73,24 @@ object AdbServerManager {
 
     private suspend fun startLocked(context: Context, port: Int): AdbOperationResult<Unit> {
         val output = OriginalTools.runAdb(context, port, listOf("start-server"), timeoutMillis = 30_000)
-        return if (output.exitCode == 0 && isRunning(port)) {
+        val combined = output.combined
+        if (output.exitCode == 0) {
+            // adb 返回后 server 可能尚未开始监听，短暂重试端口探测。
+            repeat(AdbServerStartPolicy.ProbeAttempts) { attempt ->
+                if (AdbServerStartPolicy.isSuccessful(output.exitCode, combined, isRunning(port))) {
+                    return AdbOperationResult.Success(Unit)
+                }
+                if (attempt < AdbServerStartPolicy.ProbeAttempts - 1) {
+                    delay(AdbServerStartPolicy.ProbeIntervalMillis)
+                }
+            }
+        }
+        return if (AdbServerStartPolicy.isSuccessful(output.exitCode, combined, portRunning = false)) {
             AdbOperationResult.Success(Unit)
         } else {
             AdbOperationResult.Failure(
                 message = appString(R.string.adb_server_start_failed),
-                suggestion = output.combined.ifBlank { appString(R.string.adb_server_start_failed_suggestion) },
+                suggestion = combined.ifBlank { appString(R.string.adb_server_start_failed_suggestion) },
             )
         }
     }
@@ -97,4 +111,24 @@ object AdbServerManager {
         message = appString(R.string.adb_external_tools_missing),
         suggestion = appString(R.string.adb_external_tools_missing_suggestion),
     )
+}
+
+/**
+ * `adb start-server` 的成功判定规则（纯逻辑，便于 JVM 单测）。
+ *
+ * adb 输出通常走 stderr；在部分设备上 client 返回后 server 端口尚未就绪，
+ * 因此退出码为 0 时端口可连接或输出包含启动成功标志均视为成功。
+ */
+internal object AdbServerStartPolicy {
+    const val ProbeAttempts = 10
+    const val ProbeIntervalMillis = 200L
+
+    fun reportsStartedSuccessfully(combinedOutput: String): Boolean {
+        val normalized = combinedOutput.lowercase(Locale.ROOT).replace(Regex("\\s+"), " ").trim()
+        return normalized.contains("daemon started successfully")
+    }
+
+    fun isSuccessful(exitCode: Int, combinedOutput: String, portRunning: Boolean): Boolean {
+        return exitCode == 0 && (portRunning || reportsStartedSuccessfully(combinedOutput))
+    }
 }

@@ -2371,10 +2371,6 @@ class FileTransferViewModel(
 
     fun onBatchRegexChanged(value: Boolean) = updateBatchRename { it.copy(options = it.options.copy(useRegex = value), previews = emptyList(), error = null) }
 
-    fun insertBatchToken(token: String) {
-        updateBatchRename { it.copy(options = it.options.copy(template = it.options.template + token), previews = emptyList(), error = null) }
-    }
-
     fun openBatchTimeDialog() = updateBatchRename { it.copy(timeDialogVisible = true, error = null) }
 
     fun dismissBatchTimeDialog() = updateBatchRename { it.copy(timeDialogVisible = false) }

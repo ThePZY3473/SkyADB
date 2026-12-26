@@ -1,6 +1,8 @@
 package com.CutePZY.SkyADB.ui.miuix.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -31,15 +34,18 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.CutePZY.SkyADB.R
+import com.CutePZY.SkyADB.data.AdbImplementation
 import com.CutePZY.SkyADB.model.AdbDevice
 import com.CutePZY.SkyADB.model.AdbLinkKind
 import com.CutePZY.SkyADB.model.OperationStatus
+import com.CutePZY.SkyADB.ui.home.AdbServerStatus
 import com.CutePZY.SkyADB.ui.home.HomeViewModel
 import com.CutePZY.SkyADB.ui.miuix.components.AppStatusBadge
 import com.CutePZY.SkyADB.ui.miuix.components.Button
 import com.CutePZY.SkyADB.ui.miuix.components.EmptyState
 import com.CutePZY.SkyADB.ui.miuix.components.FlatButton
 import com.CutePZY.SkyADB.ui.miuix.components.MiuixErrorText
+import com.CutePZY.SkyADB.ui.miuix.components.MiuixHintText
 import com.CutePZY.SkyADB.ui.miuix.components.MiuixTopBar
 import com.CutePZY.SkyADB.ui.miuix.components.SectionHeader
 import com.CutePZY.SkyADB.ui.miuix.components.TextField
@@ -47,6 +53,7 @@ import com.CutePZY.SkyADB.ui.miuix.components.miuixCardShadow
 import com.CutePZY.SkyADB.ui.theme.AppDimens
 import com.CutePZY.SkyADB.usb.UsbOtgAttachment
 import com.CutePZY.SkyADB.usb.UsbOtgMode
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -108,6 +115,17 @@ fun HomeScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(AppDimens.SectionGap),
         ) {
+            item {
+                AdbServerStatusBar(
+                    implementation = uiState.adbImplementation,
+                    status = uiState.adbServerStatus,
+                    busy = uiState.adbServerBusy,
+                    message = uiState.adbServerMessage,
+                    onStart = viewModel::startAdbServer,
+                    onStop = viewModel::stopAdbServer,
+                    onRestart = viewModel::restartAdbServer,
+                )
+            }
             item {
                 ManualConnectCard(
                     ip = uiState.ip,
@@ -448,5 +466,119 @@ private fun RecentDeviceRow(
             )
         }
         AppStatusBadge(state = device.connectionState)
+    }
+}
+
+/** 设备首页顶部 adb server 状态栏：显示运行状态与启动/终止/重新启动操作。 */
+@Composable
+private fun AdbServerStatusBar(
+    implementation: AdbImplementation,
+    status: AdbServerStatus,
+    busy: Boolean,
+    message: OperationStatus,
+    onStart: () -> Unit,
+    onStop: () -> Unit,
+    onRestart: () -> Unit,
+) {
+    val isOriginal = implementation == AdbImplementation.OriginalAdb
+    val running = !isOriginal || status == AdbServerStatus.Running
+    val statusText = stringResource(
+        when {
+            !isOriginal -> R.string.adb_server_status_running
+            status == AdbServerStatus.Checking -> R.string.adb_server_status_checking
+            status == AdbServerStatus.Running -> R.string.adb_server_status_running
+            else -> R.string.adb_server_status_stopped
+        },
+    )
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .miuixCardShadow(),
+        cornerRadius = AppDimens.CardRadius,
+        insideMargin = PaddingValues(horizontal = AppDimens.CardPadding, vertical = 10.dp),
+        colors = CardDefaults.defaultColors(),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.adb_server_title),
+                    style = MiuixTheme.textStyles.body1,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .background(
+                                if (running) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                CircleShape,
+                            ),
+                    )
+                    Text(
+                        text = statusText,
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = if (running) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                }
+            }
+            if (isOriginal) {
+                // 从右往左依次为：重新启动、终止、启动。
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Button(
+                        onClick = onStart,
+                        enabled = !busy && status == AdbServerStatus.Stopped,
+                        minWidth = 0.dp,
+                        minHeight = 36.dp,
+                        insideMargin = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    ) {
+                        Text(stringResource(R.string.adb_server_action_start))
+                    }
+                    Button(
+                        onClick = onStop,
+                        enabled = !busy && status == AdbServerStatus.Running,
+                        minWidth = 0.dp,
+                        minHeight = 36.dp,
+                        insideMargin = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    ) {
+                        Text(stringResource(R.string.adb_server_action_stop))
+                    }
+                    Button(
+                        onClick = onRestart,
+                        enabled = !busy && status == AdbServerStatus.Running,
+                        minWidth = 0.dp,
+                        minHeight = 36.dp,
+                        insideMargin = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        colors = ButtonDefaults.buttonColorsPrimary(),
+                    ) {
+                        Text(stringResource(R.string.adb_server_action_restart))
+                    }
+                }
+            }
+            when (message) {
+                OperationStatus.Idle -> Unit
+                is OperationStatus.Running -> MiuixHintText(message.text)
+                is OperationStatus.Success -> Text(
+                    text = message.text,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.primary,
+                )
+                is OperationStatus.Failed -> {
+                    MiuixErrorText(message.text)
+                    MiuixHintText(message.suggestion)
+                }
+            }
+        }
     }
 }

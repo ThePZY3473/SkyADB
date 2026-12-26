@@ -81,7 +81,6 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.CutePZY.SkyADB.R
 import com.CutePZY.SkyADB.adb.AdbSessionKind
-import com.CutePZY.SkyADB.data.AdbImplementation
 import com.CutePZY.SkyADB.model.ConnectionState
 import com.CutePZY.SkyADB.model.DeviceInfo
 import com.CutePZY.SkyADB.model.OperationStatus
@@ -153,9 +152,6 @@ fun DeviceScreen(
         onToggleInfoClick = viewModel::toggleInfoExpanded,
         onReboot = viewModel::reboot,
         onFastbootAction = { fastbootPanel = it },
-        onAdbServerStart = viewModel::startAdbServer,
-        onAdbServerStop = viewModel::stopAdbServer,
-        onAdbServerRestart = viewModel::restartAdbServer,
     )
     FastbootActions(
         panel = fastbootPanel,
@@ -205,9 +201,6 @@ private fun DeviceContent(
     onToggleInfoClick: () -> Unit,
     onReboot: (RebootMode) -> Unit = {},
     onFastbootAction: (FastbootPanel) -> Unit = {},
-    onAdbServerStart: () -> Unit = {},
-    onAdbServerStop: () -> Unit = {},
-    onAdbServerRestart: () -> Unit = {},
 ) {
     var showQrDialog by remember { mutableStateOf(false) }
     var showScanScreen by remember { mutableStateOf(false) }
@@ -283,17 +276,6 @@ private fun DeviceContent(
             ),
             verticalArrangement = Arrangement.spacedBy(AppDimens.SectionGap),
         ) {
-            item {
-                AdbServerStatusBar(
-                    implementation = uiState.adbImplementation,
-                    status = uiState.adbServerStatus,
-                    busy = uiState.adbServerBusy,
-                    message = uiState.adbServerMessage,
-                    onStart = onAdbServerStart,
-                    onStop = onAdbServerStop,
-                    onRestart = onAdbServerRestart,
-                )
-            }
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -604,124 +586,6 @@ private fun generateQrBitmap(text: String, sizePx: Int): Bitmap? {
 
 private const val QrBitmapSizePx = 512
 
-/** 设备页顶部 adb server 状态栏：显示运行状态与启动/终止/重新启动操作。 */
-@Composable
-private fun AdbServerStatusBar(
-    implementation: AdbImplementation,
-    status: AdbServerStatus,
-    busy: Boolean,
-    message: OperationStatus,
-    onStart: () -> Unit,
-    onStop: () -> Unit,
-    onRestart: () -> Unit,
-) {
-    val isOriginal = implementation == AdbImplementation.OriginalAdb
-    val running = !isOriginal || status == AdbServerStatus.Running
-    val statusText = stringResource(
-        when {
-            !isOriginal -> R.string.adb_server_status_running
-            status == AdbServerStatus.Checking -> R.string.adb_server_status_checking
-            status == AdbServerStatus.Running -> R.string.adb_server_status_running
-            else -> R.string.adb_server_status_stopped
-        },
-    )
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(AppDimens.CardRadius),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = AppDimens.CardPadding, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.adb_server_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Row(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .background(
-                                if (running) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                                CircleShape,
-                            ),
-                    )
-                    Text(
-                        text = statusText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (running) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            if (isOriginal) {
-                // 从右往左依次为：重新启动、终止、启动。
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextButton(
-                        onClick = onStart,
-                        enabled = !busy && status == AdbServerStatus.Stopped,
-                        contentPadding = PaddingValues(horizontal = 10.dp),
-                    ) {
-                        Text(stringResource(R.string.adb_server_action_start))
-                    }
-                    TextButton(
-                        onClick = onStop,
-                        enabled = !busy && status == AdbServerStatus.Running,
-                        contentPadding = PaddingValues(horizontal = 10.dp),
-                    ) {
-                        Text(stringResource(R.string.adb_server_action_stop))
-                    }
-                    TextButton(
-                        onClick = onRestart,
-                        enabled = !busy && status == AdbServerStatus.Running,
-                        contentPadding = PaddingValues(horizontal = 10.dp),
-                    ) {
-                        Text(stringResource(R.string.adb_server_action_restart))
-                    }
-                }
-            }
-            when (message) {
-                OperationStatus.Idle -> Unit
-                is OperationStatus.Running -> Text(
-                    text = message.text,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                is OperationStatus.Success -> Text(
-                    text = message.text,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                is OperationStatus.Failed -> Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = message.text,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                    Text(
-                        text = message.suggestion,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-    }
-}
 
 @Composable
 private fun DeviceRefreshStatus(status: OperationStatus) {

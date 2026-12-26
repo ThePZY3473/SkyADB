@@ -1,6 +1,8 @@
 package com.CutePZY.SkyADB.ui.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -50,6 +53,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.CutePZY.SkyADB.R
+import com.CutePZY.SkyADB.data.AdbImplementation
 import com.CutePZY.SkyADB.model.AdbDevice
 import com.CutePZY.SkyADB.model.AdbLinkKind
 import com.CutePZY.SkyADB.model.ConnectionState
@@ -113,6 +117,17 @@ fun HomeScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(AppDimens.SectionGap),
         ) {
+            item {
+                AdbServerStatusBar(
+                    implementation = uiState.adbImplementation,
+                    status = uiState.adbServerStatus,
+                    busy = uiState.adbServerBusy,
+                    message = uiState.adbServerMessage,
+                    onStart = viewModel::startAdbServer,
+                    onStop = viewModel::stopAdbServer,
+                    onRestart = viewModel::restartAdbServer,
+                )
+            }
             item {
                 ManualConnectCard(
                     ip = uiState.ip,
@@ -537,5 +552,124 @@ private fun RecentDevicesCardPreview() {
             ),
             onDeviceClick = {},
         )
+    }
+}
+
+/** 设备首页顶部 adb server 状态栏：显示运行状态与启动/终止/重新启动操作。 */
+@Composable
+private fun AdbServerStatusBar(
+    implementation: AdbImplementation,
+    status: AdbServerStatus,
+    busy: Boolean,
+    message: OperationStatus,
+    onStart: () -> Unit,
+    onStop: () -> Unit,
+    onRestart: () -> Unit,
+) {
+    val isOriginal = implementation == AdbImplementation.OriginalAdb
+    val running = !isOriginal || status == AdbServerStatus.Running
+    val statusText = stringResource(
+        when {
+            !isOriginal -> R.string.adb_server_status_running
+            status == AdbServerStatus.Checking -> R.string.adb_server_status_checking
+            status == AdbServerStatus.Running -> R.string.adb_server_status_running
+            else -> R.string.adb_server_status_stopped
+        },
+    )
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(AppDimens.CardRadius),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = AppDimens.CardPadding, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.adb_server_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .background(
+                                if (running) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                                CircleShape,
+                            ),
+                    )
+                    Text(
+                        text = statusText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (running) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (isOriginal) {
+                // 从右往左依次为：重新启动、终止、启动。
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(
+                        onClick = onStart,
+                        enabled = !busy && status == AdbServerStatus.Stopped,
+                        contentPadding = PaddingValues(horizontal = 10.dp),
+                    ) {
+                        Text(stringResource(R.string.adb_server_action_start))
+                    }
+                    TextButton(
+                        onClick = onStop,
+                        enabled = !busy && status == AdbServerStatus.Running,
+                        contentPadding = PaddingValues(horizontal = 10.dp),
+                    ) {
+                        Text(stringResource(R.string.adb_server_action_stop))
+                    }
+                    TextButton(
+                        onClick = onRestart,
+                        enabled = !busy && status == AdbServerStatus.Running,
+                        contentPadding = PaddingValues(horizontal = 10.dp),
+                    ) {
+                        Text(stringResource(R.string.adb_server_action_restart))
+                    }
+                }
+            }
+            when (message) {
+                OperationStatus.Idle -> Unit
+                is OperationStatus.Running -> Text(
+                    text = message.text,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                is OperationStatus.Success -> Text(
+                    text = message.text,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                is OperationStatus.Failed -> Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = message.text,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    Text(
+                        text = message.suggestion,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
     }
 }

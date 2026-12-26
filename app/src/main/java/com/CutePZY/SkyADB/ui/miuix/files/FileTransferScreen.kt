@@ -242,7 +242,6 @@ fun FileTransferScreen(
         onBatchFindChanged = viewModel::onBatchFindChanged,
         onBatchReplaceChanged = viewModel::onBatchReplaceChanged,
         onBatchRegexChanged = viewModel::onBatchRegexChanged,
-        onInsertBatchToken = viewModel::insertBatchToken,
         onOpenBatchTime = viewModel::openBatchTimeDialog,
         onDismissBatchTime = viewModel::dismissBatchTimeDialog,
         onOpenTimeDoc = viewModel::openTimeDoc,
@@ -332,7 +331,6 @@ private fun FileManagerContent(
     onBatchFindChanged: (String) -> Unit = {},
     onBatchReplaceChanged: (String) -> Unit = {},
     onBatchRegexChanged: (Boolean) -> Unit = {},
-    onInsertBatchToken: (String) -> Unit = {},
     onOpenBatchTime: () -> Unit = {},
     onDismissBatchTime: () -> Unit = {},
     onOpenTimeDoc: () -> Unit = {},
@@ -634,7 +632,6 @@ private fun FileManagerContent(
         onFindChange = onBatchFindChanged,
         onReplaceChange = onBatchReplaceChanged,
         onRegexChange = onBatchRegexChanged,
-        onInsertToken = onInsertBatchToken,
         onOpenTime = onOpenBatchTime,
         onPreview = onPreviewBatchRename,
     )

@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import top.yukonga.miuix.kmp.basic.TextField as MiuixTextField
 import top.yukonga.miuix.kmp.basic.TextFieldColors
@@ -67,6 +68,58 @@ fun TextField(
         textStyle = textStyle,
         colors = colors.copy(borderColor = Color.Transparent),
         insideMargin = insideMargin,
+        cursorBrush = cursorBrush,
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+        interactionSource = interaction,
+    )
+}
+
+/** 暴露 [TextFieldValue]（选区/输入组合）给调用方的 Miuix 输入框。 */
+@Composable
+fun TextField(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    modifier: Modifier = Modifier,
+    label: String = "",
+    useLabelAsPlaceholder: Boolean = false,
+    enabled: Boolean = true,
+    singleLine: Boolean = false,
+    minLines: Int = 1,
+    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    textStyle: TextStyle = MiuixTheme.textStyles.main,
+    colors: TextFieldColors = TextFieldDefaults.textFieldColors(),
+    cursorBrush: Brush = SolidColor(MiuixTheme.colorScheme.primary),
+    leadingIcon: @Composable (() -> Unit)? = null,
+    trailingIcon: @Composable (() -> Unit)? = null,
+) {
+    val interaction = remember {
+        val source = MutableInteractionSource()
+        object : MutableInteractionSource by source {
+            override suspend fun emit(interaction: Interaction) {
+                if (interaction !is FocusInteraction) source.emit(interaction)
+            }
+
+            override fun tryEmit(interaction: Interaction): Boolean =
+                interaction is FocusInteraction || source.tryEmit(interaction)
+        }
+    }
+    MiuixTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        label = label,
+        useLabelAsPlaceholder = useLabelAsPlaceholder,
+        enabled = enabled,
+        singleLine = singleLine,
+        minLines = minLines,
+        maxLines = maxLines,
+        keyboardOptions = keyboardOptions,
+        visualTransformation = visualTransformation,
+        textStyle = textStyle,
+        colors = colors.copy(borderColor = Color.Transparent),
         cursorBrush = cursorBrush,
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
