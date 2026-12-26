@@ -123,13 +123,25 @@ fun FileContextMenuDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = if (menu.entries.size == 1) menu.entry.name else stringResource(R.string.files_items_count, menu.entries.size),
+                text = when {
+                    menu.blank -> stringResource(R.string.files_action_new_folder)
+                    menu.entries.size == 1 -> menu.entry?.name.orEmpty()
+                    else -> stringResource(R.string.files_items_count, menu.entries.size)
+                },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (menu.blank) {
+                MenuActionButton(
+                    text = stringResource(R.string.files_action_new_folder),
+                    color = colors.primary,
+                    enabled = !transferring,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onNewFolder,
+                )
+            } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MenuActionButton(
                         text = stringResource(R.string.files_action_open),

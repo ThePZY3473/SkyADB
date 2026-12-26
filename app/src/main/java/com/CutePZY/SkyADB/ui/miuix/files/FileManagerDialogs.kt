@@ -212,13 +212,22 @@ fun FileContextMenuDialog(
     WindowDialog(
         show = true,
         onDismissRequest = onDismiss,
-        title = if (menu.entries.size == 1) {
-            menu.entry.name
-        } else {
-            stringResource(R.string.files_items_count, menu.entries.size)
+        title = when {
+            menu.blank -> stringResource(R.string.files_action_new_folder)
+            menu.entries.size == 1 -> menu.entry?.name.orEmpty()
+            else -> stringResource(R.string.files_items_count, menu.entries.size)
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (menu.blank) {
+                MiuixMenuAction(
+                    text = stringResource(R.string.files_action_new_folder),
+                    color = colors.primary,
+                    enabled = !transferring,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onNewFolder,
+                )
+            } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MiuixMenuAction(
                     text = stringResource(R.string.files_action_open),
@@ -292,6 +301,7 @@ fun FileContextMenuDialog(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = onShare,
             )
+            }
             Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.action_cancel))
             }

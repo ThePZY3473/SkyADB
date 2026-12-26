@@ -780,9 +780,16 @@ class KadbManager {
     suspend fun deleteFile(remotePath: String, isDirectory: Boolean): AdbOperationResult<Unit> =
         withContext(Dispatchers.IO) {
         if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.deleteFile(remotePath, isDirectory)
+            val target = remotePath.trim()
+            if (target.isEmpty() || target.trimEnd('/').isEmpty()) {
+                return@withContext AdbOperationResult.Failure(
+                    message = appString(R.string.error_delete_failed),
+                    suggestion = appString(R.string.kadb_delete_suggestion),
+                )
+            }
             val command =
-                if (isDirectory) "rmdir ${shellQuote(remotePath)}"
-                else "rm -f ${shellQuote(remotePath)}"
+                if (isDirectory) "rm -rf ${shellQuote(target)}"
+                else "rm -f ${shellQuote(target)}"
             when (val result = shell(command)) {
                 is AdbOperationResult.Failure -> result
                 is AdbOperationResult.Success -> {

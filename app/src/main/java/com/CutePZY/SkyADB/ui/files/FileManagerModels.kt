@@ -12,9 +12,12 @@ data class FileClipboard(
 
 data class FileContextMenuState(
     val pane: FilePaneId,
-    val entry: RemoteFileEntry,
+    /** 长按空白处打开的菜单没有目标条目。 */
+    val entry: RemoteFileEntry?,
     val entries: List<RemoteFileEntry>,
-)
+) {
+    val blank: Boolean get() = entries.isEmpty()
+}
 
 enum class ConflictChoice { Replace, Skip, KeepBoth }
 

@@ -84,11 +84,10 @@ fun OpenWithDialog(
     request: OpenWithRequest,
     onDismiss: () -> Unit,
     onSelectApp: (OpenWithApp) -> Unit,
-    onShare: () -> Unit = {},
+    onOpenWithSystem: () -> Unit = {},
 ) {
     var query by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
-    var systemShareMode by remember { mutableStateOf(false) }
     val filtered = remember(request.apps, query) {
         val keyword = query.trim()
         if (keyword.isEmpty()) {
@@ -166,21 +165,10 @@ fun OpenWithDialog(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Button(
-                    onClick = {
-                        if (!systemShareMode) {
-                            onShare()
-                            systemShareMode = true
-                        } else {
-                            systemShareMode = false
-                        }
-                    },
+                    onClick = onOpenWithSystem,
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text(
-                        stringResource(
-                            if (systemShareMode) R.string.files_share_open_apps else R.string.files_share_system,
-                        ),
-                    )
+                    Text(stringResource(R.string.files_share_open_apps))
                 }
                 Button(
                     onClick = onDismiss,

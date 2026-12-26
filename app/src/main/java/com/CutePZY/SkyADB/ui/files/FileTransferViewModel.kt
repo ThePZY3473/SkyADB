@@ -1469,6 +1469,18 @@ class FileTransferViewModel(
         }
     }
 
+    /** 长按列表空白处：只提供新建文件夹，目标为对应栏的当前目录。 */
+    fun openBlankContextMenu(pane: FilePaneId) {
+        setActivePane(pane)
+        disarmPaste()
+        state.update {
+            it.copy(
+                contextMenu = FileContextMenuState(pane = pane, entry = null, entries = emptyList()),
+                operationStatus = OperationStatus.Idle,
+            )
+        }
+    }
+
     fun dismissContextMenu() {
         state.update { it.copy(contextMenu = null) }
     }
@@ -1481,7 +1493,7 @@ class FileTransferViewModel(
 
     fun menuOpen() {
         val menu = consumeMenu() ?: return
-        val target = menu.entry
+        val target = menu.entry ?: return
         updateSelection(menu.pane, emptySet())
         resetSwipeAnchor()
         if (target.isDirectory) {
@@ -2692,10 +2704,28 @@ class FileTransferViewModel(
         }
     }
 
-    /** 打开方式弹窗左下角“调用系统分享”：对当前文件调用系统分享面板。 */
-    fun shareCurrentOpenWithFile() {
+    /** 打开方式弹窗左下角“调用系统打开”：用系统打开方式选择器打开当前文件，不发送分享。 */
+    fun openCurrentWithSystem() {
         val request = state.value.openWithRequest ?: return
-        shareFiles(listOf(File(request.filePath)))
+        val file = File(request.filePath)
+        if (!file.isFile) {
+            publishStatus(OperationStatus.Failed(appString(R.string.files_open_failed), appString(R.string.files_local_file_missing, file.name)))
+            return
+        }
+        val context = AppServices.context
+        runCatching {
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, request.mimeType)
+                clipData = ClipData.newUri(context.contentResolver, file.name, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(Intent.createChooser(intent, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.onFailure { error ->
+            publishStatus(OperationStatus.Failed(appString(R.string.files_open_failed), error.message ?: appString(R.string.files_open_no_app_hint)))
+        }
+        state.update { it.copy(openWithRequest = null) }
     }
 
 }

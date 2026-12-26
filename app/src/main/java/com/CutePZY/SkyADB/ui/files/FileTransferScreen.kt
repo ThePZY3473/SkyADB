@@ -20,6 +20,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -206,6 +207,7 @@ fun FileTransferScreen(
         onPasteClick = viewModel::pasteButtonClick,
         onDisarmPaste = viewModel::disarmPaste,
         onOpenContextMenu = viewModel::openContextMenu,
+        onOpenBlankContextMenu = viewModel::openBlankContextMenu,
         onDismissContextMenu = viewModel::dismissContextMenu,
         onMenuOpen = viewModel::menuOpen,
         onMenuTransfer = viewModel::menuTransfer,
@@ -244,7 +246,7 @@ fun FileTransferScreen(
         onConfirmBatchRename = viewModel::confirmBatchRename,
         onDismissShareCache = viewModel::dismissShareCacheRequest,
         onConfirmShareCache = viewModel::confirmShareCache,
-        onShareCurrentFile = viewModel::shareCurrentOpenWithFile,
+        onOpenCurrentWithSystem = viewModel::openCurrentWithSystem,
     )
 }
 
@@ -295,6 +297,7 @@ private fun FileManagerContent(
     onPasteClick: () -> Unit = {},
     onDisarmPaste: () -> Unit = {},
     onOpenContextMenu: (FilePaneId, RemoteFileEntry) -> Unit = { _, _ -> },
+    onOpenBlankContextMenu: (FilePaneId) -> Unit = {},
     onDismissContextMenu: () -> Unit = {},
     onMenuOpen: () -> Unit = {},
     onMenuTransfer: () -> Unit = {},
@@ -333,7 +336,7 @@ private fun FileManagerContent(
     onConfirmBatchRename: () -> Unit = {},
     onDismissShareCache: () -> Unit = {},
     onConfirmShareCache: () -> Unit = {},
-    onShareCurrentFile: () -> Unit = {},
+    onOpenCurrentWithSystem: () -> Unit = {},
 ) {
     val transferring = uiState.operationStatus is OperationStatus.Running
     val active = uiState.active
@@ -488,6 +491,7 @@ private fun FileManagerContent(
                 onEntryClick = onEntryClick,
                 onSwipeSelect = onSwipeSelect,
                 onOpenContextMenu = onOpenContextMenu,
+                onOpenBlankContextMenu = onOpenBlankContextMenu,
                 onNavigateUp = { onGoUpPane(FilePaneId.Local) },
             )
             FilePane(
@@ -503,6 +507,7 @@ private fun FileManagerContent(
                 onEntryClick = onEntryClick,
                 onSwipeSelect = onSwipeSelect,
                 onOpenContextMenu = onOpenContextMenu,
+                onOpenBlankContextMenu = onOpenBlankContextMenu,
                 onNavigateUp = { onGoUpPane(FilePaneId.Remote) },
             )
         }
@@ -589,7 +594,7 @@ private fun FileManagerContent(
             request = request,
             onDismiss = onDismissOpenWith,
             onSelectApp = onChooseOpenWithApp,
-            onShare = onShareCurrentFile,
+            onOpenWithSystem = onOpenCurrentWithSystem,
         )
     }
 
@@ -864,6 +869,7 @@ private fun FilePane(
     onEntryClick: (FilePaneId, RemoteFileEntry) -> Unit,
     onSwipeSelect: (FilePaneId, RemoteFileEntry) -> Unit,
     onOpenContextMenu: (FilePaneId, RemoteFileEntry) -> Unit,
+    onOpenBlankContextMenu: (FilePaneId) -> Unit,
     onNavigateUp: () -> Unit,
 ) {
     val listState = rememberLazyListState()
@@ -874,6 +880,7 @@ private fun FilePane(
     val currentRefresh by rememberUpdatedState(onRefresh)
     val currentActivate by rememberUpdatedState(onActivate)
     val currentPaneId by rememberUpdatedState(paneId)
+    val currentOpenBlankContextMenu by rememberUpdatedState(onOpenBlankContextMenu)
 
     // 拖动列表即把焦点切到该栏（滑动切换焦点）。
     LaunchedEffect(listState) {
@@ -933,6 +940,19 @@ private fun FilePane(
                     state = listState,
                     modifier = Modifier
                         .fillMaxSize()
+                        .pointerInput(enabled, paneId, listState) {
+                            detectTapGestures(
+                                onLongPress = { position ->
+                                    if (!enabled) return@detectTapGestures
+                                    val hitItem = listState.layoutInfo.visibleItemsInfo.firstOrNull { item ->
+                                        position.y >= item.offset.toFloat() &&
+                                            position.y < (item.offset + item.size).toFloat()
+                                    }
+                                    // 只有落点不在任何条目上时才视为空白；空目录占位项由自身长按处理。
+                                    if (hitItem == null) currentOpenBlankContextMenu(paneId)
+                                },
+                            )
+                        }
                         .graphicsLayer {
                             translationY = pullOffset
                             scaleY = 1f + (pullOffset / maxPullPx) * 0.05f
@@ -956,6 +976,7 @@ private fun FilePane(
                                         enabled = enabled,
                                         indication = null,
                                         interactionSource = null,
+                                        onLongClick = { currentOpenBlankContextMenu(paneId) },
                                         onClick = { onActivate(paneId) },
                                     )
                                     .padding(horizontal = 12.dp, vertical = AppDimens.CompactGap),
