@@ -204,7 +204,7 @@ dependencies {
         exclude(group = "ai.koog", module = "serialization-jackson")
     }
     implementation(libs.ktor.okhttp)
-    implementation(libs.enriched.markdown)
+    implementation(libs.markdown.renderer)
     implementation(platform(libs.androidx.compose.bom))
 
     implementation(libs.androidx.appcompat)

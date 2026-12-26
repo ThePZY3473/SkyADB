@@ -1,22 +1,18 @@
 package com.CutePZY.SkyADB.ui.ai
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFontFamilyResolver
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import com.swmansion.enriched.markdown.EnrichedMarkdown
-import com.swmansion.enriched.markdown.compose.MarkdownStyle
-import com.swmansion.enriched.markdown.plugin.InternalPluginApi
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import com.mikepenz.markdown.compose.Markdown
+import com.mikepenz.markdown.model.MarkdownColors
+import com.mikepenz.markdown.model.MarkdownTypography
 
 // MD4C treats a table immediately following a paragraph as part of that paragraph.
 // Insert only the missing block boundary for a recognizable top-level GFM table.
@@ -88,56 +84,50 @@ private fun tableColumnCount(line: String): Int {
     return pipes + 1 - (if (firstPipe == 0) 1 else 0) - (if (lastPipe == text.lastIndex) 1 else 0)
 }
 
+/** 纯 Compose Markdown 渲染所需的配色与排版配置。 */
+@Immutable
+internal data class AiMarkdownTheme(
+    val colors: MarkdownColors,
+    val typography: MarkdownTypography,
+)
+
 /**
- * 对 EnrichedMarkdown 的 AndroidView 封装。
+ * 使用纯 Compose Markdown 渲染器绘制消息。
  *
- * 库自带的 EnrichedMarkdownText 在后台解析 Markdown，View 渲染完成后通过 requestLayout 更新高度；
- * 在 LazyColumn 中首次组合时如果高度为 0，后续内容增长不会及时触发 Compose 重新测量，
- * 导致回复只显示第一段或被裁剪，滑动列表后才完整显示。
- * 这里监听 View 的实际布局高度，把它作为最小高度约束回传给 Compose，强制列表项在内容增长时重新测量。
+ * 不再使用原生 AndroidView 渲染 Markdown：AndroidView 在 LazyColumn 中内容超过一屏时
+ * 无法可靠同步高度，会表现为整条消息空白。纯 Compose 节点由 Compose 正常测量和布局，
+ * 超长消息可以直接滚动显示。
  */
-@OptIn(InternalPluginApi::class)
 @Composable
 internal fun AiMarkdownText(
     markdown: String,
-    style: MarkdownStyle,
+    theme: AiMarkdownTheme,
     onLinkClick: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onHeightGrow: () -> Unit = {},
 ) {
-    val context = LocalContext.current
-    val density = LocalDensity.current
-    val fontFamilyResolver = LocalFontFamilyResolver.current
-    val styleConfig = remember(style, context, density, fontFamilyResolver) {
-        style.resolveStyleConfig(context, density, fontFamilyResolver)
-    }
-    val currentOnLinkClick by rememberUpdatedState(onLinkClick)
-    var measuredHeight by remember { mutableIntStateOf(0) }
-    val minHeight = with(density) { measuredHeight.coerceAtLeast(1).toDp() }
-    AndroidView(
-        modifier = modifier.fillMaxWidth().heightIn(min = minHeight),
-        factory = { viewContext ->
-            EnrichedMarkdown(viewContext).apply {
-                setOnLinkPressCallback { url -> currentOnLinkClick(url) }
-                setIsSelectable(true)
-                setEnableTaskListItemToggle(true)
-                setMarkdownStyle(styleConfig)
-                setMarkdownContent(markdown)
-                addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
-                    val height = bottom - top
-                    if (height != oldBottom - oldTop) measuredHeight = height
-                }
+    val currentOnLinkClick = rememberUpdatedState(onLinkClick)
+    val currentOnHeightGrow = rememberUpdatedState(onHeightGrow)
+    val lastHeight = remember { intArrayOf(0) }
+    val linkHandler = remember {
+        object : UriHandler {
+            override fun openUri(uri: String) {
+                currentOnLinkClick.value.invoke(uri)
             }
-        },
-        update = { view ->
-            view.setMarkdownStyle(styleConfig)
-            view.setMarkdownContent(markdown)
-        },
-        onReset = { view ->
-            view.prepareForViewReuse()
-            measuredHeight = 0
-        },
-        onRelease = { view ->
-            view.prepareForViewReuse()
-        },
-    )
+        }
+    }
+    CompositionLocalProvider(LocalUriHandler provides linkHandler) {
+        Markdown(
+            content = markdown,
+            colors = theme.colors,
+            typography = theme.typography,
+            modifier = modifier
+                .fillMaxWidth()
+                .onSizeChanged { size ->
+                    if (size.height > lastHeight[0]) currentOnHeightGrow.value.invoke()
+                    lastHeight[0] = size.height
+                },
+            retainState = true,
+        )
+    }
 }

@@ -12,9 +12,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.unit.dp
-import com.swmansion.enriched.markdown.compose.MarkdownStyle
-import com.swmansion.enriched.markdown.compose.markdownStyle
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.TextUnit
+import com.mikepenz.markdown.model.DefaultMarkdownColors
+import com.mikepenz.markdown.model.DefaultMarkdownTypography
+import com.mikepenz.markdown.model.markdownAlertColors
 
 /**
  * AI 页面局部配色。浅色模式保持原有颜色，深色模式从主题语义色派生分层中性色，
@@ -188,66 +195,51 @@ internal fun aiTextButtonColors(ai: AiColors) = ButtonDefaults.textButtonColors(
 @Composable
 internal fun aiOutlinedButtonColors(ai: AiColors) = ButtonDefaults.outlinedButtonColors(contentColor = ai.accentText)
 
-/** Markdown 样式：浅色沿用原有段落/标题/链接配色，深色下补充代码、引用与表格的深色底和清晰边框。 */
+/** Markdown 主题：正文与标题使用 Material3 排版，颜色取自当前 AI 页面配色，保证深浅色下都清晰可读。 */
 @Composable
-internal fun rememberAiMarkdownStyle(ai: AiColors): MarkdownStyle = remember(ai) {
-    markdownStyle {
+internal fun rememberAiMarkdownTheme(ai: AiColors): AiMarkdownTheme {
+    val typography = MaterialTheme.typography
+    return remember(ai, typography) {
         val content = ai.content
-        paragraph { this.color = content }
-        h1 { this.color = content }
-        h2 { this.color = content }
-        h3 { this.color = content }
-        h4 { this.color = content }
-        h5 { this.color = content }
-        h6 { this.color = content }
-        link { this.color = ai.accentText }
-        if (ai.dark) {
-            // 深色下为各类行内正文元素显式指定正文色，避免库默认深色文字在深色底上不可读。
-            strong { this.color = content }
-            emphasis { this.color = content }
-            strikethrough { this.color = content }
-            underline { this.color = content }
-            list {
-                this.color = content
-                this.bulletColor = content
-                this.markerColor = content
-            }
-            taskList {
-                this.checkedTextColor = content
-                this.checkedColor = ai.accentText
-                this.borderColor = ai.secondaryText
-                this.checkmarkColor = ai.screenBackground
-            }
-            code {
-                this.color = content
-                this.backgroundColor = ai.codeBackground
-                this.borderColor = ai.codeBorder
-            }
-            codeBlock {
-                this.color = content
-                this.backgroundColor = ai.codeBlockBackground
-                this.borderColor = ai.codeBorder
-                this.borderWidth = 1.dp
-                this.cornerRadius = 8.dp
-                this.padding = 10.dp
-            }
-            blockquote {
-                this.color = ai.quoteText
-                this.backgroundColor = ai.quoteBackground
-                this.borderColor = ai.quoteBorder
-                this.borderWidth = 1.dp
-                this.cornerRadius = 8.dp
-                this.padding = 10.dp
-            }
-            table {
-                this.color = content
-                this.headerBackgroundColor = ai.tableHeaderBackground
-                this.headerTextColor = content
-                this.rowEvenBackgroundColor = ai.tableRowEven
-                this.rowOddBackgroundColor = ai.tableRowOdd
-                this.borderColor = ai.tableBorder
-                this.borderWidth = 1.dp
-            }
-        }
+        val body = typography.bodyLarge.copy(color = content)
+        val small = typography.bodyMedium.copy(color = content)
+        val linkStyle = TextLinkStyles(
+            style = SpanStyle(
+                color = ai.accentText,
+                fontWeight = FontWeight.Medium,
+                textDecoration = TextDecoration.Underline,
+            ),
+        )
+        AiMarkdownTheme(
+            colors = DefaultMarkdownColors(
+                text = content,
+                codeBackground = ai.codeBlockBackground,
+                inlineCodeBackground = ai.codeBackground,
+                dividerColor = ai.tableBorder,
+                tableBackground = ai.tableRowEven,
+                alert = markdownAlertColors(darkTheme = ai.dark),
+                highlightText = content,
+                highlightBackground = ai.accentText.copy(alpha = 0.16f),
+            ),
+            typography = DefaultMarkdownTypography(
+                h1 = typography.titleLarge.copy(color = content, fontWeight = FontWeight.Bold),
+                h2 = typography.titleMedium.copy(color = content, fontWeight = FontWeight.Bold),
+                h3 = typography.titleSmall.copy(color = content, fontWeight = FontWeight.SemiBold),
+                h4 = body.copy(fontWeight = FontWeight.SemiBold),
+                h5 = body.copy(fontWeight = FontWeight.Medium),
+                h6 = body.copy(fontWeight = FontWeight.Medium),
+                text = body,
+                code = small.copy(fontFamily = FontFamily.Monospace),
+                inlineCode = body.copy(fontFamily = FontFamily.Monospace, fontSize = TextUnit.Unspecified),
+                quote = small.copy(color = ai.quoteText, fontStyle = FontStyle.Italic),
+                paragraph = body,
+                ordered = body,
+                bullet = body,
+                list = body,
+                textLink = linkStyle,
+                table = small,
+                alertTitle = body.copy(fontWeight = FontWeight.Bold),
+            ),
+        )
     }
 }

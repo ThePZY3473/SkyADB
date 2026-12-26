@@ -60,7 +60,7 @@ internal fun MaterialMessage(
                 val streaming = visible && phase == AiRunPhase.Answering && message.id == lastMessageId
                 val displayed = smoothStreamingText(message.id, message.text, streaming)
                 val renderText = remember(displayed) { separateMarkdownTables(displayed) }
-                val markdownStyle = rememberAiMarkdownStyle(ai)
+                val markdownTheme = rememberAiMarkdownTheme(ai)
                 // 平滑流式展示会在状态文本不再增长后继续追加可见内容，此时也要在跟随底部时贴底。
                 val currentOnStreamingTextGrow by rememberUpdatedState(onStreamingTextGrow)
                 val trackedLength = remember(message.id) { intArrayOf(-1) }
@@ -70,9 +70,10 @@ internal fun MaterialMessage(
                 }
                 AiMarkdownText(
                     markdown = renderText,
-                    style = markdownStyle,
+                    theme = markdownTheme,
                     onLinkClick = onLinkClick,
                     modifier = Modifier.fillMaxWidth(),
+                    onHeightGrow = onStreamingTextGrow,
                 )
             }
             "user" -> MaterialUserBubble(message, ai)
