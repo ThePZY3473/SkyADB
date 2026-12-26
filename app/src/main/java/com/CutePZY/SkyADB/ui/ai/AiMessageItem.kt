@@ -20,7 +20,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -38,7 +37,6 @@ import com.CutePZY.SkyADB.ai.AiMessage
 import com.CutePZY.SkyADB.ai.AiRunPhase
 import com.CutePZY.SkyADB.ai.imageMime
 import com.CutePZY.SkyADB.ui.theme.AppDimens
-import com.swmansion.enriched.markdown.compose.EnrichedMarkdownText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -70,15 +68,12 @@ internal fun MaterialMessage(
                     if (trackedLength[0] >= 0 && displayed.length > trackedLength[0]) currentOnStreamingTextGrow()
                     trackedLength[0] = displayed.length
                 }
-                // 文本从空变为非空时重建一次，避免 Markdown 组件缓存首次空测量结果导致高度为 0，同时避免流式追加时每帧都重建组件。
-                key(renderText.isNotEmpty()) {
-                    EnrichedMarkdownText(
-                        markdown = renderText,
-                        style = markdownStyle,
-                        onLinkClick = onLinkClick,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+                AiMarkdownText(
+                    markdown = renderText,
+                    style = markdownStyle,
+                    onLinkClick = onLinkClick,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
             "user" -> MaterialUserBubble(message, ai)
             else -> Text(message.text, color = ai.content)

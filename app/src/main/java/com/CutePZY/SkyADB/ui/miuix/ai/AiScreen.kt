@@ -119,11 +119,12 @@ fun AiScreen(
         if (dragging) followsBottom = false
     }
     // 列表回到底部（不能再向前滚动）时恢复自动跟随。
+    // 不等待惯性滚动结束：流式内容可能在 fling 结束前继续增长，若等 isScrollInProgress 结束再判断，
+    // 此时 canScrollForward 已经变成 true，会错过恢复跟随的时机，导致新回复停在视口下方。
     // 以 dragging 作为 key，确保 snapshotFlow 始终使用最新的拖动状态。
     LaunchedEffect(messagesListState, dragging) {
         snapshotFlow {
-            !dragging && !messagesListState.isScrollInProgress &&
-                messagesListState.layoutInfo.totalItemsCount > 0 && !messagesListState.canScrollForward
+            !dragging && messagesListState.layoutInfo.totalItemsCount > 0 && !messagesListState.canScrollForward
         }.collect { atBottom -> if (atBottom) followsBottom = true }
     }
     // 页面可见且位于底部时，新消息或流式文本更新自动贴到最后一项；展开/折叠工作过程不会触发滚动。
