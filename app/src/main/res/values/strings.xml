@@ -1300,6 +1300,7 @@
     <string name="ai_agent_environments">List environments</string>
     <string name="ai_agent_discover">Discover ADB devices</string>
     <string name="ai_agent_shell">Run shell command</string>
+    <string name="ai_tool_adb_command">Run ADB host command</string>
     <string name="ai_agent_screen">Inspect screen</string>
     <string name="ai_agent_transfer">Transfer file</string>
     <string name="ai_agent_connect">Connect ADB device</string>

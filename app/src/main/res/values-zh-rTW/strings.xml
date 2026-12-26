@@ -1300,6 +1300,7 @@
     <string name="ai_agent_environments">列出環境</string>
     <string name="ai_agent_discover">探索 ADB 裝置</string>
     <string name="ai_agent_shell">執行 Shell 指令</string>
+    <string name="ai_tool_adb_command">執行 ADB 主機指令</string>
     <string name="ai_agent_screen">檢視畫面</string>
     <string name="ai_agent_transfer">傳輸檔案</string>
     <string name="ai_agent_connect">連線 ADB 裝置</string>
