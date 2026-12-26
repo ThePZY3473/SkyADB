@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.swmansion.enriched.markdown.EnrichedMarkdown
 import com.swmansion.enriched.markdown.compose.MarkdownStyle
+import com.swmansion.enriched.markdown.plugin.InternalPluginApi
 
 // MD4C treats a table immediately following a paragraph as part of that paragraph.
 // Insert only the missing block boundary for a recognizable top-level GFM table.
@@ -95,6 +96,7 @@ private fun tableColumnCount(line: String): Int {
  * 导致回复只显示第一段或被裁剪，滑动列表后才完整显示。
  * 这里监听 View 的实际布局高度，把它作为最小高度约束回传给 Compose，强制列表项在内容增长时重新测量。
  */
+@OptIn(InternalPluginApi::class)
 @Composable
 internal fun AiMarkdownText(
     markdown: String,
