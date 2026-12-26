@@ -3,6 +3,7 @@ package com.CutePZY.SkyADB.ai
 import android.net.Uri
 import com.CutePZY.SkyADB.AppServices
 import com.CutePZY.SkyADB.adb.KadbManager
+import com.CutePZY.SkyADB.data.AdbRuntime
 import com.CutePZY.SkyADB.discovery.AndroidAdbMdnsDiscovery
 import com.CutePZY.SkyADB.model.AdbOperationResult
 import java.io.File
@@ -17,6 +18,8 @@ import kotlinx.serialization.json.Json
 
 /** Generic operations refer to explicit environments and use existing ADB sessions. */
 internal object AgentTools {
+    /** 设备 Shell 命令默认最长执行时间，与 adb_command 的安全上限保持一致。 */
+    const val CommandTimeoutMillis = 120_000L
     internal data class DeviceHandle(val manager: KadbManager, val token: Any, val endpoint: String)
     private fun documents(config: AiConfig): AiDocuments = AiDocuments(
         AppServices.context,
@@ -27,18 +30,34 @@ internal object AgentTools {
         val recent = AppServices.recentDeviceStore.devices.first()
         return formatEnvironments(config, devices, recent)
     }
-    internal fun formatEnvironments(config: AiConfig, devices: List<AgentSessions.Device>, recent: List<com.CutePZY.SkyADB.model.AdbDevice>): String {
+    internal fun formatEnvironments(
+        config: AiConfig,
+        devices: List<AgentSessions.Device>,
+        recent: List<com.CutePZY.SkyADB.model.AdbDevice>,
+        original: Boolean = AdbRuntime.isOriginal,
+    ): String {
         return buildString {
             appendLine("app: Android app UID, system shell and accessible files")
             if (config.documentTree.isNotBlank()) appendLine("authorized: user-selected document directory, available through file transfer")
             if (devices.isEmpty()) appendLine("No ADB devices are connected")
-            devices.forEach { appendLine("${it.id}: ADB ${it.endpoint} (${if (it.connected) "connected" else "disconnected; use agent_connect to reconnect"})") }
+            devices.forEach {
+                val state = when {
+                    it.connected -> "connected"
+                    original -> "disconnected"
+                    else -> "disconnected; use agent_connect to reconnect"
+                }
+                appendLine("${it.id}: ADB ${it.endpoint} ($state)")
+            }
             recent.forEach { device ->
                 val endpoint = "${device.host}:${device.port}"
                 val connected = devices.firstOrNull { it.endpoint == endpoint && it.connected }
                 appendLine("Recent device: name=${Json.encodeToString(device.name)}, host=${Json.encodeToString(device.host)}, port=${device.port}, ${if (connected != null) "connected ID=${connected.id}" else "not connected"}")
             }
-            append("Use exact connected environment IDs. To use a recent device that is not connected, call agent_connect with its host and port, then use the ID returned. If the target is ambiguous, ask the user. Discover capabilities with commands on the selected environment.")
+            if (original) {
+                append("Original adb mode is active: only the active device is available and agent_connect is disabled. Ask the user to connect or switch devices in the app. Use the exact connected environment ID; if the target is ambiguous, ask the user. Discover capabilities with commands on the selected environment.")
+            } else {
+                append("Use exact connected environment IDs. To use a recent device that is not connected, call agent_connect with its host and port, then use the ID returned. If the target is ambiguous, ask the user. Discover capabilities with commands on the selected environment.")
+            }
         }
     }
     suspend fun discover(): String {
@@ -65,7 +84,7 @@ internal object AgentTools {
         require(command.isNotBlank()) { "Command is empty" }
         if (id == "app") return runAppShell(command)
         return onDevice(id, handles) { manager ->
-            when (val result = manager.shell(command, maxOutputBytes = 20_000, timeoutMillis = null)) {
+            when (val result = manager.shell(command, maxOutputBytes = 20_000, timeoutMillis = CommandTimeoutMillis)) {
                 is AdbOperationResult.Success -> "exit=${if (result.data.exitCode < 0) "unknown" else result.data.exitCode}\nstdout=${result.data.output}\nstderr=${result.data.errorOutput}"
                 is AdbOperationResult.Failure -> error("${result.message}: ${result.suggestion}")
             }

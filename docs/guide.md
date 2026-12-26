@@ -261,8 +261,8 @@ ADB Shell（主机侧）入口不受普通 Shell 前缀解析影响。第 9 节�
 ### 7.4 AI 助手
 
 - 底栏「AI」进入 AI 对话页（Material3 与 Miuix 界面均可使用）。在右上角设置中填写兼容 OpenAI 的 Base URL、API Key 与模型名称，可在线获取模型列表，选择 Chat Completions / Responses 协议与执行模式（确认后执行 / 自动执行），并可授权一个本机目录供 AI 读写文件；API Key 使用 Android Keystore 加密保存在应用私有目录，退出应用后新对话默认从空白开始，历史会话可在应用内选择或删除。
-- 支持发送文字、图片与文件附件，流式显示回答并渲染 Markdown 与表格，可随时停止生成；可配置多个 MCP 服务器（Streamable HTTP，支持 Bearer Token），测试连接并供对话调用。
-- 经确认后，AI 可调用设备工具读取设备信息、列出远程文件、执行 Shell、管理附加 ADB 环境、发现/连接 USB 设备、执行 Fastboot 命令与镜像传输/固件包解析、从在线 URL 下载文件、导出设备应用 APK，以及读写本机共享存储与已授权目录中的文件。高风险操作默认弹出确认框，可拒绝或中断；工具执行与文件传输使用本应用已有的设备连接和系统权限，不会绕过 Android 权限。此外可通过 ADB 主机命令工具执行当前实现支持的主机侧命令：原版模式使用内置 adb 客户端直接执行（受可用命令与设备权限限制），内置 kadb 模式支持 version、devices、get-state、get-serialno、connect、disconnect、tcpip、shell、reboot、root、unroot、remount、install、uninstall、push、pull、pair、logcat 等常用命令；命令输出同样发送给 AI 服务，长命令可随时停止并中断执行。
+- 支持发送文字、图片与文件附件，流式显示回答并渲染 Markdown 与表格，可随时停止生成或中断正在执行的工具；可配置多个 MCP 服务器（Streamable HTTP，支持 Bearer Token），测试连接并供对话调用。
+- 经确认后，AI 可调用设备工具读取设备信息、列出远程文件、执行 Shell、管理附加 ADB 环境、发现/连接 USB 设备、执行 Fastboot 命令与镜像传输/固件包解析、从在线 URL 下载文件、导出设备应用 APK，以及读写本机共享存储与已授权目录中的文件。高风险操作默认弹出确认框，可拒绝或中断；工具执行与文件传输使用本应用已有的设备连接和系统权限，不会绕过 Android 权限。此外可通过 ADB 主机命令工具执行当前实现支持的主机侧命令：原版模式使用内置 adb 客户端直接执行（受可用命令与设备权限限制），内置 kadb 模式支持 version、devices、get-state、get-serialno、connect、disconnect、tcpip、shell、reboot、root、unroot、remount、install、uninstall、push、pull、pair、logcat 等常用命令；命令输出同样发送给 AI 服务，长命令可随时停止并中断执行；设备 Shell 命令默认 120 秒超时。原版 adb 模式仅支持当前设备，AI 不能直接连接或切换其他设备，请在应用首页操作。
 - AI 下载文件保存在应用专属下载目录，可在对话页的下载列表中导出或删除；所有 AI 会话记录、草稿与附件引用仅保存在本机。
 
 ---

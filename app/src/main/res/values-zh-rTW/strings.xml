@@ -1510,7 +1510,9 @@
     <string name="adb_external_usb_unavailable_suggestion">請安裝包含完整原生程式庫的版本，或改用無線 ADB 連線。</string>
     <string name="fastboot_external_upload_unsupported">原版 fastboot 不支援此上傳操作，請改用 fetch（拉取分割區）。</string>
     <string name="ai_original_single_device">原版 adb 模式僅支援目前裝置</string>
-    <string name="ai_original_single_device_suggestion">請先中斷目前裝置，再使用 adb_connect 連線其他裝置。</string>
+    <string name="ai_original_single_device_suggestion">原版 adb 模式僅支援目前裝置，請在應用程式首頁連線或切換裝置。</string>
+    <string name="ai_active_device_managed_in_app">目前裝置請在應用程式首頁管理；agent_disconnect 只能中斷 AI 額外連線的裝置。</string>
+    <string name="ai_session_changed">裝置連線已變更或目前工作階段已失效，請檢查連線後重試。</string>
     <string name="files_runtime_switched">ADB 實作已切換，進行中的傳輸已取消</string>
     <string name="files_runtime_switched_suggestion">請重新連線裝置後再發起傳輸。</string>
 </resources>

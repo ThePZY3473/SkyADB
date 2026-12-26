@@ -27,14 +27,19 @@ import kotlinx.coroutines.withContext
 internal object OriginalAdbManager {
     private val sessionMutex = Mutex()
 
+    /** 原版会话代际标识：同一设备重连后旧令牌也会失效。 */
+    private data class SessionToken(val serial: String, val generation: Long)
+
     @Volatile private var serial: String? = null
     @Volatile private var endpoint: String? = null
     @Volatile private var kind: AdbSessionKind = AdbSessionKind.None
     @Volatile private var connectedFlag: Boolean = false
+    @Volatile private var sessionGeneration: Long = 0L
 
     fun sessionKind(): AdbSessionKind = kind
     fun currentEndpoint(): String? = endpoint
     fun sessionToken(): Any? = serial?.takeIf { connectedFlag && kind != AdbSessionKind.UsbFastboot }
+        ?.let { SessionToken(it, sessionGeneration) }
     fun isConnected(): Boolean = connectedFlag && serial != null
     fun activeSerial(): String? = serial
 
@@ -45,7 +50,7 @@ internal object OriginalAdbManager {
     }
 
     suspend fun <T> withSession(token: Any, action: suspend () -> T): T = sessionMutex.withLock {
-        check(token == serial && connectedFlag && kind != AdbSessionKind.UsbFastboot) { "ADB session changed" }
+        check(token == sessionToken()) { "ADB session changed" }
         action()
     }
 
@@ -78,6 +83,7 @@ internal object OriginalAdbManager {
         endpoint = null
         kind = AdbSessionKind.None
         connectedFlag = false
+        sessionGeneration++
     }
 
     suspend fun connect(
@@ -297,8 +303,8 @@ internal object OriginalAdbManager {
         )
         if (output.timedOut) {
             return AdbOperationResult.Failure(
-                message = appString(R.string.kadb_command_failed),
-                suggestion = appString(R.string.kadb_command_failed_suggestion),
+                message = appString(R.string.shell_execute_timeout),
+                suggestion = appString(R.string.shell_execute_timeout_hint),
             )
         }
         return AdbOperationResult.Success(
@@ -368,7 +374,6 @@ internal object OriginalAdbManager {
                 )
             )
         } catch (error: Exception) {
-            connectedFlag = false
             AdbOperationResult.Failure(
                 message = appString(R.string.kadb_read_device_info_failed),
                 suggestion = appString(R.string.kadb_read_device_info_suggestion),

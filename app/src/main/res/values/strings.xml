@@ -1510,7 +1510,9 @@
     <string name="adb_external_usb_unavailable_suggestion">Install a build with the full native libraries, or use wireless ADB instead.</string>
     <string name="fastboot_external_upload_unsupported">Original fastboot does not support this upload operation; use fetch (pull partition) instead.</string>
     <string name="ai_original_single_device">Original adb mode supports only the active device</string>
-    <string name="ai_original_single_device_suggestion">Disconnect the current device first, then use adb_connect to connect another device.</string>
+    <string name="ai_original_single_device_suggestion">Original adb mode supports only the active device. Ask the user to connect or switch devices in the app.</string>
+    <string name="ai_active_device_managed_in_app">The active device is managed from the app home screen; agent_disconnect only releases additional AI devices.</string>
+    <string name="ai_session_changed">The ADB connection changed or the current session is no longer active. Check the device connection and try again.</string>
     <string name="files_runtime_switched">ADB implementation changed; active transfers were canceled</string>
     <string name="files_runtime_switched_suggestion">Reconnect the device and start the transfer again.</string>
 </resources>

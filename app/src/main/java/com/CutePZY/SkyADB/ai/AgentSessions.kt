@@ -2,6 +2,7 @@ package com.CutePZY.SkyADB.ai
 
 import com.CutePZY.SkyADB.R
 import com.CutePZY.SkyADB.adb.KadbManager
+import com.CutePZY.SkyADB.data.AdbRuntime
 import com.CutePZY.SkyADB.i18n.appString
 import com.CutePZY.SkyADB.model.AdbOperationResult
 import kotlinx.coroutines.NonCancellable
@@ -17,16 +18,17 @@ class AgentSessions(private val primary: KadbManager) {
     private val devices = linkedMapOf<String, Device>()
 
     suspend fun connect(id: String, host: String, port: Int): AdbOperationResult<Device> = mutex.withLock {
-        if (com.CutePZY.SkyADB.data.AdbRuntime.isOriginal) {
+        require(id.matches(Regex("[A-Za-z0-9_-]{1,32}")) && id !in setOf("active", "app", "authorized")) { "Invalid or reserved device ID" }
+        require(host.isNotBlank() && host.length <= 255 && port in 1..65535) { "Invalid ADB endpoint" }
+        val endpoint = "$host:$port"
+        // 同一 endpoint 已连接时幂等返回当前环境，两种实现都适用。
+        if (primary.currentEndpoint() == endpoint && primary.isConnected()) return@withLock AdbOperationResult.Success(Device("active", endpoint))
+        if (AdbRuntime.isOriginal) {
             return@withLock AdbOperationResult.Failure(
                 message = appString(R.string.ai_original_single_device),
                 suggestion = appString(R.string.ai_original_single_device_suggestion),
             )
         }
-        require(id.matches(Regex("[A-Za-z0-9_-]{1,32}")) && id !in setOf("active", "app", "authorized")) { "Invalid or reserved device ID" }
-        require(host.isNotBlank() && host.length <= 255 && port in 1..65535) { "Invalid ADB endpoint" }
-        val endpoint = "$host:$port"
-        if (primary.currentEndpoint() == endpoint && primary.isConnected()) return@withLock AdbOperationResult.Success(Device("active", endpoint))
         devices.values.firstOrNull { it.endpoint == endpoint }?.let { existing ->
             val manager = requireNotNull(managers[existing.id])
             if (manager.isConnected()) return@withLock AdbOperationResult.Success(existing)
@@ -54,6 +56,7 @@ class AgentSessions(private val primary: KadbManager) {
         }
     }
     suspend fun disconnect(id: String) {
+        require(id != "active") { appString(R.string.ai_active_device_managed_in_app) }
         val manager = mutex.withLock {
             requireNotNull(managers.remove(id)) { "Unknown additional device: $id" }.also { devices.remove(id) }
         }

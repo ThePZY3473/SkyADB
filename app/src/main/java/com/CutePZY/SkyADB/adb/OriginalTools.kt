@@ -284,7 +284,7 @@ internal object OriginalTools {
                 ProcessOutput(process.exitValue(), synchronized(stdout) { stdout.toString() }, synchronized(stderr) { stderr.toString() })
             }
         } finally {
-            if (process.isAlive) process.destroy()
+            if (process.isAlive) destroyProcess(process)
         }
     }
 }

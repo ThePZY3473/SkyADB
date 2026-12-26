@@ -395,9 +395,10 @@ class KadbManager {
                     }
                 } ?: throw SocketTimeoutException("Shell command timed out")
             }.getOrElse { error ->
+                val timedOut = error is SocketTimeoutException
                 AdbOperationResult.Failure(
-                    message = appString(R.string.kadb_command_failed),
-                    suggestion = appString(R.string.kadb_command_failed_suggestion),
+                    message = appString(if (timedOut) R.string.shell_execute_timeout else R.string.kadb_command_failed),
+                    suggestion = appString(if (timedOut) R.string.shell_execute_timeout_hint else R.string.kadb_command_failed_suggestion),
                     cause = error,
                 )
             }
