@@ -77,6 +77,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.CutePZY.SkyADB.R
 import com.CutePZY.SkyADB.model.OperationStatus
 import com.CutePZY.SkyADB.model.RemoteFileEntry
+import com.CutePZY.SkyADB.ui.files.AttributeEditField
+import com.CutePZY.SkyADB.ui.files.ConflictChoice
 import com.CutePZY.SkyADB.ui.files.FilePaneId
 import com.CutePZY.SkyADB.ui.files.FilePaneState
 import com.CutePZY.SkyADB.ui.files.FileTransferUiState
@@ -105,7 +107,9 @@ import top.yukonga.miuix.kmp.icon.extended.Clear
 import top.yukonga.miuix.kmp.icon.extended.Download
 import top.yukonga.miuix.kmp.icon.extended.File
 import top.yukonga.miuix.kmp.icon.extended.Folder
+import top.yukonga.miuix.kmp.icon.extended.Forward
 import top.yukonga.miuix.kmp.icon.extended.Home
+import top.yukonga.miuix.kmp.icon.extended.Paste
 import top.yukonga.miuix.kmp.icon.extended.Refresh
 import top.yukonga.miuix.kmp.icon.extended.Rename
 import top.yukonga.miuix.kmp.icon.extended.SelectAll
@@ -205,6 +209,51 @@ fun FileTransferScreen(
         onJumpInputChanged = viewModel::onJumpInputChanged,
         onConfirmJump = viewModel::confirmJump,
         onRequestStoragePermission = { openAllFilesAccessSettings() },
+        onGoBack = viewModel::goBack,
+        onGoForward = viewModel::goForward,
+        onPasteClick = viewModel::pasteButtonClick,
+        onDisarmPaste = viewModel::disarmPaste,
+        onOpenContextMenu = viewModel::openContextMenu,
+        onDismissContextMenu = viewModel::dismissContextMenu,
+        onMenuOpen = viewModel::menuOpen,
+        onMenuTransfer = viewModel::menuTransfer,
+        onMenuDelete = viewModel::menuDelete,
+        onMenuRename = viewModel::menuRename,
+        onMenuAttribute = viewModel::menuAttribute,
+        onMenuNewFolder = viewModel::menuNewFolder,
+        onMenuCopy = viewModel::menuCopy,
+        onMenuMove = viewModel::menuMove,
+        onMenuShare = viewModel::menuShare,
+        onDismissAttribute = viewModel::dismissAttributeDialog,
+        onCopyAttributeText = viewModel::copyAttributeText,
+        onEditAttributeField = viewModel::startEditAttribute,
+        onOpenPermissionEditor = viewModel::openPermissionEditor,
+        onAttributeEditInputChanged = viewModel::onAttributeEditInputChanged,
+        onDismissAttributeEdit = viewModel::dismissAttributeEdit,
+        onConfirmAttributeEdit = viewModel::confirmAttributeEdit,
+        onDismissPermissionEditor = viewModel::dismissPermissionEditor,
+        onConfirmPermissionEdit = viewModel::confirmPermissionEdit,
+        onConflictChoice = viewModel::setConflictChoice,
+        onConflictApplyAll = viewModel::setConflictApplyToAll,
+        onDismissConflict = viewModel::dismissConflict,
+        onConfirmConflict = viewModel::confirmConflict,
+        onDismissBatchRename = viewModel::dismissBatchRenameDialog,
+        onBatchTemplateChanged = viewModel::onBatchTemplateChanged,
+        onBatchFindChanged = viewModel::onBatchFindChanged,
+        onBatchReplaceChanged = viewModel::onBatchReplaceChanged,
+        onBatchRegexChanged = viewModel::onBatchRegexChanged,
+        onInsertBatchToken = viewModel::insertBatchToken,
+        onOpenBatchTime = viewModel::openBatchTimeDialog,
+        onDismissBatchTime = viewModel::dismissBatchTimeDialog,
+        onOpenTimeDoc = viewModel::openTimeDoc,
+        onDismissTimeDoc = viewModel::dismissTimeDoc,
+        onConfirmBatchTime = viewModel::confirmBatchTimePattern,
+        onPreviewBatchRename = viewModel::previewBatchRename,
+        onDismissBatchPreview = viewModel::dismissBatchRenamePreview,
+        onConfirmBatchRename = viewModel::confirmBatchRename,
+        onDismissShareCache = viewModel::dismissShareCacheRequest,
+        onConfirmShareCache = viewModel::confirmShareCache,
+        onShareCurrentFile = viewModel::shareCurrentOpenWithFile,
     )
 }
 
@@ -250,6 +299,51 @@ private fun FileManagerContent(
     onChooseOpenWithApp: (OpenWithApp) -> Unit = {},
     onDismissRemoteOpen: () -> Unit = {},
     onConfirmRemoteOpen: () -> Unit = {},
+    onGoBack: (FilePaneId) -> Unit = {},
+    onGoForward: (FilePaneId) -> Unit = {},
+    onPasteClick: () -> Unit = {},
+    onDisarmPaste: () -> Unit = {},
+    onOpenContextMenu: (FilePaneId, RemoteFileEntry) -> Unit = { _, _ -> },
+    onDismissContextMenu: () -> Unit = {},
+    onMenuOpen: () -> Unit = {},
+    onMenuTransfer: () -> Unit = {},
+    onMenuDelete: () -> Unit = {},
+    onMenuRename: () -> Unit = {},
+    onMenuAttribute: () -> Unit = {},
+    onMenuNewFolder: () -> Unit = {},
+    onMenuCopy: () -> Unit = {},
+    onMenuMove: () -> Unit = {},
+    onMenuShare: () -> Unit = {},
+    onDismissAttribute: () -> Unit = {},
+    onCopyAttributeText: () -> Unit = {},
+    onEditAttributeField: (AttributeEditField) -> Unit = {},
+    onOpenPermissionEditor: () -> Unit = {},
+    onAttributeEditInputChanged: (String) -> Unit = {},
+    onDismissAttributeEdit: () -> Unit = {},
+    onConfirmAttributeEdit: () -> Unit = {},
+    onDismissPermissionEditor: () -> Unit = {},
+    onConfirmPermissionEdit: (String) -> Unit = {},
+    onConflictChoice: (ConflictChoice) -> Unit = {},
+    onConflictApplyAll: (Boolean) -> Unit = {},
+    onDismissConflict: () -> Unit = {},
+    onConfirmConflict: () -> Unit = {},
+    onDismissBatchRename: () -> Unit = {},
+    onBatchTemplateChanged: (String) -> Unit = {},
+    onBatchFindChanged: (String) -> Unit = {},
+    onBatchReplaceChanged: (String) -> Unit = {},
+    onBatchRegexChanged: (Boolean) -> Unit = {},
+    onInsertBatchToken: (String) -> Unit = {},
+    onOpenBatchTime: () -> Unit = {},
+    onDismissBatchTime: () -> Unit = {},
+    onOpenTimeDoc: () -> Unit = {},
+    onDismissTimeDoc: () -> Unit = {},
+    onConfirmBatchTime: (String) -> Unit = {},
+    onPreviewBatchRename: () -> Unit = {},
+    onDismissBatchPreview: () -> Unit = {},
+    onConfirmBatchRename: () -> Unit = {},
+    onDismissShareCache: () -> Unit = {},
+    onConfirmShareCache: () -> Unit = {},
+    onShareCurrentFile: () -> Unit = {},
 ) {
     val transferring = uiState.operationStatus is OperationStatus.Running
     val active = uiState.active
@@ -263,7 +357,7 @@ private fun FileManagerContent(
         stringResource(R.string.files_title_count_format, sideLabel, active.entries.size)
     }
     val actionCount = (if (uiState.tasks.isNotEmpty()) 1 else 0) +
-        1 +
+        (if (uiState.clipboard != null) 1 else 0) +
         (if (selectedCount > 0) 1 else 0) +
         1
 
@@ -303,18 +397,6 @@ private fun FileManagerContent(
                             }
                         }
                     }
-                    val canRename = selectedCount == 1 && !transferring
-                    IconButton(onClick = onRenameClick, enabled = canRename) {
-                        Icon(
-                            imageVector = MiuixIcons.Rename,
-                            contentDescription = stringResource(R.string.action_rename),
-                            tint = if (canRename) {
-                                MiuixTheme.colorScheme.onSurface
-                            } else {
-                                MiuixTheme.colorScheme.disabledOnSurface
-                            },
-                        )
-                    }
                     if (selectedCount > 0) {
                         IconButton(onClick = onClearSelection) {
                             Icon(
@@ -328,6 +410,19 @@ private fun FileManagerContent(
                             imageVector = MiuixIcons.Home,
                             contentDescription = stringResource(R.string.files_jump_root_desc),
                         )
+                    }
+                    if (uiState.clipboard != null) {
+                        IconButton(onClick = onPasteClick, enabled = !transferring) {
+                            Icon(
+                                imageVector = MiuixIcons.Paste,
+                                contentDescription = stringResource(R.string.files_paste_desc),
+                                tint = if (uiState.pasteArmed) {
+                                    MiuixTheme.colorScheme.primary
+                                } else {
+                                    MiuixTheme.colorScheme.onSurface
+                                },
+                            )
+                        }
                     }
                 },
             )
@@ -343,6 +438,20 @@ private fun FileManagerContent(
                         onClickLabel = stringResource(R.string.files_path_label),
                         onClick = onPathClick,
                     ),
+            )
+        }
+
+        if (uiState.pasteArmed) {
+            Text(
+                text = stringResource(R.string.files_paste_armed_hint) + " · " + shortPath(active.path),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MiuixTheme.colorScheme.secondaryContainer)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                style = MiuixTheme.textStyles.footnote2,
+                color = MiuixTheme.colorScheme.onSecondaryContainer,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
 
@@ -379,7 +488,7 @@ private fun FileManagerContent(
                 onRefresh = { onRefreshPane(FilePaneId.Local) },
                 onEntryClick = onEntryClick,
                 onSwipeSelect = onSwipeSelect,
-                onDeleteEntry = onDeleteEntry,
+                onOpenContextMenu = onOpenContextMenu,
                 onNavigateUp = { onGoUpPane(FilePaneId.Local) },
             )
             FilePane(
@@ -394,7 +503,7 @@ private fun FileManagerContent(
                 onRefresh = { onRefreshPane(FilePaneId.Remote) },
                 onEntryClick = onEntryClick,
                 onSwipeSelect = onSwipeSelect,
-                onDeleteEntry = onDeleteEntry,
+                onOpenContextMenu = onOpenContextMenu,
                 onNavigateUp = { onGoUpPane(FilePaneId.Remote) },
             )
         }
@@ -402,14 +511,15 @@ private fun FileManagerContent(
         ActivePaneIndicator(activePane = uiState.activePane)
 
         FileBottomBar(
-            activePane = uiState.activePane,
+            canGoBack = active.canGoBack,
+            canGoForward = active.canGoForward,
             canGoUp = active.canGoUp,
             enabled = !transferring,
-            onGoUpClick = onGoUpClick,
-            onRefreshClick = { onRefreshPane(uiState.activePane) },
-            onTransferClick = onTransferClick,
+            onBackClick = { onGoBack(uiState.activePane) },
+            onForwardClick = { onGoForward(uiState.activePane) },
             onSelectAllClick = onToggleSelectAll,
-            onNewFolderClick = onNewFolderClick,
+            onRefreshClick = { onRefreshPane(uiState.activePane) },
+            onGoUpClick = onGoUpClick,
         )
 
         StatusFooter(status = uiState.operationStatus, batchTotal = uiState.transferTotal)
@@ -480,8 +590,74 @@ private fun FileManagerContent(
             request = request,
             onDismiss = onDismissOpenWith,
             onSelectApp = onChooseOpenWithApp,
+            onShare = onShareCurrentFile,
         )
     }
+
+    FileContextMenuDialog(
+        menu = uiState.contextMenu,
+        transferring = transferring,
+        onDismiss = onDismissContextMenu,
+        onOpen = onMenuOpen,
+        onTransfer = onMenuTransfer,
+        onDelete = onMenuDelete,
+        onRename = onMenuRename,
+        onAttribute = onMenuAttribute,
+        onNewFolder = onMenuNewFolder,
+        onCopy = onMenuCopy,
+        onMove = onMenuMove,
+        onShare = onMenuShare,
+    )
+    FileAttributeDialog(
+        dialog = uiState.attributeDialog,
+        onDismiss = onDismissAttribute,
+        onCopyAll = onCopyAttributeText,
+        onEditField = onEditAttributeField,
+        onOpenPermission = onOpenPermissionEditor,
+        onEditInputChange = onAttributeEditInputChanged,
+        onDismissEdit = onDismissAttributeEdit,
+        onConfirmEdit = onConfirmAttributeEdit,
+        onDismissPermission = onDismissPermissionEditor,
+        onConfirmPermission = onConfirmPermissionEdit,
+    )
+    FileConflictDialog(
+        dialog = uiState.conflictDialog,
+        onDismiss = onDismissConflict,
+        onChoice = onConflictChoice,
+        onApplyAll = onConflictApplyAll,
+        onConfirm = onConfirmConflict,
+    )
+    BatchRenameDialog(
+        batch = uiState.batchRename,
+        onDismiss = onDismissBatchRename,
+        onTemplateChange = onBatchTemplateChanged,
+        onFindChange = onBatchFindChanged,
+        onReplaceChange = onBatchReplaceChanged,
+        onRegexChange = onBatchRegexChanged,
+        onInsertToken = onInsertBatchToken,
+        onOpenTime = onOpenBatchTime,
+        onPreview = onPreviewBatchRename,
+    )
+    BatchRenamePreviewDialog(
+        batch = uiState.batchRename,
+        onDismiss = onDismissBatchPreview,
+        onConfirm = onConfirmBatchRename,
+    )
+    BatchTimePatternDialog(
+        batch = uiState.batchRename,
+        onDismiss = onDismissBatchTime,
+        onOpenDoc = onOpenTimeDoc,
+        onConfirm = onConfirmBatchTime,
+    )
+    TimePatternDocDialog(
+        batch = uiState.batchRename,
+        onDismiss = onDismissTimeDoc,
+    )
+    ShareCacheConfirmDialog(
+        entries = uiState.shareCacheRequest,
+        onDismiss = onDismissShareCache,
+        onConfirm = onConfirmShareCache,
+    )
 }
 
 @Composable
@@ -575,14 +751,15 @@ private fun ActivePaneIndicator(activePane: FilePaneId) {
 
 @Composable
 private fun FileBottomBar(
-    activePane: FilePaneId,
+    canGoBack: Boolean,
+    canGoForward: Boolean,
     canGoUp: Boolean,
     enabled: Boolean,
-    onGoUpClick: () -> Unit,
-    onRefreshClick: () -> Unit,
-    onTransferClick: () -> Unit,
+    onBackClick: () -> Unit,
+    onForwardClick: () -> Unit,
     onSelectAllClick: () -> Unit,
-    onNewFolderClick: () -> Unit,
+    onRefreshClick: () -> Unit,
+    onGoUpClick: () -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -590,16 +767,11 @@ private fun FileBottomBar(
             .height(BottomBarHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BottomBarIcon(AppIcons.ArrowUp, stringResource(R.string.files_nav_up_desc), enabled && canGoUp, onGoUpClick)
-        BottomBarIcon(MiuixIcons.Refresh, stringResource(R.string.action_refresh), enabled, onRefreshClick)
+        BottomBarIcon(MiuixIcons.Back, stringResource(R.string.files_back_desc), enabled && canGoBack, onBackClick)
+        BottomBarIcon(MiuixIcons.Forward, stringResource(R.string.files_forward_desc), enabled && canGoForward, onForwardClick)
         BottomBarIcon(MiuixIcons.SelectAll, stringResource(R.string.files_select_all_desc), enabled, onSelectAllClick)
-        BottomBarIcon(
-            icon = if (activePane == FilePaneId.Local) MiuixIcons.UploadCloud else MiuixIcons.Download,
-            contentDescription = stringResource(R.string.files_transfer_to_other_desc),
-            enabled = enabled,
-            onClick = onTransferClick,
-        )
-        BottomBarIcon(MiuixIcons.AddFolder, stringResource(R.string.files_new_folder_desc), enabled, onNewFolderClick)
+        BottomBarIcon(MiuixIcons.Refresh, stringResource(R.string.files_refresh_desc), enabled, onRefreshClick)
+        BottomBarIcon(AppIcons.ArrowUp, stringResource(R.string.files_parent_desc), enabled && canGoUp, onGoUpClick)
     }
 }
 
@@ -643,7 +815,7 @@ private fun FilePane(
     onRefresh: () -> Unit,
     onEntryClick: (FilePaneId, RemoteFileEntry) -> Unit,
     onSwipeSelect: (FilePaneId, RemoteFileEntry) -> Unit,
-    onDeleteEntry: (FilePaneId, RemoteFileEntry) -> Unit,
+    onOpenContextMenu: (FilePaneId, RemoteFileEntry) -> Unit,
     onNavigateUp: () -> Unit,
 ) {
     val listState = rememberLazyListState()
@@ -754,10 +926,7 @@ private fun FilePane(
                                 selected = entry.path in selectedPaths,
                                 enabled = enabled,
                                 onClick = { onEntryClick(paneId, entry) },
-                                onLongClick = {
-                                    onActivate(paneId)
-                                    onDeleteEntry(paneId, entry)
-                                },
+                                onLongClick = { onOpenContextMenu(paneId, entry) },
                                 onSwipe = { onSwipeSelect(paneId, entry) },
                             )
                         }

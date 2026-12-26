@@ -31,6 +31,7 @@ class LocalFileManager(
                     path = file.absolutePath,
                     isDirectory = file.isDirectory,
                     sizeBytes = if (file.isFile) file.length() else 0L,
+                    modifiedMillis = file.lastModified().takeIf { it > 0L },
                 )
             }
             .sortedWith(compareBy<RemoteFileEntry> { !it.isDirectory }.thenBy { it.name.lowercase() })

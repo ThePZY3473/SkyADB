@@ -1336,4 +1336,140 @@
     <string name="ai_tool_fastboot_image">Fastboot 镜像操作</string>
     <string name="ai_tool_fastboot_pull">Fastboot 设备传输</string>
     <string name="ai_tool_fastboot_archive">固件压缩包</string>
+    <string name="files_action_open">打开</string>
+    <string name="files_action_upload">上传</string>
+    <string name="files_action_download">下载</string>
+    <string name="files_action_delete">删除</string>
+    <string name="files_action_rename">重命名</string>
+    <string name="files_action_properties">属性</string>
+    <string name="files_action_new_folder">新建文件夹</string>
+    <string name="files_action_copy">复制</string>
+    <string name="files_action_move">移动</string>
+    <string name="files_action_share">分享</string>
+    <string name="files_action_paste">粘贴</string>
+    <string name="files_action_cancel">取消</string>
+    <string name="files_back_desc">后退</string>
+    <string name="files_forward_desc">前进</string>
+    <string name="files_parent_desc">返回上一级目录</string>
+    <string name="files_refresh_desc">刷新</string>
+    <string name="files_paste_desc">粘贴</string>
+    <string name="files_paste_armed_hint">再点一次粘贴到当前目录</string>
+    <string name="files_paste_hint">点击粘贴按钮粘贴到当前栏</string>
+    <string name="files_share_only_files">仅文件可分享</string>
+    <string name="files_share_only_files_hint">文件夹不支持分享。</string>
+    <string name="files_share_need_cache_title">需要先缓存到本机</string>
+    <string name="files_share_need_cache_message">分享远程文件前需要先缓存到本机，是否继续？</string>
+    <string name="files_share_cache_confirm">缓存并分享</string>
+    <string name="files_caching_for_share">正在缓存待分享文件…</string>
+    <string name="files_share_failed">分享失败</string>
+    <string name="files_share_system">调用系统分享</string>
+    <string name="files_share_open_apps">调用系统打开</string>
+    <string name="files_moving_files">正在移动文件…</string>
+    <string name="files_copying_files">正在复制文件…</string>
+    <string name="files_paste_success">粘贴完成</string>
+    <string name="files_paste_failed">粘贴失败</string>
+    <string name="files_source_missing">源文件不存在：%1$s</string>
+    <string name="files_move_failed">无法移动 %1$s</string>
+    <string name="files_operation_failed_hint">请检查权限和当前连接后重试。</string>
+    <string name="files_attr_title">属性</string>
+    <string name="files_attr_name">名称</string>
+    <string name="files_attr_directory">目录</string>
+    <string name="files_attr_type">类型</string>
+    <string name="files_attr_size">大小</string>
+    <string name="files_attr_modified">修改时间</string>
+    <string name="files_attr_permission">权限</string>
+    <string name="files_attr_owner">所有者</string>
+    <string name="files_attr_group">用户组</string>
+    <string name="files_attr_change">更改</string>
+    <string name="files_attr_copy_all">复制全部</string>
+    <string name="files_attr_close">关闭</string>
+    <string name="files_attr_loading">正在读取…</string>
+    <string name="files_attr_summary">选中项汇总</string>
+    <string name="files_attr_count">项目数量</string>
+    <string name="files_attr_files_count">文件数</string>
+    <string name="files_attr_dirs_count">文件夹数</string>
+    <string name="files_attr_total_size">总大小</string>
+    <string name="files_attr_type_file">文件</string>
+    <string name="files_attr_type_directory">文件夹</string>
+    <string name="files_attr_copied">已复制到剪贴板</string>
+    <string name="files_attr_update_success">已更新</string>
+    <string name="files_attr_update_failed">修改失败</string>
+    <string name="files_attr_load_failed">无法读取属性</string>
+    <string name="files_attr_local_chown_unsupported">本地文件不支持修改所有者或用户组。</string>
+    <string name="files_attr_edit_owner_title">修改所有者</string>
+    <string name="files_attr_edit_group_title">修改用户组</string>
+    <string name="files_attr_edit_invalid">仅支持字母、数字、点、短横线和下划线。</string>
+    <string name="files_attr_permission_title">修改权限</string>
+    <string name="files_attr_read">读</string>
+    <string name="files_attr_write">写</string>
+    <string name="files_attr_execute">执行</string>
+    <string name="files_attr_setuid">设置 UID</string>
+    <string name="files_attr_setgid">设置 GID</string>
+    <string name="files_attr_sticky">粘滞</string>
+    <string name="files_attr_octal_hint">八进制权限，如 600</string>
+    <string name="files_attr_octal_invalid">请输入 3～4 位八进制数字（0～7）。</string>
+    <string name="files_attr_owner_other">所有者</string>
+    <string name="files_attr_group_other">用户组</string>
+    <string name="files_attr_other">其它</string>
+    <string name="files_conflict_title">文件已存在</string>
+    <string name="files_conflict_pending">待写入项</string>
+    <string name="files_conflict_existing">已存在项</string>
+    <string name="files_conflict_replace_copy">复制并替换</string>
+    <string name="files_conflict_replace_move">移动并替换</string>
+    <string name="files_conflict_skip">跳过该文件</string>
+    <string name="files_conflict_keep_both_copy">复制但保留两个文件</string>
+    <string name="files_conflict_keep_both_move">移动但保留两个文件</string>
+    <string name="files_conflict_apply_all">为后续冲突执行相同操作</string>
+    <string name="files_conflict_unknown_time">未知时间</string>
+    <string name="files_batch_rename_title">批量重命名</string>
+    <string name="files_batch_template">模板</string>
+    <string name="files_batch_find">查找</string>
+    <string name="files_batch_replace">替换</string>
+    <string name="files_batch_regex">使用正则表达式查找替换</string>
+    <string name="files_batch_replace_hint">不使用替换功能请将查找内容留空</string>
+    <string name="files_batch_insert_hint">↓ 在选中文本框直接插入 {}</string>
+    <string name="files_batch_time_link">时间表达式：%1$s</string>
+    <string name="files_batch_time_title">时间表达式</string>
+    <string name="files_batch_time_pattern">表达式</string>
+    <string name="files_batch_time_preview">预览</string>
+    <string name="files_batch_time_more">更多</string>
+    <string name="files_batch_preview">预览</string>
+    <string name="files_batch_preview_title">预览</string>
+    <string name="files_batch_confirm_rename">重命名</string>
+    <string name="files_batch_time_invalid">时间表达式无效</string>
+    <string name="files_batch_error_empty">“%1$s”的新名称为空</string>
+    <string name="files_batch_error_invalid">“%1$s”的新名称不合法：%2$s</string>
+    <string name="files_batch_error_regex">正则表达式无效</string>
+    <string name="files_batch_no_change">名称没有变化</string>
+    <string name="files_batch_renaming">正在批量重命名…</string>
+    <string name="files_batch_rename_success">重命名完成</string>
+    <string name="files_batch_rename_failed">重命名失败</string>
+    <string name="files_batch_rename_item_failed">无法重命名 %1$s</string>
+    <string name="files_batch_variable_tip">{P} 文件名 · {S} 扩展名 · {T} 修改时间 · {N} 从 N 递增 · {zN} 补零递增</string>
+    <string name="files_time_doc_title">时间表达式说明</string>
+    <string-array name="time_pattern_doc_titles">
+        <item>年</item>
+        <item>月</item>
+        <item>日</item>
+        <item>时</item>
+        <item>分与秒</item>
+        <item>标记与时区</item>
+        <item>季度</item>
+        <item>其它</item>
+        <item>文件名提示</item>
+    </string-array>
+    <string-array name="time_pattern_doc_contents">
+        <item>y：四位数年份（2023）；yy：年份后两位（23）；yyyy：四位数年份（2023）</item>
+        <item>M：1-12；MM：01-12；MMM：英文缩写（Jan…）；MMMM：英文全名（January…）</item>
+        <item>d：1-31；dd：01-31；EEE：星期缩写（Sun…）；EEEE：星期全名（Sunday…）</item>
+        <item>H：0-23；HH：00-23；h：1-12；hh：01-12</item>
+        <item>m：0-59；mm：00-59；s：0-59；ss：00-59；S / SS / SSS：毫秒 1/2/3 位</item>
+        <item>a：AM/PM；z、zzz：时区名称；Z：RFC822 时区；ZZZ：ISO8601 时区</item>
+        <item>Q：1-4；QQ：01-04；QQQ：Q1…；QQQQ：Quarter 1…</item>
+        <item>可用普通字符作分隔符；文字用单引号包裹（如 \'year\'），单引号本身写作 \'\'</item>
+        <item>文件名中不能使用的符号（如 / 和 :）请替换为 _ 等合法字符</item>
+    </string-array>
+    <string name="files_paste_into_self">不能将文件夹 %1$s 粘贴到其自身或子文件夹中。</string>
+    <string name="files_pull_failed">无法下载 %1$s</string>
+    <string name="files_caching_for_share_progress">正在缓存待分享文件 %1$d/%2$d · %3$s</string>
 </resources>

@@ -1336,4 +1336,140 @@
     <string name="ai_tool_fastboot_image">Fastboot 映像操作</string>
     <string name="ai_tool_fastboot_pull">Fastboot 裝置傳輸</string>
     <string name="ai_tool_fastboot_archive">韌體壓縮檔</string>
+    <string name="files_action_open">開啟</string>
+    <string name="files_action_upload">上傳</string>
+    <string name="files_action_download">下載</string>
+    <string name="files_action_delete">刪除</string>
+    <string name="files_action_rename">重新命名</string>
+    <string name="files_action_properties">屬性</string>
+    <string name="files_action_new_folder">新增資料夾</string>
+    <string name="files_action_copy">複製</string>
+    <string name="files_action_move">移動</string>
+    <string name="files_action_share">分享</string>
+    <string name="files_action_paste">貼上</string>
+    <string name="files_action_cancel">取消</string>
+    <string name="files_back_desc">上一頁</string>
+    <string name="files_forward_desc">下一頁</string>
+    <string name="files_parent_desc">返回上一層目錄</string>
+    <string name="files_refresh_desc">重新整理</string>
+    <string name="files_paste_desc">貼上</string>
+    <string name="files_paste_armed_hint">再點一次貼上到目前目錄</string>
+    <string name="files_paste_hint">點擊貼上按鈕貼上到目前欄位</string>
+    <string name="files_share_only_files">僅檔案可分享</string>
+    <string name="files_share_only_files_hint">資料夾不支援分享。</string>
+    <string name="files_share_need_cache_title">需要先快取到本機</string>
+    <string name="files_share_need_cache_message">分享遠端檔案前需要先快取到本機，是否繼續？</string>
+    <string name="files_share_cache_confirm">快取並分享</string>
+    <string name="files_caching_for_share">正在快取待分享檔案…</string>
+    <string name="files_share_failed">分享失敗</string>
+    <string name="files_share_system">呼叫系統分享</string>
+    <string name="files_share_open_apps">呼叫系統開啟</string>
+    <string name="files_moving_files">正在移動檔案…</string>
+    <string name="files_copying_files">正在複製檔案…</string>
+    <string name="files_paste_success">貼上完成</string>
+    <string name="files_paste_failed">貼上失敗</string>
+    <string name="files_source_missing">來源檔案不存在：%1$s</string>
+    <string name="files_move_failed">無法移動 %1$s</string>
+    <string name="files_operation_failed_hint">請檢查權限與目前連線後重試。</string>
+    <string name="files_attr_title">屬性</string>
+    <string name="files_attr_name">名稱</string>
+    <string name="files_attr_directory">目錄</string>
+    <string name="files_attr_type">類型</string>
+    <string name="files_attr_size">大小</string>
+    <string name="files_attr_modified">修改時間</string>
+    <string name="files_attr_permission">權限</string>
+    <string name="files_attr_owner">擁有者</string>
+    <string name="files_attr_group">群組</string>
+    <string name="files_attr_change">變更</string>
+    <string name="files_attr_copy_all">複製全部</string>
+    <string name="files_attr_close">關閉</string>
+    <string name="files_attr_loading">正在讀取…</string>
+    <string name="files_attr_summary">選取項目摘要</string>
+    <string name="files_attr_count">項目數量</string>
+    <string name="files_attr_files_count">檔案數</string>
+    <string name="files_attr_dirs_count">資料夾數</string>
+    <string name="files_attr_total_size">總大小</string>
+    <string name="files_attr_type_file">檔案</string>
+    <string name="files_attr_type_directory">資料夾</string>
+    <string name="files_attr_copied">已複製到剪貼簿</string>
+    <string name="files_attr_update_success">已更新</string>
+    <string name="files_attr_update_failed">修改失敗</string>
+    <string name="files_attr_load_failed">無法讀取屬性</string>
+    <string name="files_attr_local_chown_unsupported">本機檔案不支援修改擁有者或群組。</string>
+    <string name="files_attr_edit_owner_title">修改擁有者</string>
+    <string name="files_attr_edit_group_title">修改群組</string>
+    <string name="files_attr_edit_invalid">僅支援字母、數字、點、短橫線與底線。</string>
+    <string name="files_attr_permission_title">修改權限</string>
+    <string name="files_attr_read">讀</string>
+    <string name="files_attr_write">寫</string>
+    <string name="files_attr_execute">執行</string>
+    <string name="files_attr_setuid">設定 UID</string>
+    <string name="files_attr_setgid">設定 GID</string>
+    <string name="files_attr_sticky">黏著</string>
+    <string name="files_attr_octal_hint">八進位權限，如 600</string>
+    <string name="files_attr_octal_invalid">請輸入 3～4 位八進位數字（0～7）。</string>
+    <string name="files_attr_owner_other">擁有者</string>
+    <string name="files_attr_group_other">群組</string>
+    <string name="files_attr_other">其它</string>
+    <string name="files_conflict_title">檔案已存在</string>
+    <string name="files_conflict_pending">待寫入項目</string>
+    <string name="files_conflict_existing">已存在項目</string>
+    <string name="files_conflict_replace_copy">複製並取代</string>
+    <string name="files_conflict_replace_move">移動並取代</string>
+    <string name="files_conflict_skip">略過該檔案</string>
+    <string name="files_conflict_keep_both_copy">複製但保留兩個檔案</string>
+    <string name="files_conflict_keep_both_move">移動但保留兩個檔案</string>
+    <string name="files_conflict_apply_all">為後續衝突執行相同操作</string>
+    <string name="files_conflict_unknown_time">未知時間</string>
+    <string name="files_batch_rename_title">批次重新命名</string>
+    <string name="files_batch_template">範本</string>
+    <string name="files_batch_find">尋找</string>
+    <string name="files_batch_replace">取代</string>
+    <string name="files_batch_regex">使用正規表示式尋找取代</string>
+    <string name="files_batch_replace_hint">不使用取代功能請將尋找內容留空</string>
+    <string name="files_batch_insert_hint">↓ 在選取文字框直接插入 {}</string>
+    <string name="files_batch_time_link">時間表示式：%1$s</string>
+    <string name="files_batch_time_title">時間表示式</string>
+    <string name="files_batch_time_pattern">表示式</string>
+    <string name="files_batch_time_preview">預覽</string>
+    <string name="files_batch_time_more">更多</string>
+    <string name="files_batch_preview">預覽</string>
+    <string name="files_batch_preview_title">預覽</string>
+    <string name="files_batch_confirm_rename">重新命名</string>
+    <string name="files_batch_time_invalid">時間表示式無效</string>
+    <string name="files_batch_error_empty">“%1$s”的新名稱為空</string>
+    <string name="files_batch_error_invalid">“%1$s”的新名稱不合法：%2$s</string>
+    <string name="files_batch_error_regex">正規表示式無效</string>
+    <string name="files_batch_no_change">名稱沒有變化</string>
+    <string name="files_batch_renaming">正在批次重新命名…</string>
+    <string name="files_batch_rename_success">重新命名完成</string>
+    <string name="files_batch_rename_failed">重新命名失敗</string>
+    <string name="files_batch_rename_item_failed">無法重新命名 %1$s</string>
+    <string name="files_batch_variable_tip">{P} 檔案名稱 · {S} 副檔名 · {T} 修改時間 · {N} 從 N 遞增 · {zN} 補零遞增</string>
+    <string name="files_time_doc_title">時間表示式說明</string>
+    <string-array name="time_pattern_doc_titles">
+        <item>年</item>
+        <item>月</item>
+        <item>日</item>
+        <item>時</item>
+        <item>分與秒</item>
+        <item>標記與時區</item>
+        <item>季度</item>
+        <item>其它</item>
+        <item>檔案名稱提示</item>
+    </string-array>
+    <string-array name="time_pattern_doc_contents">
+        <item>y：四位數年份（2023）；yy：年份後兩位（23）；yyyy：四位數年份（2023）</item>
+        <item>M：1-12；MM：01-12；MMM：英文縮寫（Jan…）；MMMM：英文全名（January…）</item>
+        <item>d：1-31；dd：01-31；EEE：星期縮寫（Sun…）；EEEE：星期全名（Sunday…）</item>
+        <item>H：0-23；HH：00-23；h：1-12；hh：01-12</item>
+        <item>m：0-59；mm：00-59；s：0-59；ss：00-59；S / SS / SSS：毫秒 1/2/3 位</item>
+        <item>a：AM/PM；z、zzz：時區名稱；Z：RFC822 時區；ZZZ：ISO8601 時區</item>
+        <item>Q：1-4；QQ：01-04；QQQ：Q1…；QQQQ：Quarter 1…</item>
+        <item>可用普通字元作分隔符；文字用單引號包裹（如 \'year\'），單引號本身寫作 \'\'</item>
+        <item>檔案名稱中不能使用的符號（如 / 和 :）請替換為 _ 等合法字元</item>
+    </string-array>
+    <string name="files_paste_into_self">不能將資料夾 %1$s 貼上到其自身或子資料夾中。</string>
+    <string name="files_pull_failed">無法下載 %1$s</string>
+    <string name="files_caching_for_share_progress">正在快取待分享檔案 %1$d/%2$d · %3$s</string>
 </resources>

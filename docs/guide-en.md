@@ -21,7 +21,10 @@ This is the English edition of the SkyADB user guide ([Chinese version](guide.md
   - [6.1 Browsing and Selection](#61-browsing-and-selection)
   - [6.2 Open With Dialog](#62-open-with-dialog)
   - [6.3 Upload and Download](#63-upload-and-download)
-  - [6.4 Other File Operations](#64-other-file-operations)
+  - [6.4 Copy, Move, and Conflict Handling](#64-copy-move-and-conflict-handling)
+  - [6.5 Properties and Permissions](#65-properties-and-permissions)
+  - [6.6 Batch Rename](#66-batch-rename)
+  - [6.7 Sharing and Other Operations](#67-sharing-and-other-operations)
 - [7. System Tools](#7-system-tools)
   - [7.1 Enable ADB TCP Port](#71-enable-adb-tcp-port)
   - [7.2 Shell and ADB Shell](#72-shell-and-adb-shell)
@@ -135,8 +138,10 @@ File management uses a two-pane layout: the left pane browses local files and th
 - **Swipe an entry horizontally**: selects it. Two consecutive horizontal swipes select all entries between the two swiped entries (range selection).
 - **Swipe tracking and spring-back**: the entry content follows the horizontal drag and springs back to its original position on release; the list itself does not scroll horizontally.
 - **Tap a pane area or swipe the list**: moves the active pane to that pane; the two panes keep independent selection states.
-- **Pull to refresh**: pull down from the top of the list past the threshold and release to refresh the current pane.
-- **Top path**: tap the top bar title to enter a path to jump to; the top bar also provides buttons to return to the storage root (`/sdcard`) and clear the selection.
+- **Refresh**: tap the Refresh button in the bottom bar or pull down from the top of the list past the threshold to refresh the current pane only. This clears that pane's selection, swipe anchor, and paste highlight, keeps the clipboard, and does not affect the other pane.
+- **Top path**: tap the top bar title to enter a path to jump to; the top bar also provides task list, clear selection, and jump to storage root (`/sdcard`) buttons. When the clipboard has content, a Paste button appears in the top-right: the first tap highlights it and shows the target folder, and a second tap pastes into the current folder of the active pane. Tapping elsewhere, switching the active pane, or refreshing cancels the highlight.
+- **Bottom toolbar**: five fixed buttons from left to right: Back, Forward, Select all, Refresh, and Up. Back / Forward keep independent history per pane (opening folders, going up, jumping to root, path jumps, etc.). New navigation clears forward history; Back / Forward restore the folder and clear that pane's selection; refreshing is not recorded in history.
+- **Long-press menu**: long-pressing an entry shows a rounded, bordered two-column action menu. Long-pressing an unselected entry targets only that entry without changing the existing selection; long-pressing a selected entry targets all selected entries. Actions: Open (single selection only), Upload / Download, Delete, Rename, Properties, New folder (always in the current folder), Copy, Move, and Share (enabled only when every selected entry is a file). Long-pressing empty space does nothing.
 
 ### 6.2 Open With Dialog
 
@@ -144,16 +149,16 @@ When opening a file, the app queries available apps through system APIs and show
 
 - A three-column grid shows app icons and names.
 - The search button in the top-right expands a search field that filters by app name.
-- Cancel at the bottom closes the panel.
+- The bottom-left button initially reads "Share via system"; tapping it opens the system share sheet and changes the label to "Open via app list", and tapping again switches back to the in-app list. Cancel at the bottom closes the panel.
 - Tap an app icon to open the file with that app; if no app is available, a hint is shown.
 
 > Local files are granted read access to the target app through the app's built-in FileProvider; remote files must be downloaded to the cache directory (`cache/downloads/`) before they can be opened.
 
 ### 6.3 Upload and Download
 
-The fourth button in the bottom bar is the transfer button: when the active pane is local, it means "Upload to device"; when the active pane is the device, it means "Download from device". The icon is an arrow asset, flipped vertically to point down when the device pane is active.
+Upload / Download is started from the long-press menu: it shows "Upload" when the active pane is local and "Download" when it is the device.
 
-- Select a file or folder and tap the transfer button to create a transfer task; folders are processed recursively.
+- Long-press a file or folder and tap Upload / Download (for multiple selections it applies to all selected entries) to create a transfer task; folders are processed recursively.
 - Uploads go to the other pane's current directory; downloads also go to the other pane's current directory.
 - **Progress dialog**: shown after a task is queued, displaying the percentage, speed, transferred / total size, file count, and current file name.
 - **Hide to background**: tap "Hide (continue in background)" in the progress dialog; the transfer continues in the background and the dialog closes.
@@ -164,11 +169,32 @@ The fourth button in the bottom bar is the transfer button: when the active pane
 - **Serial queue**: tasks run one by one in creation order; later tasks show "Waiting for previous task to finish…". Each task can be canceled individually without affecting other queued tasks.
 - Task records are kept only for the current File management page session and are not kept after the app restarts or after leaving the page.
 
-### 6.4 Other File Operations
+### 6.4 Copy, Move, and Conflict Handling
 
-- **New folder**: created in the current directory of the current pane; the name cannot be empty and cannot contain `/` or `\`.
-- **Rename**: select exactly one entry, then tap the top-bar rename button.
-- **Delete**: long-press an entry to start deletion, then confirm in the dialog. Long-pressing does not change the current selection (if the long-pressed entry is already in the selection, the dialog targets all selected entries; otherwise it targets only that entry).
+- **Copy / Move**: tapping Copy or Move in the long-press menu immediately enters the pending-paste state, closes the menu, and shows a Paste button in the top-right; the existing selection is not changed. The clipboard is in-memory and is cleared after leaving the page or restarting the app.
+- **Paste**: both panes share the top-right Paste button, which pastes into the current folder of the active pane. The first tap highlights it and indicates the target folder; a second tap executes the paste. Pasting across panes is equivalent to upload / download.
+- **Same pane vs. cross pane**: within the same pane, local files use file APIs and the device side uses `cp` / `mv`; for cross-pane moves the source is deleted only after every item succeeds, and failures or cancellation keep the source.
+- **Conflict dialog**: when an entry with the same name already exists at the destination (including copying within the same folder), "File already exists" shows the conflicting file name, the modified time and size of both the incoming and existing entries, and offers "Copy and replace / Move and replace", "Skip this file", or "Copy and keep both / Move and keep both", plus "Apply the same action to later conflicts". Keeping both automatically adds a suffix such as "name (1)"; replacing a same-named folder merges it and overwrites same-named files while keeping other files in the destination.
+
+### 6.5 Properties and Permissions
+
+- **Properties**: tap Properties in the long-press menu to view name, directory, type, size, modified time, permissions, owner, and group. Folder size is calculated recursively and shows "-" while loading or on failure. Multiple selections show a summary (item count, file count, folder count, total size).
+- **Editing**: tap Change next to permissions, owner, or group to edit. The permission dialog offers read, write, and execute checkboxes for Owner / Group / Others, special permissions "Set UID / Set GID / Sticky", and an editable octal value at the bottom (e.g. `600`); owner and group use text input. Changing owner or group is not supported for local files; failures are shown in the dialog instead of crashing.
+- **Copy all**: copies the current property text (or summary) to the clipboard; Close dismisses the dialog.
+
+### 6.6 Batch Rename
+
+- Long-press an entry in a multi-selection, or tap Rename on multiple selected entries in the long-press menu, to open the batch rename dialog. The default template is `{P}{S}`.
+- Template variables: `{P}` name prefix (e.g. `abc` for `abc.txt`), `{S}` extension (e.g. `.txt`), `{T}` modified time, `{N}` a counter starting at N (e.g. `{0}`, `{1}`), and `{zN}` a zero-padded counter starting at N (e.g. `{z8}` → `08`, `09`, `10`, growing naturally beyond two digits).
+- The extension is split at the last dot (not at the first character); hidden files such as `.nomedia` and folders use the whole name as `{P}` with an empty `{S}`.
+- Supports Find / Replace and the "Use regular expression for find and replace" switch; leaving Find empty disables replacement. Variables are expanded first, then Find / Replace is applied.
+- The time pattern defaults to `yyyy-MM-dd_HH-mm-ss`; tap "Time pattern" to edit it with a live preview, and tap More for the in-app format guide (year, month, day, hour, minute, second, zone, quarter, single-quote escaping, etc.; replace characters not allowed in file names such as `/` and `:` with safe ones).
+- Tap Preview to see each "old name > new name", then confirm with Rename. Empty or invalid names show a hint; target name conflicts show the conflict dialog with Replace, Skip, or Keep both (automatic suffix), applicable to later conflicts.
+
+### 6.7 Sharing and Other Operations
+
+- **Share**: Share at the end of the long-press menu is enabled only when every selected entry is a file. Local files open the system share sheet directly, using multi-file sharing for multiple selections. Remote files first prompt "Cache required"; after confirmation they are downloaded to the app cache and then shared via the system. Folders cannot be shared.
+- **Delete**: tap Delete in the long-press menu and confirm; deletion removes only the deleted entries and does not clear other selected entries.
 - **Upload to device / Pull from device**: separate shortcuts on the Device details page, used to push local files to the device and pull device files to the local Download directory.
 - **Storage**: overview of partitions and category usage on the target device.
 

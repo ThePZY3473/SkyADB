@@ -54,9 +54,11 @@ fun OpenWithDialog(
     request: OpenWithRequest,
     onDismiss: () -> Unit,
     onSelectApp: (OpenWithApp) -> Unit,
+    onShare: () -> Unit = {},
 ) {
     var query by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
+    var systemShareMode by remember { mutableStateOf(false) }
     val filtered = remember(request.apps, query) {
         val keyword = query.trim()
         if (keyword.isEmpty()) {
@@ -137,11 +139,30 @@ fun OpenWithDialog(
                         }
                     }
                 }
-                TextButton(
-                    onClick = onDismiss,
+                Row(
                     modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(stringResource(R.string.action_cancel))
+                    TextButton(
+                        onClick = {
+                            if (!systemShareMode) {
+                                onShare()
+                                systemShareMode = true
+                            } else {
+                                systemShareMode = false
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(
+                            stringResource(
+                                if (systemShareMode) R.string.files_share_open_apps else R.string.files_share_system,
+                            ),
+                        )
+                    }
+                    TextButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
                 }
             }
         }

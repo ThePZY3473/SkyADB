@@ -1336,4 +1336,140 @@
     <string name="ai_tool_fastboot_image">Fastboot image operation</string>
     <string name="ai_tool_fastboot_pull">Fastboot device transfer</string>
     <string name="ai_tool_fastboot_archive">Firmware archive</string>
+    <string name="files_action_open">Open</string>
+    <string name="files_action_upload">Upload</string>
+    <string name="files_action_download">Download</string>
+    <string name="files_action_delete">Delete</string>
+    <string name="files_action_rename">Rename</string>
+    <string name="files_action_properties">Properties</string>
+    <string name="files_action_new_folder">New folder</string>
+    <string name="files_action_copy">Copy</string>
+    <string name="files_action_move">Move</string>
+    <string name="files_action_share">Share</string>
+    <string name="files_action_paste">Paste</string>
+    <string name="files_action_cancel">Cancel</string>
+    <string name="files_back_desc">Back</string>
+    <string name="files_forward_desc">Forward</string>
+    <string name="files_parent_desc">Parent folder</string>
+    <string name="files_refresh_desc">Refresh</string>
+    <string name="files_paste_desc">Paste</string>
+    <string name="files_paste_armed_hint">Tap again to paste into the current folder</string>
+    <string name="files_paste_hint">Tap Paste to paste into the current folder</string>
+    <string name="files_share_only_files">Only files can be shared</string>
+    <string name="files_share_only_files_hint">Folders cannot be shared.</string>
+    <string name="files_share_need_cache_title">Cache required</string>
+    <string name="files_share_need_cache_message">Remote files must be downloaded to the local cache before sharing. Continue?</string>
+    <string name="files_share_cache_confirm">Cache and share</string>
+    <string name="files_caching_for_share">Caching files for sharing…</string>
+    <string name="files_share_failed">Failed to share</string>
+    <string name="files_share_system">Share via system</string>
+    <string name="files_share_open_apps">Open via app list</string>
+    <string name="files_moving_files">Moving files…</string>
+    <string name="files_copying_files">Copying files…</string>
+    <string name="files_paste_success">Paste completed</string>
+    <string name="files_paste_failed">Paste failed</string>
+    <string name="files_source_missing">Source not found: %1$s</string>
+    <string name="files_move_failed">Unable to move %1$s</string>
+    <string name="files_operation_failed_hint">Check permissions and the current connection, then try again.</string>
+    <string name="files_attr_title">Properties</string>
+    <string name="files_attr_name">Name</string>
+    <string name="files_attr_directory">Directory</string>
+    <string name="files_attr_type">Type</string>
+    <string name="files_attr_size">Size</string>
+    <string name="files_attr_modified">Modified</string>
+    <string name="files_attr_permission">Permission</string>
+    <string name="files_attr_owner">Owner</string>
+    <string name="files_attr_group">Group</string>
+    <string name="files_attr_change">Change</string>
+    <string name="files_attr_copy_all">Copy all</string>
+    <string name="files_attr_close">Close</string>
+    <string name="files_attr_loading">Loading…</string>
+    <string name="files_attr_summary">Selection summary</string>
+    <string name="files_attr_count">Items</string>
+    <string name="files_attr_files_count">Files</string>
+    <string name="files_attr_dirs_count">Folders</string>
+    <string name="files_attr_total_size">Total size</string>
+    <string name="files_attr_type_file">File</string>
+    <string name="files_attr_type_directory">Folder</string>
+    <string name="files_attr_copied">Copied to clipboard</string>
+    <string name="files_attr_update_success">Updated</string>
+    <string name="files_attr_update_failed">Update failed</string>
+    <string name="files_attr_load_failed">Unable to read properties</string>
+    <string name="files_attr_local_chown_unsupported">Changing owner or group is not supported for local files.</string>
+    <string name="files_attr_edit_owner_title">Change owner</string>
+    <string name="files_attr_edit_group_title">Change group</string>
+    <string name="files_attr_edit_invalid">Only letters, digits, dot, dash and underscore are allowed.</string>
+    <string name="files_attr_permission_title">Change permission</string>
+    <string name="files_attr_read">Read</string>
+    <string name="files_attr_write">Write</string>
+    <string name="files_attr_execute">Execute</string>
+    <string name="files_attr_setuid">Set UID</string>
+    <string name="files_attr_setgid">Set GID</string>
+    <string name="files_attr_sticky">Sticky</string>
+    <string name="files_attr_octal_hint">Octal permission, e.g. 600</string>
+    <string name="files_attr_octal_invalid">Enter 3 or 4 octal digits (0-7).</string>
+    <string name="files_attr_owner_other">Owner</string>
+    <string name="files_attr_group_other">Group</string>
+    <string name="files_attr_other">Others</string>
+    <string name="files_conflict_title">File already exists</string>
+    <string name="files_conflict_pending">To write</string>
+    <string name="files_conflict_existing">Existing</string>
+    <string name="files_conflict_replace_copy">Copy and replace</string>
+    <string name="files_conflict_replace_move">Move and replace</string>
+    <string name="files_conflict_skip">Skip this file</string>
+    <string name="files_conflict_keep_both_copy">Copy and keep both files</string>
+    <string name="files_conflict_keep_both_move">Move and keep both files</string>
+    <string name="files_conflict_apply_all">Apply the same action to later conflicts</string>
+    <string name="files_conflict_unknown_time">Unknown time</string>
+    <string name="files_batch_rename_title">Batch rename</string>
+    <string name="files_batch_template">Template</string>
+    <string name="files_batch_find">Find</string>
+    <string name="files_batch_replace">Replace</string>
+    <string name="files_batch_regex">Use regular expression for find and replace</string>
+    <string name="files_batch_replace_hint">Leave Find empty to disable replacement</string>
+    <string name="files_batch_insert_hint">↓ Insert {} into the selected text field</string>
+    <string name="files_batch_time_link">Time pattern: %1$s</string>
+    <string name="files_batch_time_title">Time pattern</string>
+    <string name="files_batch_time_pattern">Pattern</string>
+    <string name="files_batch_time_preview">Preview</string>
+    <string name="files_batch_time_more">More</string>
+    <string name="files_batch_preview">Preview</string>
+    <string name="files_batch_preview_title">Preview</string>
+    <string name="files_batch_confirm_rename">Rename</string>
+    <string name="files_batch_time_invalid">Invalid time pattern</string>
+    <string name="files_batch_error_empty">“%1$s” would produce an empty name</string>
+    <string name="files_batch_error_invalid">“%1$s” produces an invalid name: %2$s</string>
+    <string name="files_batch_error_regex">Invalid regular expression</string>
+    <string name="files_batch_no_change">Names are unchanged</string>
+    <string name="files_batch_renaming">Renaming…</string>
+    <string name="files_batch_rename_success">Rename completed</string>
+    <string name="files_batch_rename_failed">Rename failed</string>
+    <string name="files_batch_rename_item_failed">Unable to rename %1$s</string>
+    <string name="files_batch_variable_tip">{P} name · {S} extension · {T} modified time · {N} counter from N · {zN} zero-padded counter</string>
+    <string name="files_time_doc_title">Time pattern guide</string>
+    <string-array name="time_pattern_doc_titles">
+        <item>Year</item>
+        <item>Month</item>
+        <item>Day</item>
+        <item>Hour</item>
+        <item>Minute / Second</item>
+        <item>Marker / Zone</item>
+        <item>Quarter</item>
+        <item>Other</item>
+        <item>File names</item>
+    </string-array>
+    <string-array name="time_pattern_doc_contents">
+        <item>y, yyyy: four-digit year (2023); yy: last two digits (23)</item>
+        <item>M: 1-12; MM: 01-12; MMM: short name (Jan…); MMMM: full name (January…)</item>
+        <item>d: 1-31; dd: 01-31; EEE: short weekday (Sun…); EEEE: full weekday (Sunday…)</item>
+        <item>H: 0-23; HH: 00-23; h: 1-12; hh: 01-12</item>
+        <item>m: 0-59; mm: 00-59; s: 0-59; ss: 00-59; S / SS / SSS: milliseconds</item>
+        <item>a: AM/PM; z, zzz: zone name; Z: RFC 822 zone; ZZZ: ISO 8601 zone</item>
+        <item>Q: 1-4; QQ: 01-04; QQQ: Q1…; QQQQ: Quarter 1…</item>
+        <item>Use ordinary characters as separators; quote literal text with single quotes (e.g. \'year\'), and write a quote as \'\'</item>
+        <item>Replace characters not allowed in file names (such as / and :) with safe characters like _</item>
+    </string-array>
+    <string name="files_paste_into_self">Cannot paste folder %1$s into itself or its subfolder.</string>
+    <string name="files_pull_failed">Unable to pull %1$s</string>
+    <string name="files_caching_for_share_progress">Caching files for sharing %1$d/%2$d · %3$s</string>
 </resources>
