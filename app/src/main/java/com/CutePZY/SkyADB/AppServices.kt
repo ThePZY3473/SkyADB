@@ -2,9 +2,11 @@ package com.CutePZY.SkyADB
 
 import android.content.Context
 import com.CutePZY.SkyADB.adb.AdbHostCommandRunner
+import com.CutePZY.SkyADB.adb.AdbServerManager
 import com.CutePZY.SkyADB.adb.KadbManager
 import com.CutePZY.SkyADB.adb.FastbootOtgManager
 import com.CutePZY.SkyADB.ai.AgentSessions
+import com.CutePZY.SkyADB.data.AdbImplementation
 import com.CutePZY.SkyADB.data.AdbRuntime
 import com.CutePZY.SkyADB.data.AppSettingsStore
 import com.CutePZY.SkyADB.data.RecentDeviceStore
@@ -81,12 +83,21 @@ object AppServices {
     }
 
     fun initialize(context: Context) {
-        appContext = context.applicationContext
+        val applicationContext = context.applicationContext
+        appContext = applicationContext
         if (runtimeSettingsJob == null) {
             // 尽早把持久化的实现模式/adb server 端口同步到全局运行态，供各调用点同步读取。
             runtimeSettingsJob = CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                var startupChecked = false
                 settingsStore.settings.collect { settings ->
                     AdbRuntime.update(settings)
+                    if (!startupChecked) {
+                        startupChecked = true
+                        // 应用以原版模式启动时自动启动 adb server，与切换原版模式的行为一致。
+                        if (settings.adbImplementation == AdbImplementation.OriginalAdb) {
+                            runCatching { AdbServerManager.start(applicationContext, AdbRuntime.serverPort) }
+                        }
+                    }
                 }
             }
         }

@@ -81,7 +81,7 @@ sha256sum -c SkyADB-{版本}-release.apk.sha256
 ### USB OTG 授權與原版模式
 
 - **授權流程**：首次透過 USB OTG 連線 ADB 或 Fastboot 時，系統會跳出 USB 權限請求；勾選信任並允許後，後續連線同一裝置無需再次授權。若未跳出或連線失敗，請重新插拔傳輸線，確認目標裝置已開啟「開發者選項 → USB 偵錯」並允許本機偵錯，或在系統彈窗中允許存取。
-- **原版 adb / fastboot 模式**（在「設定 → ADB / Fastboot 實作」中開啟）：應用程式使用隨安裝包內嵌的 Termux `android-tools` 37.0.1（AOSP platform-tools `adb` / `fastboot` 及其相依程式庫）。透過 USB OTG 連線時，應用程式經 `UsbManager` 開啟裝置並把 fd 交給內嵌二進位檔；無線連線使用本機 `adb server`。切換實作模式會中斷目前連線並清理正在執行的任務，完成後需要重新連線裝置。
+- **原版 adb / fastboot 模式**（在「設定 → ADB / Fastboot 實作」中開啟）：應用程式使用隨安裝包內嵌的 Termux `android-tools` 37.0.1（AOSP platform-tools `adb` / `fastboot` 及其相依程式庫）。透過 USB OTG 連線時，應用程式經 `UsbManager` 開啟裝置並把 fd 交給內嵌二進位檔；無線連線使用本機 `adb server`。切換實作模式會中斷目前連線並清理正在執行的任務，完成後需要重新連線裝置。切換至原版模式以及應用程式以原版模式啟動時會自動啟動 adb server。
 - **差異與限制**：原版模式僅支援單一目前裝置，附加 ADB 多工作階段（例如 AI 工具的 `adb_connect`）會被停用並提示；ADB 與 Fastboot 的全部指令（連線/配對、Shell、檔案管理、應用程式管理、截圖、螢幕鏡射與攝影機、Fastboot 操作、AI 工具）都走外部二進位檔，韌體 ZIP 的本機解析仍由介面完成。原版 fastboot 不支援自研的 `upload` 操作，AI 工具拉取分割區請改用 `fetch`。螢幕鏡射與攝影機依賴 `adb shell`、`adb forward` 與 scrcpy-server，需要先透過 USB 或無線連線裝置。
 - **與 Termux 的關係**：內嵌二進位檔來源為 Termux 的 `android-tools` 套件，由應用程式自行下載、校驗並攜帶相依程式庫執行，不需要安裝 Termux 應用程式或存取 Termux 私有目錄。若你已使用 Termux，也可以繼續用 `termux-usb` 等方式手動執行 adb；但本應用程式的連線與 server 生命週期由應用程式內自行管理，若與 Termux 的 adb server 使用相同連接埠（預設 5037）可能相互影響，建議修改應用程式內的 ADB Server 連接埠避開。
 
@@ -276,7 +276,7 @@ ADB Shell（主機側）入口不受一般 Shell 前綴解析影響。第 9 節�
 - 主題模式（跟隨系統 / 淺色 / 深色）、語言（跟隨系統 / 簡體中文 / 繁體中文 / English）。
 - 介面風格（Material3 / Miuix，預設 Material3）：可隨時切換，切換後立即生效；兩套介面共享全部功能與設定。
 - 螢幕鏡射畫質（流暢 / 均衡 / 高畫質 / 自訂）、攝影機畫質（解析度 / 影格率 / 位元速率）。
-- **ADB / Fastboot 實作**：預設使用內建 kadb 與自研 Fastboot；開啟「使用原版 adb / fastboot」並確認後會同時切換 ADB 與 Fastboot、中斷目前連線；切回內建模式會終止外部 adb server。Material3 與 Miuix 兩套介面行為一致。
+- **ADB / Fastboot 實作**：預設使用內建 kadb 與自研 Fastboot；開啟「使用原版 adb / fastboot」並確認後會同時切換 ADB 與 Fastboot、中斷目前連線，並自動啟動 adb server；應用程式以原版模式啟動時也會自動啟動 adb server。切回內建模式會終止外部 adb server。若自動啟動失敗，可在裝置頁狀態列手動啟動或重新啟動。Material3 與 Miuix 兩套介面行為一致。
 - **ADB Server 連接埠**（僅原版模式）：預設 5037，可填 1024～65535；非法輸入會即時提示且不儲存。儲存後應用程式會自動終止舊連接埠 server 並在新連接埠重新啟動，所有連線需要重新建立；內建模式下該輸入框會反灰或隱藏。
 - **裝置頁 ADB Server 狀態列**：原版模式下裝置頁頂部即時顯示「正常執行中 / 未啟動」，由右至左提供「重新啟動」「終止」「啟動」三個操作；終止會中斷全部外部連線，重新啟動等同於先終止再啟動，狀態會定時重新整理。內建模式僅顯示「正常執行中」。
 

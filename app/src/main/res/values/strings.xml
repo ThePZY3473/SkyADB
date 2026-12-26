@@ -1497,9 +1497,9 @@
     <string name="settings_adb_implementation_title">ADB / Fastboot implementation</string>
     <string name="settings_adb_implementation_desc">Built-in mode uses kadb and the in-house Fastboot module; original mode uses the bundled adb and fastboot binaries and supports one device at a time.</string>
     <string name="settings_adb_original_switch_title">Use original adb / fastboot</string>
-    <string name="settings_adb_original_switch_desc">Switches both ADB and Fastboot at once. Switching disconnects the current device and clears running tasks; reconnect afterward.</string>
+    <string name="settings_adb_original_switch_desc">Switches both ADB and Fastboot at once. Switching disconnects the current device and clears running tasks; original mode starts the adb server automatically, including when the app launches. Reconnect afterward.</string>
     <string name="settings_adb_switch_confirm_title">Switch implementation</string>
-    <string name="settings_adb_switch_confirm_message_to_original">Switch to original adb / fastboot? The current connection will be closed, extra kadb sessions and multi-device routing will be disabled, and you will need to reconnect.</string>
+    <string name="settings_adb_switch_confirm_message_to_original">Switch to original adb / fastboot? The current connection will be closed, extra kadb sessions and multi-device routing will be disabled, the adb server will start automatically, and you will need to reconnect.</string>
     <string name="settings_adb_switch_confirm_message_to_kadb">Switch to built-in kadb / in-house Fastboot? The current connection will be closed, the external adb server will be stopped, and you will need to reconnect.</string>
     <string name="settings_adb_switch_confirm_action">Switch and disconnect</string>
     <string name="settings_adb_server_port_title">ADB server port</string>

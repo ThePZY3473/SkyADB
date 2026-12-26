@@ -1497,9 +1497,9 @@
     <string name="settings_adb_implementation_title">ADB / Fastboot 实现</string>
     <string name="settings_adb_implementation_desc">内置模式使用 kadb 与自研 Fastboot；原版模式使用随应用打包的原版 adb 与 fastboot，且仅支持单设备。</string>
     <string name="settings_adb_original_switch_title">使用原版 adb / fastboot</string>
-    <string name="settings_adb_original_switch_desc">开启后同时切换 ADB 与 Fastboot 实现。切换会断开当前连接并清理正在运行的任务，完成后需要重新连接设备。</string>
+    <string name="settings_adb_original_switch_desc">开启后同时切换 ADB 与 Fastboot 实现。切换会断开当前连接并清理正在运行的任务；原版模式会自动启动 adb server（应用以原版模式启动时同样如此），完成后需要重新连接设备。</string>
     <string name="settings_adb_switch_confirm_title">切换实现模式</string>
-    <string name="settings_adb_switch_confirm_message_to_original">将切换到原版 adb / fastboot：当前连接会被断开，依赖 kadb 的附加会话与多设备能力将被禁用，完成后需要重新连接设备。</string>
+    <string name="settings_adb_switch_confirm_message_to_original">将切换到原版 adb / fastboot：当前连接会被断开，依赖 kadb 的附加会话与多设备能力将被禁用，并自动启动 adb server；完成后需要重新连接设备。</string>
     <string name="settings_adb_switch_confirm_message_to_kadb">将切换到内置 kadb / 自研 Fastboot：当前连接会被断开，外部 adb server 会被终止，完成后需要重新连接设备。</string>
     <string name="settings_adb_switch_confirm_action">切换并断开</string>
     <string name="settings_adb_server_port_title">ADB Server 端口</string>

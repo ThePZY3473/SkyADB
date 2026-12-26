@@ -34,6 +34,7 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -207,25 +208,29 @@ class SettingsViewModel(
     }
 
     /**
-     * 切换 ADB/Fastboot 实现。旧模式的连接与外部 adb server 会先被清理，
-     * 切换完成后由用户重新连接设备（原版模式显示“未启动”，由用户手动启动 server）。
+     * 切换 ADB/Fastboot 实现。旧模式的连接与外部 adb server 会先被清理；
+     * 切到原版模式后自动启动 adb server，切换完成后由用户重新连接设备。
      */
     fun onAdbImplementationChanged(implementation: AdbImplementation) {
         if (state.value.adbImplementation == implementation) return
         state.value = state.value.copy(adbImplementation = implementation)
         adbImplementationJob?.cancel()
         adbImplementationJob = viewModelScope.launch {
-            val previous = AdbRuntime.state.value.implementation
+            val port = AdbRuntime.serverPort
             withContext(Dispatchers.IO) {
                 // 旧模式上的镜像、摄像头会话先停止，再断开连接。
                 runCatching { AppServices.scrcpyRepository.requestStop() }
                 runCatching { AppServices.cameraRepository.stopAll() }
                 runCatching { AppServices.adbRepository.disconnect() }
-                if (previous == AdbImplementation.OriginalAdb) {
-                    runCatching { AdbServerManager.kill(AppServices.context, AdbRuntime.serverPort) }
+                if (implementation == AdbImplementation.Kadb) {
+                    runCatching { AdbServerManager.kill(AppServices.context, port) }
                 }
             }
             settingsStore.updateAdbImplementation(implementation)
+            if (implementation == AdbImplementation.OriginalAdb) {
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                runCatching { AdbServerManager.start(AppServices.context, port) }
+            }
         }
     }
 

@@ -81,7 +81,7 @@ sha256sum -c SkyADB-{版本}-release.apk.sha256
 ### USB OTG 授权与原版模式
 
 - **授权流程**：首次通过 USB OTG 连接 ADB 或 Fastboot 时，系统会弹出 USB 权限请求；勾选信任并允许后，后续连接同一设备无需再次授权。若未弹出或连接失败，请重新插拔数据线，确认目标设备已开启「开发者选项 → USB 调试」并允许本机调试，或在系统弹窗中允许访问。
-- **原版 adb / fastboot 模式**（在「设置 → ADB / Fastboot 实现」中开启）：应用使用随安装包内嵌的 Termux `android-tools` 37.0.1（AOSP platform-tools `adb` / `fastboot` 及其依赖库）。通过 USB OTG 连接时，应用经 `UsbManager` 打开设备并把 fd 交给内嵌二进制；无线连接使用本机 `adb server`。切换实现模式会断开当前连接并清理正在运行的任务，完成后需要重新连接设备。
+- **原版 adb / fastboot 模式**（在「设置 → ADB / Fastboot 实现」中开启）：应用使用随安装包内嵌的 Termux `android-tools` 37.0.1（AOSP platform-tools `adb` / `fastboot` 及其依赖库）。通过 USB OTG 连接时，应用经 `UsbManager` 打开设备并把 fd 交给内嵌二进制；无线连接使用本机 `adb server`。切换实现模式会断开当前连接并清理正在运行的任务，完成后需要重新连接设备。切换到原版模式以及应用以原版模式启动时会自动启动 adb server。
 - **差异与限制**：原版模式只支持单台当前设备，附加 ADB 多会话（例如 AI 工具的 `adb_connect`）会被禁用并提示；ADB 与 Fastboot 的全部命令（连接/配对、Shell、文件管理、应用管理、截图、屏幕镜像与摄像头、Fastboot 操作、AI 工具）都走外部二进制，固件 ZIP 的本地解析仍由界面完成。原版 fastboot 不支持自研的 `upload` 操作，AI 工具拉取分区请改用 `fetch`。屏幕镜像与摄像头依赖 `adb shell`、`adb forward` 与 scrcpy-server，需要先通过 USB 或无线连接设备。
 - **与 Termux 的关系**：内嵌二进制来源于 Termux 的 `android-tools` 包，由应用自行下载、校验并携带依赖库运行，不需要安装 Termux 应用或访问 Termux 私有目录。如果你已使用 Termux，也可以继续用 `termux-usb` 等方式手动运行 adb；但本应用的连接与 server 生命周期由应用内自行管理，若与 Termux 的 adb server 使用同一端口（默认 5037）可能相互影响，建议修改应用内的 ADB Server 端口避开。
 
@@ -276,7 +276,7 @@ ADB Shell（主机侧）入口不受普通 Shell 前缀解析影响。第 9 节�
 - 主题模式（跟随系统 / 浅色 / 深色）、语言（跟随系统 / 简体中文 / 繁體中文 / English）。
 - 界面风格（Material3 / Miuix，默认 Material3）：可随时切换，切换后立即生效；两套界面共享全部功能与设置。
 - 镜像画质（流畅 / 均衡 / 高清 / 自定义）、摄像头画质（分辨率 / 帧率 / 码率）。
-- **ADB / Fastboot 实现**：默认使用内置 kadb 与自研 Fastboot；打开「使用原版 adb / fastboot」并确认后会同时切换 ADB 与 Fastboot、断开当前连接；切回内置模式会终止外部 adb server。Material3 与 Miuix 两套界面行为一致。
+- **ADB / Fastboot 实现**：默认使用内置 kadb 与自研 Fastboot；打开「使用原版 adb / fastboot」并确认后会同时切换 ADB 与 Fastboot、断开当前连接，并自动启动 adb server；应用以原版模式启动时也会自动启动 adb server。切回内置模式会终止外部 adb server。若自动启动失败，可在设备页状态栏手动启动或重启。Material3 与 Miuix 两套界面行为一致。
 - **ADB Server 端口**（仅原版模式）：默认 5037，可填 1024～65535；非法输入会即时提示且不保存。保存后应用会自动终止旧端口 server 并在新端口重新启动，所有连接需要重新建立；内置模式下该输入框置灰或隐藏。
 - **设备页 ADB Server 状态栏**：原版模式下设备页顶部实时显示「正常运行中 / 未启动」，从右往左提供「重新启动」「终止」「启动」三个操作；终止会断开全部外部连接，重新启动等价于先终止再启动，状态会定时刷新。内置模式仅显示「正常运行中」。
 
