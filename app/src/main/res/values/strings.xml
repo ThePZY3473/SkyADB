@@ -1504,7 +1504,9 @@
     <string name="settings_adb_server_port_range">Port range: %1$d–%2$d</string>
     <string name="adb_external_usb_unavailable">USB forwarding component is not bundled</string>
     <string name="adb_external_usb_unavailable_suggestion">Install a build with the full native libraries, or use wireless ADB instead.</string>
-    <string name="adb_original_mirror_unsupported">Screen mirroring and camera are not supported in original mode yet</string>
-    <string name="adb_original_mirror_unsupported_suggestion">Switch to built-in (kadb) mode to use screen mirroring and camera.</string>
     <string name="fastboot_external_upload_unsupported">Original fastboot does not support this upload operation; use fetch (pull partition) instead.</string>
+    <string name="ai_original_single_device">Original adb mode supports only the active device</string>
+    <string name="ai_original_single_device_suggestion">Disconnect the current device first, then use adb_connect to connect another device.</string>
+    <string name="files_runtime_switched">ADB implementation changed; active transfers were canceled</string>
+    <string name="files_runtime_switched_suggestion">Reconnect the device and start the transfer again.</string>
 </resources>

@@ -1504,7 +1504,9 @@
     <string name="settings_adb_server_port_range">端口范围：%1$d–%2$d</string>
     <string name="adb_external_usb_unavailable">当前安装包未包含 USB 转发组件</string>
     <string name="adb_external_usb_unavailable_suggestion">请安装包含完整原生库的版本，或改用无线 ADB 连接。</string>
-    <string name="adb_original_mirror_unsupported">原版模式下暂不支持屏幕镜像与摄像头</string>
-    <string name="adb_original_mirror_unsupported_suggestion">请切换到内置（kadb）模式后使用屏幕镜像与摄像头。</string>
     <string name="fastboot_external_upload_unsupported">原版 fastboot 不支持该上传操作，请改用 fetch（拉取分区）。</string>
+    <string name="ai_original_single_device">原版 adb 模式仅支持当前设备</string>
+    <string name="ai_original_single_device_suggestion">请先断开当前设备，再使用 adb_connect 连接其他设备。</string>
+    <string name="files_runtime_switched">ADB 实现已切换，进行中的传输已取消</string>
+    <string name="files_runtime_switched_suggestion">请重新连接设备后再发起传输。</string>
 </resources>

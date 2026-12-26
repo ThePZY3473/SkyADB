@@ -217,6 +217,9 @@ class SettingsViewModel(
         adbImplementationJob = viewModelScope.launch {
             val previous = AdbRuntime.state.value.implementation
             withContext(Dispatchers.IO) {
+                // 旧模式上的镜像、摄像头会话先停止，再断开连接。
+                runCatching { AppServices.scrcpyRepository.requestStop() }
+                runCatching { AppServices.cameraRepository.stopAll() }
                 runCatching { AppServices.adbRepository.disconnect() }
                 if (previous == AdbImplementation.OriginalAdb) {
                     runCatching { AdbServerManager.kill(AppServices.context, AdbRuntime.serverPort) }

@@ -1,6 +1,8 @@
 package com.CutePZY.SkyADB.ai
 
+import com.CutePZY.SkyADB.R
 import com.CutePZY.SkyADB.adb.KadbManager
+import com.CutePZY.SkyADB.i18n.appString
 import com.CutePZY.SkyADB.model.AdbOperationResult
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -17,8 +19,8 @@ class AgentSessions(private val primary: KadbManager) {
     suspend fun connect(id: String, host: String, port: Int): AdbOperationResult<Device> = mutex.withLock {
         if (com.CutePZY.SkyADB.data.AdbRuntime.isOriginal) {
             return@withLock AdbOperationResult.Failure(
-                message = "External adb mode supports only the active ADB device",
-                suggestion = "Disconnect the current device, then use adb_connect to connect another device.",
+                message = appString(R.string.ai_original_single_device),
+                suggestion = appString(R.string.ai_original_single_device_suggestion),
             )
         }
         require(id.matches(Regex("[A-Za-z0-9_-]{1,32}")) && id !in setOf("active", "app", "authorized")) { "Invalid or reserved device ID" }

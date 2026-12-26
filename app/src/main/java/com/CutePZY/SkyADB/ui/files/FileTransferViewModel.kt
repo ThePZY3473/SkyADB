@@ -19,6 +19,7 @@ import com.CutePZY.SkyADB.R
 import android.webkit.MimeTypeMap
 import com.CutePZY.SkyADB.adb.adbTransferRunning
 import com.CutePZY.SkyADB.files.LocalFileManager
+import com.CutePZY.SkyADB.data.AdbRuntime
 import com.CutePZY.SkyADB.i18n.appString
 import com.CutePZY.SkyADB.model.AdbOperationResult
 import com.CutePZY.SkyADB.model.OperationStatus
@@ -39,6 +40,10 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -207,6 +212,48 @@ class FileTransferViewModel(
     private var lastSwipePath: String? = null
     /** 长按菜单发起单文件重命名时的目标路径，不依赖选区。 */
     private var renameTargetPath: String? = null
+
+    init {
+        // 切换 ADB/Fastboot 实现时取消进行中的传输，避免继续操作旧模式的连接。
+        viewModelScope.launch {
+            AdbRuntime.state
+                .map { it.implementation }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { cancelActiveTasksForRuntimeSwitch() }
+        }
+    }
+
+    /** 实现模式切换导致连接失效：取消当前与排队任务并提示用户重新连接。 */
+    private fun cancelActiveTasksForRuntimeSwitch() {
+        if (state.value.tasks.none { it.isActive }) return
+        currentTaskJob?.cancel()
+        queueJob?.cancel()
+        currentTaskJob = null
+        queueJob = null
+        currentTaskId = null
+        state.update { current ->
+            current.copy(
+                tasks = current.tasks.map { task ->
+                    if (task.isActive) {
+                        task.copy(
+                            status = FileTransferTaskStatus.Canceled,
+                            speedBytesPerSecond = 0L,
+                            currentFileName = "",
+                        )
+                    } else {
+                        task
+                    }
+                },
+                progressDialogTaskId = null,
+                failedDialogTaskId = null,
+                operationStatus = OperationStatus.Failed(
+                    text = appString(R.string.files_runtime_switched),
+                    suggestion = appString(R.string.files_runtime_switched_suggestion),
+                ),
+            )
+        }
+    }
 
     fun refreshAll() {
         loadPane(FilePaneId.Local, state.value.local.path)

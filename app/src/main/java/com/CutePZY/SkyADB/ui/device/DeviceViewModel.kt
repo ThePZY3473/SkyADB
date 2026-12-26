@@ -165,6 +165,7 @@ class DeviceViewModel(
 
     /** 终止 adb server，并断开全部外部连接（由用户重新连接设备）。 */
     fun stopAdbServer() = runAdbServerAction(R.string.adb_server_stopped) { port ->
+        stopMirrorSessionsForDisconnect()
         try {
             adbRepository.disconnect()
         } catch (_: Exception) {
@@ -174,11 +175,17 @@ class DeviceViewModel(
 
     /** 重新启动 adb server：终止 + 启动，同时断开全部外部连接。 */
     fun restartAdbServer() = runAdbServerAction(R.string.adb_server_restarted) { port ->
+        stopMirrorSessionsForDisconnect()
         try {
             adbRepository.disconnect()
         } catch (_: Exception) {
         }
         AdbServerManager.restart(AppServices.context, port)
+    }
+
+    private suspend fun stopMirrorSessionsForDisconnect() {
+        runCatching { AppServices.scrcpyRepository.requestStop() }
+        runCatching { AppServices.cameraRepository.stopAll() }
     }
 
     /** 当前可分享的 adb connect 地址（仅 WiFi 会话），格式 host:port。 */
