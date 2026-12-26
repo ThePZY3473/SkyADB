@@ -221,19 +221,34 @@ Upload / Download is started from the long-press menu: it shows "Upload" when th
 
 ### 7.2 Shell and ADB Shell
 
-There are two similarly named entries in the System group with different purposes:
+There are two similarly named entries in the System group with different purposes. Both support **live output**, a **Stop button**, history, and favorite commands; ADB Shell and Shell keep separate history and favorites, stored independently.
 
-- **Shell**: runs commands on the target device (for example `getprop ro.product.model`), showing output, error output, and exit code; supports history and favorite commands. In USB Fastboot mode it can run Fastboot commands (also reachable from the Fastboot command shortcut on the device details page).
-- **ADB Shell**: runs common host-side `adb ...` commands, mapped by the app to the built-in kadb session capabilities without requiring an adb binary or adb server; supports history and favorite commands.
+- **Shell**: runs commands on the target device (for example `getprop ro.product.model`). In ADB mode the command is sent to the currently connected device; in USB Fastboot mode it runs Fastboot protocol commands (also reachable from the Fastboot command shortcut on the device details page).
+- **ADB Shell**: the host-side command entry. In original ADB mode the command is passed directly to the built-in adb binary, supporting all original adb subcommands (see section 9); in built-in kadb mode it still maps commands to the app's existing kadb session capabilities (whitelist in section 9).
 
 The regular Shell accepts pasted desktop-client commands directly:
 
 - In ADB mode a leading `adb shell` is stripped (for example, `adb shell getprop ro.product.model` is treated as `getprop ro.product.model`); commands without `shell`, such as `adb reboot bootloader`, are also accepted;
 - In USB Fastboot mode a leading `fastboot` is recognized and converted to a protocol command (for example `fastboot getvar product` → `getvar:product`, `fastboot erase cache` → `erase:cache`, `fastboot reboot bootloader` → `reboot-bootloader`), while raw protocol syntax and OEM commands are preserved;
 - Commands whose prefix does not match the current connection mode (for example `fastboot ...` pasted in ADB mode), or target-device commands that are not supported here (such as `adb devices`, `adb install`, `adb push`, desktop options like `-s` / `-d`, and `fastboot flash` / `boot` / `update`), are not executed and show a specific hint instead;
-- Fastboot accepts one command at a time and does not allow multiple commands separated by line breaks; while a command is running, the input field and execute button are temporarily disabled.
+- Fastboot accepts one command at a time and does not allow multiple commands separated by line breaks.
 
-The host-side ADB Shell entry is not affected by this parsing and still supports the `adb ...` host commands in section 9 (including `adb devices`). See section 9 for commands supported by ADB Shell. ADB Shell and Shell keep separate history and favorites; they are not shared and are stored independently.
+Running and stopping (all modes of Shell and ADB Shell):
+
+- While a command is running, stdout and stderr are appended in real time, the input field is temporarily disabled, and the execute button is replaced by **Stop**; only one command can run at a time.
+- Tapping **Stop** cancels the current execution and terminates the underlying operation (external adb/fastboot process, shell stream, or Fastboot operation), preserves output already produced, shows "Stopped", and records the command in history; stopping is never reported as a command failure.
+- Output is limited to about 1,000,000 bytes; excess output is truncated with a notice. When execution ends (or is stopped/timed out), all output is kept and the exit code or status is shown.
+- Interactive stdin is not supported: data cannot be written to a running process; use the Stop button for long-running commands.
+
+Additional notes for ADB Shell:
+
+- Both original and kadb modes accept commands with or without the leading `adb` (for example `devices` is equivalent to `adb devices`);
+- In original mode the command is tokenized using shell quoting/escaping rules and executed directly without `sh -c`; for example, the whole quoted part of `adb shell "echo hi && ls"` is passed as one shell argument;
+- The working directory for original direct commands is the app-private writable directory `files/original-adb/shell`; relative paths resolve against it, while device paths should use absolute paths such as `/sdcard/...`. If the app cannot access shared storage, adb's error is shown verbatim;
+- Original direct commands have a safety timeout of about 120 seconds; on timeout the process is terminated, produced output is preserved, and a timeout notice is shown. Commands that do not exit automatically, such as bare `adb shell` or `adb logcat`, stream output live and can be stopped manually;
+- Successful original `adb connect`, `adb disconnect`, and `adb tcpip` commands synchronize the app connection state (see section 9). Failed commands or non-zero exit codes show adb's verbatim stdout/stderr and exit code instead of a fixed suggestion.
+
+The host-side ADB Shell entry is not affected by the regular Shell prefix parsing. Section 9 describes command differences and support in both modes.
 
 ### 7.3 Other System Tools
 
@@ -309,7 +324,30 @@ Templates must start with `http://` or `https://` and contain both `{mirror}` an
 
 ## 9. ADB Shell Command Reference
 
-The ADB Shell page has the same layout as the regular Shell page: enter a command to execute, view output, and use history and favorite commands (not shared with regular Shell). The leading `adb` can be omitted or included; in single-device mode, `-s <serial>`, `-d`, and `-e` are ignored. The command parsing described in section 7.2 applies only to the regular Shell; host commands such as `adb devices` are still executed on this page as listed below.
+The ADB Shell page has the same layout as the regular Shell page: enter a command to execute, view live output, use the Stop button, and use history and favorite commands (not shared with regular Shell). The leading `adb` can be omitted or included; quotes and backslashes are parsed as shell-style arguments. The prefix parsing described in section 7.2 applies only to the regular Shell; host commands such as `adb devices` on this page follow the rules below.
+
+### Original ADB mode
+
+Original mode invokes the built-in adb binary directly and passes arguments through, supporting all original adb subcommands and options, for example:
+
+- `adb devices`, `adb version`, `adb help`, `adb get-state`, `adb get-serialno`
+- `adb install [-r] <APK path>`, `adb uninstall <package>`, `adb shell pm list packages`
+- `adb push <local path> <device path>`, `adb pull <device path> <local path>`
+- `adb shell <command>`, `adb logcat [options]`, `adb bugreport`, `adb forward` / `adb reverse`, `adb backup`, and more
+- `adb reboot [mode]`, `adb root` / `adb unroot` / `adb remount`, `adb pair <host[:port]> <pairing code>`
+- `adb connect <host[:port]>`, `adb disconnect [host[:port]]`, `adb tcpip <port>`
+
+Notes:
+
+- The working directory is the app-private directory `files/original-adb/shell`; relative local paths for `push` / `pull` / `install` resolve against it, and device paths should use absolute paths such as `/sdcard/...`. If shared storage is unavailable, adb's error is shown verbatim.
+- Interactive stdin is not supported. Commands that may run for a long time, such as bare `adb shell` or `adb logcat`, stream output live and can be stopped with the Stop button. A single direct command has a safety timeout of about 120 seconds; on timeout the process is terminated and produced output is preserved.
+- Single-device limit: `-s` is not parsed for multi-device takeover. After a successful `adb connect`, the target is adopted as the current device (existing sessions are replaced/disconnected according to the single-device rule). After a successful `adb disconnect` that removes all connections or the current WiFi connection, the app connection is cleared and mirroring/camera are stopped (USB/Fastboot sessions are not affected by `adb disconnect`). After a successful `adb tcpip`, the device is treated as disconnected, the app connection is cleared, and you need to reconnect later. Read-only commands such as `adb devices` do not connect devices automatically.
+- Failed commands (including non-zero exit codes) still show adb's verbatim stdout/stderr and exit code; judge by the output. Stop and timeout are reported separately and are not treated as ordinary command failures.
+- Output exceeding about 1,000,000 bytes is truncated with a notice.
+
+### Built-in kadb mode
+
+Built-in kadb mode still uses the whitelist mapping below and does not require an adb binary or adb server. Unsupported options/commands or missing arguments show a clear hint. In single-device mode, target selection options such as `-s <serial>`, `-d`, and `-e` are ignored. To avoid blocking, `adb logcat` automatically adds `-d` when options such as `-d`, `-c`, `-g`, or `-t` are not provided.
 
 | Command | Description |
 | --- | --- |
@@ -327,14 +365,13 @@ The ADB Shell page has the same layout as the regular Shell page: enter a comman
 | `adb push <local path> <device path>` | Push a local file or folder to the device |
 | `adb pull <device path> <local path>` | Pull a file or folder from the device to a local path; if the local path is an existing directory, the original file name is kept |
 | `adb pair <host[:port]> <pairing code>` | Pair with the device using a pairing code (the port must be specified explicitly) |
-| `adb logcat [options]` | Read device logs; to avoid blocking, `-d` is added automatically when options such as `-d`, `-c`, `-g`, or `-t` are not provided |
+| `adb logcat [options]` | Read device logs; `-d` is added automatically when options such as `-d`, `-c`, `-g`, or `-t` are not provided |
 
 Notes:
 
-- Unsupported commands (such as `forward`, `reverse`, `sideload`, `backup`, `bugreport`, `wait-for-device`, etc.) or missing arguments show clear hints.
 - Local paths in `push` / `pull` / `install` refer to paths **on the phone running SkyADB**, not on the target device.
 - Commands such as `adb reboot`, `adb root`, and `adb remount` may disconnect or reboot the device; make sure the operation is safe before running them.
-- The app has no adb server; `adb devices` only reflects the current app session, not all adb devices on a computer.
+- The app has no adb server; in kadb mode `adb devices` only reflects the current app session, while in original mode it reflects devices on the built-in adb server.
 
 ---
 

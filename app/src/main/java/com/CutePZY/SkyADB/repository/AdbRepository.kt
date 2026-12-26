@@ -41,6 +41,8 @@ interface AdbRepository {
     val recentDevices: Flow<List<AdbDevice>>
     val selectedDeviceInfo: Flow<DeviceInfo>
     suspend fun connect(host: String, port: Int): AdbOperationResult<String>
+    /** 接管外部 `adb connect` 已建立的 WiFi 连接，不重复执行 connect。 */
+    suspend fun adoptWifiConnection(host: String, port: Int): AdbOperationResult<String>
     suspend fun connectUsbOtg(deviceName: String): AdbOperationResult<String>
     /** 让设备 adbd 切换到 TCP 模式监听指定端口（等价于 `adb tcpip <port>`）。 */
     suspend fun enableTcpIp(port: Int): AdbOperationResult<String>
@@ -66,7 +68,11 @@ interface AdbRepository {
     suspend fun reboot(mode: RebootMode, deviceId: String): AdbOperationResult<String>
     suspend fun pair(host: String, port: Int, pairingCode: String): AdbOperationResult<Unit>
     suspend fun refreshDeviceInfo(): AdbOperationResult<DeviceInfo>
-    suspend fun runShell(command: String, timeoutMillis: Long? = 30_000): AdbOperationResult<ShellCommandResult>
+    suspend fun runShell(
+        command: String,
+        timeoutMillis: Long? = 30_000,
+        onOutput: ((String) -> Unit)? = null,
+    ): AdbOperationResult<ShellCommandResult>
     suspend fun install(
         apkFile: File,
         onProgress: ((transferred: Long, total: Long) -> Unit)? = null,
@@ -152,6 +158,30 @@ class DefaultAdbRepository(
                 socketTimeoutMillis = settings.commandTimeoutSeconds * 1_000,
             )
             if (result is AdbOperationResult.Success) {
+                persistConnectedDevice(
+                    AdbDevice(
+                        id = "$host:$port",
+                        name = appString(R.string.repo_device_name_android),
+                        host = host,
+                        port = port,
+                        type = DeviceType.Unknown,
+                        connectionState = ConnectionState.Connected,
+                        lastConnectedText = appString(R.string.repo_status_just_connected),
+                        linkKind = AdbLinkKind.Wifi,
+                    ),
+                )
+            }
+            result.logFailure(DiagnosticModule.WifiAdb, appString(R.string.diag_op_connect_device), "$host:$port")
+        }
+
+    override suspend fun adoptWifiConnection(host: String, port: Int): AdbOperationResult<String> =
+        connectionMutex.withLock {
+            // 释放 Fastboot/OTG 会话；旧 WiFi 会话由 kadbManager 在验证新连接后按单设备规则替换。
+            fastbootMutex.withLock { fastbootOtgManager.disconnect() }
+            kadbManager.clearUsbFastbootSession()
+            val result = kadbManager.adoptWifiConnection("$host:$port")
+            if (result is AdbOperationResult.Success) {
+                markConnectedDevices(ConnectionState.Disconnected)
                 persistConnectedDevice(
                     AdbDevice(
                         id = "$host:$port",
@@ -398,14 +428,18 @@ class DefaultAdbRepository(
         return result.logFailure(DiagnosticModule.WifiAdb, appString(R.string.diag_op_refresh_device_info))
     }
 
-    override suspend fun runShell(command: String, timeoutMillis: Long?): AdbOperationResult<ShellCommandResult> {
+    override suspend fun runShell(
+        command: String,
+        timeoutMillis: Long?,
+        onOutput: ((String) -> Unit)?,
+    ): AdbOperationResult<ShellCommandResult> {
         if (kadbManager.sessionKind() == AdbSessionKind.UsbFastboot) {
             return AdbOperationResult.Failure(
                 message = appString(R.string.repo_fastboot_no_shell),
                 suggestion = appString(R.string.repo_fastboot_no_shell_suggestion),
             )
         }
-        return kadbManager.shell(command, timeoutMillis = timeoutMillis)
+        return kadbManager.shell(command, timeoutMillis = timeoutMillis, onOutput = onOutput)
             .logFailure(DiagnosticModule.Shell, appString(R.string.diag_op_run_shell), command.take(80))
     }
 

@@ -221,19 +221,34 @@ sha256sum -c SkyADB-{版本}-release.apk.sha256
 
 ### 7.2 Shell 与 ADB Shell
 
-「系统」分组里有两个名称相近但用途不同的入口：
+「系统」分组里有两个名称相近但用途不同的入口。两者都支持**实时输出**、**停止按钮**、历史记录和常用命令收藏；Shell 与 ADB Shell 的历史记录、收藏互不相通，各自独立保存。
 
-- **Shell**：在目标设备上执行命令（例如 `getprop ro.product.model`），显示输出、错误输出与退出码，支持历史记录和常用命令收藏；USB Fastboot 模式下可执行 Fastboot 命令（也可从设备详情页的「Fastboot 命令」快捷入口进入）。
-- **ADB Shell**：在主机侧执行常见的 `adb ...` 命令，由应用映射到内置的 kadb 会话能力，不依赖 adb 二进制或 adb server；支持历史记录和常用命令收藏。
+- **Shell**：在目标设备上执行命令（例如 `getprop ro.product.model`）；ADB 模式下命令发给当前连接的设备，USB Fastboot 模式下执行 Fastboot 协议命令（也可从设备详情页的「Fastboot 命令」快捷入口进入）。
+- **ADB Shell**：主机侧命令入口。原版 ADB 模式下直接把命令交给应用内置的 adb 二进制执行，支持全部原版 adb 子命令（见第 9 节）；内置 kadb 模式下仍映射到应用现有的 kadb 会话能力（白名单见第 9 节）。
 
 普通 Shell 支持直接粘贴桌面客户端形式的命令：
 
 - ADB 模式下会去掉开头的 `adb shell`（例如 `adb shell getprop ro.product.model` 等同于 `getprop ro.product.model`），也支持 `adb reboot bootloader` 等不带 `shell` 的命令；
 - USB Fastboot 模式下会识别开头的 `fastboot` 并转换为协议命令（例如 `fastboot getvar product` → `getvar:product`、`fastboot erase cache` → `erase:cache`、`fastboot reboot bootloader` → `reboot-bootloader`），同时保留原始协议语法与 OEM 命令；
 - 前缀与当前连接模式不匹配时（例如 ADB 模式下粘贴 `fastboot ...`），或输入目标设备模式下不支持的命令（如 `adb devices`、`adb install`、`adb push`、桌面端参数 `-s` / `-d`、`fastboot flash` / `boot` / `update` 等）时，不会执行并会给出对应提示；
-- Fastboot 命令一次只能输入一条，不支持换行拼接多条命令；命令执行期间输入框与执行按钮会暂时禁用。
+- Fastboot 命令一次只能输入一条，不支持换行拼接多条命令。
 
-ADB Shell（主机侧）入口不受上述解析影响，仍支持第 9 节列出的 `adb ...` 主机命令（包括 `adb devices`）。ADB Shell 支持的命令见第 9 节。ADB Shell 与 Shell 的历史记录、收藏互不相通，各自独立保存。
+执行与停止（普通 Shell 与 ADB Shell 的所有模式通用）：
+
+- 执行期间会实时追加标准输出与标准错误，输入框暂时禁用，执行按钮位置显示「停止」；同一时间只能执行一条命令。
+- 点击「停止」会取消当前执行并终止底层操作（外部 adb/fastboot 进程、Shell 流或 Fastboot 操作），保留已输出内容并显示「已停止」，该命令会记入历史；停止不会被误报为命令失败。
+- 输出上限约 1,000,000 字节，超出会截断并提示；执行结束（或停止/超时）后保留全部已输出内容并显示退出码或状态。
+- 不提供向正在运行的进程写入数据的交互式 stdin；需要长期运行的命令请使用停止按钮结束。
+
+ADB Shell 补充说明：
+
+- 原版与 kadb 模式都可以省略开头的 `adb`（例如 `devices` 等同 `adb devices`），也可以带上 `adb`；
+- 原版直调按 shell 引号/转义规则拆分为参数列表后直接执行，不经过 `sh -c`，例如 `adb shell "echo hi && ls"` 的整段会作为一个 shell 参数传入；
+- 原版直调的工作目录是应用私有可写目录 `files/original-adb/shell`，相对路径以此为基准；设备路径请使用 `/sdcard/...` 等绝对路径。应用无法读取共享存储时会原样展示 adb 的报错；
+- 原版直调的安全超时约 120 秒，超时会终止进程、保留已输出内容并提示超时；`adb shell`（不带命令）、`adb logcat` 等不会自动退出的命令可实时查看输出并手动停止；
+- 原版直调 `adb connect`、`adb disconnect`、`adb tcpip` 成功后会同步应用连接状态（详见第 9 节）；命令失败或退出码非 0 时展示 adb 原样的输出与退出码，不再用固定建议替代。
+
+ADB Shell（主机侧）入口不受普通 Shell 前缀解析影响。第 9 节列出两种模式的命令差异与支持情况。
 
 ### 7.3 其他系统工具
 
@@ -309,7 +324,30 @@ ADB Shell（主机侧）入口不受上述解析影响，仍支持第 9 节列�
 
 ## 9. ADB Shell 命令参考
 
-ADB Shell 页面与普通 Shell 页面布局一致：输入命令执行，查看输出，支持历史记录和常用命令收藏（与普通 Shell 互不相通）。可以省略开头的 `adb`，也可以带上 `adb`；单设备模式下 `-s <serial>`、`-d`、`-e` 会被忽略。第 7.2 节的前缀解析仅作用于普通 Shell，本页的 `adb devices` 等主机命令仍按下方列表执行。
+ADB Shell 页面与普通 Shell 页面布局一致：输入命令执行，实时查看输出，支持停止按钮、历史记录和常用命令收藏（与普通 Shell 互不相通）。可以省略开头的 `adb`，也可以带上 `adb`；引号与反斜杠按 shell 规则解析为参数。第 7.2 节的前缀解析仅作用于普通 Shell，本页的 `adb devices` 等主机命令按下方说明执行。
+
+### 原版 ADB 模式
+
+原版模式直接调用应用内置的 adb 二进制，参数原样传给 adb，支持全部原版 adb 子命令与参数，例如：
+
+- `adb devices`、`adb version`、`adb help`、`adb get-state`、`adb get-serialno`
+- `adb install [-r] <APK 路径>`、`adb uninstall <包名>`、`adb shell pm list packages`
+- `adb push <本地路径> <设备路径>`、`adb pull <设备路径> <本地路径>`
+- `adb shell <命令>`、`adb logcat [参数]`、`adb bugreport`、`adb forward` / `adb reverse`、`adb backup` 等
+- `adb reboot [模式]`、`adb root` / `adb unroot` / `adb remount`、`adb pair <host[:port]> <配对码>`
+- `adb connect <host[:port]>`、`adb disconnect [host[:port]]`、`adb tcpip <port>`
+
+说明：
+
+- 工作目录为应用私有目录 `files/original-adb/shell`；`push` / `pull` / `install` 的本地相对路径以该目录为基准，设备路径使用 `/sdcard/...` 等绝对路径。应用无法访问共享存储时会原样显示 adb 的报错。
+- 不提供交互式 stdin；`adb shell`（不带命令）、`adb logcat` 等可能长期运行的命令会实时输出，可用停止按钮结束；单条直调命令的安全超时约 120 秒，超时后终止进程并保留已输出内容。
+- 单设备限制：不解析 `-s` 做多设备接管。`adb connect` 成功后接管为当前设备（若已有其他会话会按单设备规则替换/断开旧会话）；`adb disconnect` 成功后在断开全部或当前 WiFi 连接时清空应用连接并停止镜像与摄像头（USB/Fastboot 会话不受 `adb disconnect` 影响）；`adb tcpip` 成功后按设备断开处理，应用当前连接会被清空，需要稍后重新连接。`adb devices` 等只读命令不会自动连接设备。
+- 命令失败（含退出码非 0）时照常展示 adb 原样 stdout/stderr 与退出码，请结合输出判断；停止与超时会单独提示，不视为普通命令失败。
+- 输出超过约 1,000,000 字节会截断并提示。
+
+### 内置 kadb 模式
+
+内置 kadb 模式仍使用下方白名单映射，不依赖 adb 二进制或 adb server；不支持的参数/命令或缺少参数时会明确提示。单设备模式下 `-s <serial>`、`-d`、`-e` 等目标选择参数会被忽略。`adb logcat` 为避免阻塞，在未提供 `-d`、`-c`、`-g`、`-t` 等参数时会自动加上 `-d`。
 
 | 命令 | 说明 |
 | --- | --- |
@@ -327,14 +365,13 @@ ADB Shell 页面与普通 Shell 页面布局一致：输入命令执行，查看
 | `adb push <本地路径> <设备路径>` | 把本机文件或文件夹推送到设备 |
 | `adb pull <设备路径> <本地路径>` | 从设备拉取文件或文件夹到本机路径；本地路径为已存在目录时自动保留原文件名 |
 | `adb pair <host[:port]> <配对码>` | 使用配对码与设备配对（端口必须显式填写） |
-| `adb logcat [参数]` | 读取设备日志；为避免阻塞，未提供 `-d`、`-c`、`-g`、`-t` 等参数时会自动加上 `-d` |
+| `adb logcat [参数]` | 读取设备日志；未提供 `-d`、`-c`、`-g`、`-t` 等参数时自动加上 `-d` |
 
 注意：
 
-- 不支持的命令（如 `forward`、`reverse`、`sideload`、`backup`、`bugreport`、`wait-for-device` 等）或缺少参数时会明确提示。
 - `push` / `pull` / `install` 的本地路径填写的是**运行 SkyADB 的手机上的路径**，不是目标设备上的路径。
 - `adb reboot`、`adb root`、`adb remount` 等命令可能使设备断开或重启，请确认当前操作安全后再执行。
-- 应用内没有 adb server，`adb devices` 只反映当前应用会话，而不是电脑上所有 adb 设备。
+- 应用内没有 adb server；kadb 模式下 `adb devices` 只反映当前应用会话，原版模式下反映内置 adb server 上的设备。
 
 ---
 

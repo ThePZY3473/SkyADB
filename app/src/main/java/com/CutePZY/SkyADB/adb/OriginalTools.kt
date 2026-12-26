@@ -4,9 +4,13 @@ import android.content.Context
 import com.CutePZY.SkyADB.R
 import com.CutePZY.SkyADB.i18n.appString
 import java.io.File
+import java.io.InputStream
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withContext
 
 /** 外部命令执行结果（合并编码后的标准输出与标准错误）。 */
 internal data class ProcessOutput(
@@ -14,6 +18,8 @@ internal data class ProcessOutput(
     val stdout: String,
     val stderr: String,
     val timedOut: Boolean = false,
+    /** 输出超过上限时被截断。 */
+    val truncated: Boolean = false,
 ) {
     val combined: String
         get() = listOf(stdout.trim(), stderr.trim()).filter { it.isNotEmpty() }.joinToString("\n")
@@ -26,6 +32,8 @@ internal data class ProcessOutput(
  * 运行时直接从只读的 nativeLibraryDir 执行，避免 Android 10+ 对可写目录的执行限制。
  */
 internal object OriginalTools {
+    private const val DefaultMaxOutputChars = 1_000_000
+
     fun adbExecutable(context: Context): File? = nativeExecutable(context, "libskyadb_adb.so")
 
     fun fastbootExecutable(context: Context): File? = nativeExecutable(context, "libskyadb_fastboot.so")
@@ -41,6 +49,15 @@ internal object OriginalTools {
 
     fun tmpDir(context: Context): File =
         File(context.cacheDir, "original-adb-tmp").apply { mkdirs() }
+
+    /**
+     * 原版 ADB Shell 直调的工作目录。
+     *
+     * 相对路径（如 `adb pull /sdcard/a.txt a.txt` 的本地目标）落在此应用私有可写目录，
+     * 既避免工作目录落到只读根目录，也避免依赖共享存储权限；设备路径仍应使用绝对路径。
+     */
+    fun shellWorkDir(context: Context): File =
+        File(context.filesDir, "original-adb/shell").apply { mkdirs() }
 
     /** adb 服务端使用独立 HOME 与 TMPDIR，避免读取或干扰系统/其它应用的 adb 状态。 */
     fun environment(context: Context, serverPort: Int): Map<String, String> {
@@ -70,6 +87,128 @@ internal object OriginalTools {
         val executable = adbExecutable(context)
             ?: return ProcessOutput(127, "", appString(R.string.adb_external_tools_missing))
         return runProcess(executable, args, environment(context, serverPort) + extraEnv, timeoutMillis)
+    }
+
+    /**
+     * 流式执行内置 adb：读取线程增量回调 stdout/stderr 文本，同时保留完整输出用于结果解析。
+     *
+     * 取消协程时会终止子进程（先 destroy，等待超时后 destroyForcibly）；
+     * 超过 [timeoutMillis] 同样终止进程并返回 `timedOut = true`。
+     */
+    suspend fun streamAdb(
+        context: Context,
+        serverPort: Int,
+        args: List<String>,
+        workingDir: File? = null,
+        timeoutMillis: Long? = null,
+        maxOutputBytes: Int = DefaultMaxOutputChars,
+        onOutput: ((String) -> Unit)? = null,
+        extraEnv: Map<String, String> = emptyMap(),
+    ): ProcessOutput {
+        val executable = adbExecutable(context)
+            ?: return ProcessOutput(127, "", appString(R.string.adb_external_tools_missing))
+        return streamProcess(
+            executable = executable,
+            args = args,
+            env = environment(context, serverPort) + extraEnv,
+            workingDir = workingDir,
+            timeoutMillis = timeoutMillis,
+            maxOutputBytes = maxOutputBytes,
+            onOutput = onOutput,
+        )
+    }
+
+    private suspend fun streamProcess(
+        executable: File,
+        args: List<String>,
+        env: Map<String, String>,
+        workingDir: File?,
+        timeoutMillis: Long?,
+        maxOutputBytes: Int,
+        onOutput: ((String) -> Unit)?,
+    ): ProcessOutput = withContext(Dispatchers.IO) {
+        val builder = ProcessBuilder(listOf(executable.absolutePath) + args)
+        builder.environment().apply { putAll(env) }
+        builder.redirectErrorStream(false)
+        if (workingDir != null) {
+            workingDir.mkdirs()
+            builder.directory(workingDir)
+        }
+        val process = try {
+            builder.start()
+        } catch (error: Exception) {
+            return@withContext ProcessOutput(126, "", error.message.orEmpty())
+        }
+        val stdout = StringBuilder()
+        val stderr = StringBuilder()
+        val lock = Any()
+        var truncated = false
+
+        fun startReader(input: InputStream, target: StringBuilder) = Thread {
+            runCatching {
+                input.bufferedReader(Charsets.UTF_8).use { reader ->
+                    val buffer = CharArray(4096)
+                    while (true) {
+                        val count = reader.read(buffer)
+                        if (count < 0) break
+                        val chunk = String(buffer, 0, count)
+                        synchronized(lock) {
+                            val room = (maxOutputBytes - target.length).coerceAtLeast(0)
+                            if (room > 0) {
+                                target.append(chunk, 0, minOf(room, chunk.length))
+                            }
+                            if (chunk.length > room) truncated = true
+                            runCatching { onOutput?.invoke(chunk) }
+                        }
+                    }
+                }
+            }
+        }.apply {
+            isDaemon = true
+            start()
+        }
+
+        val outThread = startReader(process.inputStream, stdout)
+        val errThread = startReader(process.errorStream, stderr)
+        var timedOut = false
+        try {
+            val deadlineNanos = timeoutMillis?.let {
+                System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(it.coerceAtLeast(1))
+            }
+            while (true) {
+                if (process.waitFor(50, TimeUnit.MILLISECONDS)) break
+                currentCoroutineContext().ensureActive()
+                if (deadlineNanos != null && System.nanoTime() >= deadlineNanos) {
+                    timedOut = true
+                    destroyProcess(process)
+                    break
+                }
+            }
+            outThread.join(1000)
+            errThread.join(1000)
+            synchronized(lock) {
+                ProcessOutput(
+                    exitCode = if (timedOut) -1 else process.exitValue(),
+                    stdout = stdout.toString(),
+                    stderr = stderr.toString(),
+                    timedOut = timedOut,
+                    truncated = truncated,
+                )
+            }
+        } finally {
+            if (process.isAlive) destroyProcess(process)
+            runCatching { process.inputStream.close() }
+            runCatching { process.errorStream.close() }
+        }
+    }
+
+    private fun destroyProcess(process: Process) {
+        runCatching { process.destroy() }
+        runCatching { process.waitFor(500, TimeUnit.MILLISECONDS) }
+        if (process.isAlive) {
+            runCatching { process.destroyForcibly() }
+            runCatching { process.waitFor(200, TimeUnit.MILLISECONDS) }
+        }
     }
 
     suspend fun runFastboot(

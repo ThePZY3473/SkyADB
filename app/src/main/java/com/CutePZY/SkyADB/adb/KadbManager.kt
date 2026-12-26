@@ -294,9 +294,10 @@ class KadbManager {
         command: String,
         maxOutputBytes: Int = 1_000_000,
         timeoutMillis: Long? = 30_000,
+        onOutput: ((String) -> Unit)? = null,
     ): AdbOperationResult<ShellCommandResult> =
         withContext(Dispatchers.IO) {
-        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.shell(command, maxOutputBytes, timeoutMillis)
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.shell(command, maxOutputBytes, timeoutMillis, onOutput)
             val client = activeKadb ?: return@withContext AdbOperationResult.Failure(
                 appString(R.string.kadb_not_connected), appString(R.string.kadb_connect_before_shell_suggestion),
             )
@@ -317,6 +318,7 @@ class KadbManager {
                             var exit = -1
                             val buffer = ByteArray(8192)
                             val readContext = currentCoroutineContext()
+                            val streamDecoder = onOutput?.let { Utf8ChunkDecoder(it) }
                             fun consume(length: Long, destination: java.io.ByteArrayOutputStream) {
                                 var left = length
                                 while (left > 0) {
@@ -325,6 +327,10 @@ class KadbManager {
                                     if (n < 0) throw java.io.EOFException()
                                     val keep = minOf(n, (maxOutputBytes - destination.size()).coerceAtLeast(0))
                                     if (keep > 0) destination.write(buffer, 0, keep)
+                                    if (streamDecoder != null && !truncated) {
+                                        if (keep > 0) streamDecoder.decode(buffer, 0, keep)
+                                        if (keep < n) streamDecoder.finish()
+                                    }
                                     if (keep < n) truncated = true
                                     left -= n
                                 }
@@ -343,10 +349,14 @@ class KadbManager {
                                 }
                             } else {
                                 var tail = ByteArray(0)
-                                fun keepOutput(bytes: ByteArray, length: Int) {
+                                fun keepOutput(bytes: ByteArray, length: Int, markTruncated: Boolean = true) {
                                     val keep = minOf(length, (maxOutputBytes - out.size()).coerceAtLeast(0))
                                     if (keep > 0) out.write(bytes, 0, keep)
-                                    if (keep < length) truncated = true
+                                    if (streamDecoder != null && !truncated) {
+                                        if (keep > 0) streamDecoder.decode(bytes, 0, keep)
+                                        if (keep < length) streamDecoder.finish()
+                                    }
+                                    if (markTruncated && keep < length) truncated = true
                                 }
                                 while (true) {
                                     currentCoroutineContext().ensureActive()
@@ -362,11 +372,13 @@ class KadbManager {
                                 val code = if (marker >= 0) text.substring(marker + exitMarker.length).trim().toIntOrNull() else null
                                 if (code != null && code in 0..255) {
                                     exit = code
-                                    keepOutput(tail, marker)
+                                    // marker 之后是退出码文本，并非输出被截断
+                                    keepOutput(tail, marker, markTruncated = false)
                                 } else {
                                     keepOutput(tail, tail.size)
                                 }
                             }
+                            streamDecoder?.finish()
                             val suffix = if (truncated) "\n[output truncated]" else ""
                             AdbOperationResult.Success(
                                 ShellCommandResult(
@@ -914,6 +926,15 @@ class KadbManager {
             sessionMutex.withLock { disconnectLocked() }
         }
 
+    /** 接管外部 `adb connect` 已建立的连接（仅原版模式支持，kadb 模式无外部 adb）。 */
+    suspend fun adoptWifiConnection(target: String): AdbOperationResult<String> = withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.adoptWifiConnection(target)
+        AdbOperationResult.Failure(
+            message = appString(R.string.kadb_command_failed),
+            suggestion = appString(R.string.kadb_command_failed_suggestion),
+        )
+    }
+
     private fun disconnectLocked() {
         activeKadb?.close()
         activeKadb = null
@@ -1050,5 +1071,32 @@ class KadbManager {
 
     private companion object {
         const val DefaultPushMode = 420
+    }
+}
+
+/** 将分块 UTF-8 字节流增量解码为文本，避免多字节字符跨分块时出现乱码。 */
+private class Utf8ChunkDecoder(private val onText: (String) -> Unit) {
+    private val decoder = Charsets.UTF_8.newDecoder()
+        .onMalformedInput(java.nio.charset.CodingErrorAction.REPLACE)
+        .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPLACE)
+    private var finished = false
+
+    fun decode(bytes: ByteArray, offset: Int, length: Int) {
+        if (finished || length <= 0) return
+        val input = java.nio.ByteBuffer.wrap(bytes, offset, length)
+        val output = java.nio.CharBuffer.allocate(length + 4)
+        decoder.decode(input, output, false)
+        output.flip()
+        if (output.hasRemaining()) onText(output.toString())
+    }
+
+    fun finish() {
+        if (finished) return
+        finished = true
+        val output = java.nio.CharBuffer.allocate(8)
+        runCatching { decoder.decode(java.nio.ByteBuffer.allocate(0), output, true) }
+        runCatching { decoder.flush(output) }
+        output.flip()
+        if (output.hasRemaining()) onText(output.toString())
     }
 }

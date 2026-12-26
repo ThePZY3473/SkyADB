@@ -771,6 +771,10 @@
     <string name="shell_executing">Executing: %1$s</string>
     <string name="shell_command_no_output">Command completed with no output.</string>
     <string name="shell_execute_success">Command completed, exit code %1$d</string>
+    <string name="shell_execute_stopped">Stopped</string>
+    <string name="shell_execute_timeout">Command timed out; process terminated</string>
+    <string name="shell_execute_timeout_hint">Output before the timeout is preserved; narrow the output range or try again later.</string>
+    <string name="shell_output_truncated">Output exceeded 1 MB and was truncated</string>
 
     <!-- ViewModel operation status: Pairing -->
     <string name="pairing_autofill_hint">Filled in the auto-discovered pairing address. Please enter the 6-digit pairing code.</string>
@@ -1124,6 +1128,7 @@
     <string name="adb_shell_title">ADB Shell</string>
     <string name="adb_shell_command_label">ADB command</string>
     <string name="adb_shell_placeholder">e.g. adb tcpip 5555</string>
+    <string name="adb_shell_connect_sync_failed">Device connected, but the app could not adopt the connection: %1$s</string>
     <string name="adb_shell_unsupported_command">Unsupported command: %1$s</string>
     <string name="adb_shell_supported_commands">Supported: devices, connect, disconnect, tcpip, shell, reboot, root, unroot, remount, install, uninstall, push, pull, pair, logcat, version, get-state, get-serialno</string>
     <string name="adb_shell_no_device">No device connected</string>

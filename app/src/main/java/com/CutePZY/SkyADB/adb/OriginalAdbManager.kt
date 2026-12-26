@@ -283,29 +283,60 @@ internal object OriginalAdbManager {
         command: String,
         maxOutputBytes: Int = 1_000_000,
         timeoutMillis: Long? = 30_000,
+        onOutput: ((String) -> Unit)? = null,
     ): AdbOperationResult<ShellCommandResult> {
-        if (serial == null) return notConnected()
-        val output = deviceAdb(listOf("shell", command), timeoutMillis = timeoutMillis)
+        val target = serial ?: return notConnected()
+        val output = OriginalTools.streamAdb(
+            context = AppServices.context,
+            serverPort = AdbRuntime.serverPort,
+            args = listOf("-s", target, "shell", command),
+            workingDir = OriginalTools.shellWorkDir(AppServices.context),
+            timeoutMillis = timeoutMillis,
+            maxOutputBytes = maxOutputBytes,
+            onOutput = onOutput,
+        )
         if (output.timedOut) {
             return AdbOperationResult.Failure(
                 message = appString(R.string.kadb_command_failed),
                 suggestion = appString(R.string.kadb_command_failed_suggestion),
             )
         }
-        var text = output.stdout
-        var truncated = false
-        if (text.length > maxOutputBytes) {
-            text = text.take(maxOutputBytes)
-            truncated = true
-        }
         return AdbOperationResult.Success(
             ShellCommandResult(
                 command = command,
-                output = text + if (truncated) "\n[output truncated]" else "",
+                output = output.stdout + if (output.truncated) "\n[output truncated]" else "",
                 errorOutput = output.stderr,
                 exitCode = output.exitCode,
             )
         )
+    }
+
+    /**
+     * 接管外部 `adb connect` 已建立的 WiFi 连接，不重复执行 connect。
+     *
+     * 先验证 `-s target get-state` 为 device，再按单设备规则释放旧会话，
+     * 避免旧连接与新接管连接并存。
+     */
+    suspend fun adoptWifiConnection(target: String): AdbOperationResult<String> = withContext(Dispatchers.IO) {
+        sessionMutex.withLock {
+            if (serial == target && kind == AdbSessionKind.Wifi && connectedFlag) {
+                return@withLock AdbOperationResult.Success(target)
+            }
+            if (!OriginalTools.isAvailable(AppServices.context)) return@withLock missingTools()
+            val state = adb(listOf("-s", target, "get-state"), timeoutMillis = 15_000)
+            if (state.exitCode != 0 || state.stdout.trim() != "device") {
+                return@withLock AdbOperationResult.Failure(
+                    message = appString(R.string.kadb_cannot_connect_device),
+                    suggestion = state.combined.ifBlank { appString(R.string.kadb_cannot_connect_suggestion) },
+                )
+            }
+            resetSessionLocked()
+            serial = target
+            endpoint = target
+            kind = AdbSessionKind.Wifi
+            connectedFlag = true
+            AdbOperationResult.Success(target)
+        }
     }
 
     suspend fun fetchDeviceInfo(): AdbOperationResult<DeviceInfo> {

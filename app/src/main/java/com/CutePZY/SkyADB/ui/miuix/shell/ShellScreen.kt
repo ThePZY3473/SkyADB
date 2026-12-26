@@ -84,6 +84,7 @@ fun ShellScreen(
         onBackClick = onBackClick,
         onCommandChanged = viewModel::onCommandChanged,
         onExecuteClick = viewModel::onExecuteClick,
+        onStopClick = viewModel::stopExecution,
         onHistoryCommandClick = viewModel::onHistoryCommandClick,
         onToggleFavoriteClick = viewModel::toggleFavorite,
         onFavoriteClick = viewModel::onFavoriteClick,
@@ -101,6 +102,7 @@ private fun ShellContent(
     onHistoryCommandClick: (String) -> Unit,
     onToggleFavoriteClick: (String) -> Unit = {},
     onFavoriteClick: (String) -> Unit = {},
+    onStopClick: () -> Unit = {},
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         MiuixTopBar(
@@ -130,6 +132,7 @@ private fun ShellContent(
                     mode = mode,
                     onCommandChanged = onCommandChanged,
                     onExecuteClick = onExecuteClick,
+                    onStopClick = onStopClick,
                     onToggleFavoriteClick = onToggleFavoriteClick,
                 )
             }
@@ -154,6 +157,7 @@ private fun ShellCommandCard(
     mode: ShellMode = ShellMode.Device,
     onCommandChanged: (String) -> Unit,
     onExecuteClick: () -> Unit,
+    onStopClick: () -> Unit,
     onToggleFavoriteClick: (String) -> Unit,
 ) {
     val labelText = stringResource(
@@ -194,7 +198,7 @@ private fun ShellCommandCard(
                 modifier = Modifier.fillMaxWidth(),
                 label = placeholderText,
                 useLabelAsPlaceholder = true,
-                enabled = uiState.operationStatus !is OperationStatus.Running,
+                enabled = !uiState.running,
                 singleLine = false,
                 minLines = 1,
                 maxLines = 4,
@@ -216,15 +220,30 @@ private fun ShellCommandCard(
                 MiuixHintText(hintText)
             }
             ShellStatusMessage(status = uiState.operationStatus)
-            Button(
-                onClick = onExecuteClick,
-                enabled = uiState.executeEnabled,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColorsPrimary(),
-            ) {
-                Icon(imageVector = MiuixIcons.Play, contentDescription = null)
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(text = stringResource(R.string.action_execute))
+            if (uiState.running) {
+                Button(
+                    onClick = onStopClick,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        color = MiuixTheme.colorScheme.error,
+                        contentColor = MiuixTheme.colorScheme.onError,
+                    ),
+                ) {
+                    Icon(imageVector = MiuixIcons.Close, contentDescription = null)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(text = stringResource(R.string.action_stop))
+                }
+            } else {
+                Button(
+                    onClick = onExecuteClick,
+                    enabled = uiState.executeEnabled,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColorsPrimary(),
+                ) {
+                    Icon(imageVector = MiuixIcons.Play, contentDescription = null)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(text = stringResource(R.string.action_execute))
+                }
             }
         }
     }

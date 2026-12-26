@@ -771,6 +771,10 @@
     <string name="shell_executing">正在執行：%1$s</string>
     <string name="shell_command_no_output">指令執行完成，無輸出。</string>
     <string name="shell_execute_success">指令執行完成，退出碼 %1$d</string>
+    <string name="shell_execute_stopped">已停止</string>
+    <string name="shell_execute_timeout">指令執行逾時，已終止程序</string>
+    <string name="shell_execute_timeout_hint">已保留逾時前的輸出，可縮小輸出範圍或稍後重試。</string>
+    <string name="shell_output_truncated">輸出超過 1 MB，已截斷</string>
 
     <!-- ViewModel operation status: Pairing -->
     <string name="pairing_autofill_hint">已填入自動發現的配對位址，請輸入 6 位配對碼。</string>
@@ -1124,6 +1128,7 @@
     <string name="adb_shell_title">ADB Shell</string>
     <string name="adb_shell_command_label">ADB 指令</string>
     <string name="adb_shell_placeholder">例如 adb tcpip 5555</string>
+    <string name="adb_shell_connect_sync_failed">裝置已連線，但應用程式未能接管連線：%1$s</string>
     <string name="adb_shell_unsupported_command">不支援的指令：%1$s</string>
     <string name="adb_shell_supported_commands">可用指令：devices、connect、disconnect、tcpip、shell、reboot、root、unroot、remount、install、uninstall、push、pull、pair、logcat、version、get-state、get-serialno</string>
     <string name="adb_shell_no_device">目前沒有已連線的裝置</string>
