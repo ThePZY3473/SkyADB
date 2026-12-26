@@ -67,7 +67,12 @@ internal fun smoothStreamingText(id: String, text: String, streaming: Boolean): 
         var previousFrame = 0L
         while (true) {
             val current = target
-            if (!current.startsWith(shown) || !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) ||
+            if (shown.isEmpty() && current.isNotEmpty()) {
+                // 首次组合时文本可能还是空的，直接显示当前内容，避免消息项高度为 0 直到滚动后才出现。
+                shown = current
+                previousFrame = 0L
+                progress = 0f
+            } else if (!current.startsWith(shown) || !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) ||
                 (Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled())) {
                 shown = current
                 previousFrame = 0L
@@ -92,5 +97,5 @@ internal fun smoothStreamingText(id: String, text: String, streaming: Boolean): 
             delay(50)
         }
     }
-    return if (streaming) shown else text
+    return if (streaming) shown.ifEmpty { text } else text
 }

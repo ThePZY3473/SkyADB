@@ -144,6 +144,7 @@ fun AiScreen(
         followsBottom,
         visible,
         latestSignal,
+        composerPadding,
     ) {
         if (visible && followsBottom && lastTimelineIndex >= 0) {
             messagesListState.scrollToLatest(lastTimelineIndex)
@@ -241,7 +242,7 @@ fun AiScreen(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            if (!followsBottom && state.messages.isNotEmpty()) {
+            if (!followsBottom && messagesListState.canScrollForward && state.messages.isNotEmpty()) {
                 IconButton(
                     onClick = { jumpToLatest() },
                     modifier = Modifier
@@ -308,6 +309,8 @@ fun AiScreen(
  * 这样即使最后一条消息高于视口，也能看到流式追加的最新内容而不是停在消息开头。
  */
 private suspend fun LazyListState.scrollToLatest(index: Int) {
+    // 等待当前帧布局完成，确保输入栏高度或消息内容变化后的最新布局已经生效。
+    withFrameNanos { }
     if (layoutInfo.visibleItemsInfo.none { it.index == index }) {
         scrollToItem(index)
     }

@@ -67,6 +67,8 @@ internal fun MaterialAiComposer(
         inputSize <= AI_INPUT_LIMIT && !state.historyLoading && !state.attachmentsLoading
     Column(
         modifier = modifier
+            // 输入栏覆盖在消息列表上方，必须使用不透明背景，避免消息从输入框和留白处透出。
+            .background(ai.screenBackground)
             .onSizeChanged { onHeightChanged(it.height) }
             .animateContentSize(),
     ) {
