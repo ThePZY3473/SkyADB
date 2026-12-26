@@ -202,6 +202,22 @@ internal fun rememberAiMarkdownStyle(ai: AiColors): MarkdownStyle = remember(ai)
         h6 { this.color = content }
         link { this.color = ai.accentText }
         if (ai.dark) {
+            // 深色下为各类行内正文元素显式指定正文色，避免库默认深色文字在深色底上不可读。
+            strong { this.color = content }
+            emphasis { this.color = content }
+            strikethrough { this.color = content }
+            underline { this.color = content }
+            list {
+                this.color = content
+                this.bulletColor = content
+                this.markerColor = content
+            }
+            taskList {
+                this.checkedTextColor = content
+                this.checkedColor = ai.accentText
+                this.borderColor = ai.secondaryText
+                this.checkmarkColor = ai.screenBackground
+            }
             code {
                 this.color = content
                 this.backgroundColor = ai.codeBackground
