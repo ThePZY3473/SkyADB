@@ -73,7 +73,6 @@ import com.CutePZY.SkyADB.ui.miuix.components.PopupAnchor
 import com.CutePZY.SkyADB.ui.theme.AppDimens
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import com.swmansion.enriched.markdown.compose.EnrichedMarkdownText
-import com.swmansion.enriched.markdown.compose.markdownStyle
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Add
@@ -111,14 +110,9 @@ fun AiScreen(viewModel: AiViewModel = viewModel(), onSettingsClick: () -> Unit =
         if (uri != null && download != null) viewModel.exportDownload(download, uri)
     }
     val uriHandler = LocalUriHandler.current
-    val color = MiuixTheme.colorScheme.onBackground
-    val accent = MiuixTheme.colorScheme.primary
-    val markdownStyle = remember(color, accent) { markdownStyle {
-        paragraph { this.color = color }
-        h1 { this.color = color }; h2 { this.color = color }; h3 { this.color = color }
-        h4 { this.color = color }; h5 { this.color = color }; h6 { this.color = color }
-        link { this.color = accent }
-    } }
+    val ai = rememberMiuixAiColors()
+    val markdownStyle = rememberMiuixAiMarkdownStyle(ai)
+    val actionColors = miuixAiButtonColors(ai)
     val dragging by messagesListState.interactionSource.collectIsDraggedAsState()
     val localFollowState = remember { mutableStateOf(true) }
     var followsBottom by (followState ?: localFollowState)
@@ -134,9 +128,9 @@ fun AiScreen(viewModel: AiViewModel = viewModel(), onSettingsClick: () -> Unit =
                 messagesListState.layoutInfo.totalItemsCount > 0 && !messagesListState.canScrollBackward
         }.collect { if (it) followsBottom = true }
     }
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().background(ai.screenBackground)) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-        SmallTopAppBar(title = stringResource(if (maxWidth < 360.dp) R.string.ai_title_compact else R.string.ai_title), color = MiuixTheme.colorScheme.background, actions = {
+        SmallTopAppBar(title = stringResource(if (maxWidth < 360.dp) R.string.ai_title_compact else R.string.ai_title), color = ai.screenBackground, actions = {
             IconButton(onClick = { focusManager.clearFocus(); keyboard?.hide(); viewModel.refreshDownloads(); showDownloads = true }, modifier = Modifier.size(44.dp), enabled = !state.busy && !state.managingDownload) { Icon(MiuixIcons.Download, stringResource(R.string.ai_downloads)) }
             IconButton(onClick = { focusManager.clearFocus(); keyboard?.hide(); showHistory = true }, modifier = Modifier.size(44.dp), enabled = !state.busy && !state.historyLoading && !state.attachmentsLoading) { Icon(MiuixIcons.ListView, stringResource(R.string.ai_history)) }
             IconButton(onClick = { followsBottom = true; messagesListState.requestScrollToItem(0); viewModel.clear() }, modifier = Modifier.size(44.dp), enabled = !state.busy && !state.historyLoading && !state.attachmentsLoading) { Icon(MiuixIcons.Add, stringResource(R.string.ai_new)) }
@@ -150,7 +144,7 @@ fun AiScreen(viewModel: AiViewModel = viewModel(), onSettingsClick: () -> Unit =
                 }
             } else if (state.messages.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.ai_empty), color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                    Text(stringResource(R.string.ai_empty), color = ai.secondaryText)
                 }
             } else {
                 LazyColumn(state = messagesListState, reverseLayout = true, modifier = Modifier.fillMaxSize().testTag("ai_messages"), contentPadding = PaddingValues(start = AppDimens.ScreenPadding, end = AppDimens.ScreenPadding, top = AppDimens.ScreenPadding, bottom = composerPadding + AppDimens.ScreenPadding), verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.Top)) {
@@ -171,7 +165,7 @@ fun AiScreen(viewModel: AiViewModel = viewModel(), onSettingsClick: () -> Unit =
                                 "user" -> {
                                     Column(
                                         modifier = Modifier.widthIn(max = 320.dp).clip(RoundedCornerShape(18.dp))
-                                            .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.10f))
+                                            .background(ai.userBubbleBackground)
                                             .padding(horizontal = 14.dp, vertical = 10.dp),
                                         verticalArrangement = Arrangement.spacedBy(6.dp),
                                     ) {
@@ -180,15 +174,15 @@ fun AiScreen(viewModel: AiViewModel = viewModel(), onSettingsClick: () -> Unit =
                                                 items(message.attachments, key = { it.id }) { attachment ->
                                                     Row(modifier = Modifier.widthIn(max = 200.dp), verticalAlignment = Alignment.CenterVertically) {
                                                         AttachmentThumbnail(android.net.Uri.parse(attachment.uri), attachment.name)
-                                                        Text(attachment.name, maxLines = 2, overflow = TextOverflow.Ellipsis, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, style = MiuixTheme.textStyles.footnote1)
+                                                        Text(attachment.name, maxLines = 2, overflow = TextOverflow.Ellipsis, color = ai.secondaryText, style = MiuixTheme.textStyles.footnote1)
                                                     }
                                                 }
                                             }
-                                        } else if (message.attachmentName.isNotBlank()) Text(message.attachmentName, maxLines = 2, overflow = TextOverflow.Ellipsis, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, style = MiuixTheme.textStyles.footnote1)
-                                        if (message.text.isNotBlank()) Text(message.text)
+                                        } else if (message.attachmentName.isNotBlank()) Text(message.attachmentName, maxLines = 2, overflow = TextOverflow.Ellipsis, color = ai.secondaryText, style = MiuixTheme.textStyles.footnote1)
+                                        if (message.text.isNotBlank()) Text(message.text, color = ai.userBubbleContent)
                                     }
                                 }
-                                else -> Text(message.text)
+                                else -> Text(message.text, color = ai.content)
                             }
                         }
                         }
@@ -202,9 +196,9 @@ fun AiScreen(viewModel: AiViewModel = viewModel(), onSettingsClick: () -> Unit =
                         .padding(end = AppDimens.ScreenPadding, bottom = composerPadding + 8.dp)
                         .size(44.dp)
                         .shadow(2.dp, CircleShape)
-                        .background(MiuixTheme.colorScheme.background, CircleShape),
+                        .background(ai.floatingButtonBackground, CircleShape),
                 ) {
-                    Icon(AppIcons.ArrowUp, stringResource(R.string.ai_back_to_latest), modifier = Modifier.size(20.dp).rotate(180f))
+                    Icon(AppIcons.ArrowUp, stringResource(R.string.ai_back_to_latest), modifier = Modifier.size(20.dp).rotate(180f), tint = ai.floatingButtonContent)
                 }
             }
             Column(Modifier.align(Alignment.BottomCenter).onSizeChanged { composerHeight = it.height }.animateContentSize()) {
@@ -216,11 +210,11 @@ fun AiScreen(viewModel: AiViewModel = viewModel(), onSettingsClick: () -> Unit =
                         state.phase == AiRunPhase.Waiting -> R.string.ai_waiting_response
                         state.phase == AiRunPhase.Answering -> R.string.ai_answering
                         else -> R.string.ai_running
-                    }), color = MiuixTheme.colorScheme.onSurfaceVariantSummary, style = MiuixTheme.textStyles.footnote1)
+                    }), color = ai.secondaryText, style = MiuixTheme.textStyles.footnote1)
                 }
                 if (state.attachmentsLoading) Row(Modifier.padding(horizontal = AppDimens.ScreenPadding, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CircularProgressIndicator(size = 14.dp, strokeWidth = 2.dp)
-                    Text(stringResource(R.string.ai_attachments_loading), color = MiuixTheme.colorScheme.onSurfaceVariantSummary, style = MiuixTheme.textStyles.footnote1)
+                    Text(stringResource(R.string.ai_attachments_loading), color = ai.secondaryText, style = MiuixTheme.textStyles.footnote1)
                 }
                 if (state.attachments.isNotEmpty()) LazyRow(
                     modifier = Modifier.fillMaxWidth(),
@@ -230,7 +224,7 @@ fun AiScreen(viewModel: AiViewModel = viewModel(), onSettingsClick: () -> Unit =
                     items(state.attachments, key = { it.id }) { attachment ->
                         Row(
                             modifier = Modifier.animateItem().widthIn(max = 220.dp).clip(RoundedCornerShape(AppDimens.ControlRadius))
-                                .background(MiuixTheme.colorScheme.background).padding(start = 8.dp),
+                                .background(ai.attachmentChipBackground).padding(start = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             AttachmentThumbnail(android.net.Uri.parse(attachment.uri), attachment.name)
@@ -245,14 +239,14 @@ fun AiScreen(viewModel: AiViewModel = viewModel(), onSettingsClick: () -> Unit =
                     text = stringResource(if (inputSize > AI_INPUT_LIMIT) R.string.ai_input_over_limit else R.string.ai_input_count, inputSize, AI_INPUT_LIMIT),
                     modifier = Modifier.align(Alignment.End).padding(horizontal = 20.dp),
                     style = MiuixTheme.textStyles.footnote1,
-                    color = if (inputSize > AI_INPUT_LIMIT) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    color = if (inputSize > AI_INPUT_LIMIT) MiuixTheme.colorScheme.error else ai.secondaryText,
                 )
                 TextField(
                     value = input, onValueChange = viewModel::updateDraft, enabled = !state.historyLoading,
                     modifier = Modifier.fillMaxWidth().padding(start = AppDimens.ScreenPadding, end = AppDimens.ScreenPadding, top = 8.dp, bottom = 16.dp)
-                        .shadow(2.dp, RoundedCornerShape(24.dp), ambientColor = Color.Black.copy(alpha = 0.08f), spotColor = Color.Black.copy(alpha = 0.08f))
-                        .border(1.dp, MiuixTheme.colorScheme.onBackground.copy(alpha = 0.08f), RoundedCornerShape(24.dp)),
-                    colors = TextFieldDefaults.textFieldColors(backgroundColor = MiuixTheme.colorScheme.background),
+                        .shadow(2.dp, RoundedCornerShape(24.dp), ambientColor = ai.composerShadow, spotColor = ai.composerShadow)
+                        .border(1.dp, ai.composerBorder, RoundedCornerShape(24.dp)),
+                    colors = TextFieldDefaults.textFieldColors(backgroundColor = ai.composerBackground),
                     insideMargin = DpSize(16.dp, 8.dp),
                     label = stringResource(R.string.ai_prompt), useLabelAsPlaceholder = true, maxLines = 4,
                     leadingIcon = {
@@ -264,14 +258,14 @@ fun AiScreen(viewModel: AiViewModel = viewModel(), onSettingsClick: () -> Unit =
                                 val stopDescription = stringResource(R.string.ai_stop)
                                 Box(
                                     modifier = Modifier.size(28.dp)
-                                        .background(MiuixTheme.colorScheme.onBackground, CircleShape)
+                                        .background(ai.stopControlBackground, CircleShape)
                                         .semantics { contentDescription = stopDescription },
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Box(Modifier.size(9.dp).background(MiuixTheme.colorScheme.background))
+                                    Box(Modifier.size(9.dp).background(ai.stopControlContent))
                                 }
                             } else {
-                                Icon(AppIcons.ArrowUp, stringResource(R.string.ai_send), tint = if ((input.isNotBlank() || state.attachments.isNotEmpty()) && inputSize <= AI_INPUT_LIMIT && !state.historyLoading && !state.attachmentsLoading) MiuixTheme.colorScheme.onBackground else MiuixTheme.colorScheme.onBackground.copy(alpha = 0.35f))
+                                Icon(AppIcons.ArrowUp, stringResource(R.string.ai_send), tint = if ((input.isNotBlank() || state.attachments.isNotEmpty()) && inputSize <= AI_INPUT_LIMIT && !state.historyLoading && !state.attachmentsLoading) ai.sendEnabledTint else ai.sendDisabledTint)
                             }
                         }
                     },
@@ -279,17 +273,20 @@ fun AiScreen(viewModel: AiViewModel = viewModel(), onSettingsClick: () -> Unit =
             }
         }
     }
-    if (showDownloads) WindowDialog(show = true, onDismissRequest = { showDownloads = false }, title = stringResource(R.string.ai_downloads)) {
+    if (showDownloads) WindowDialog(
+        show = true, onDismissRequest = { showDownloads = false }, title = stringResource(R.string.ai_downloads),
+        backgroundColor = ai.dialogBackground, titleColor = ai.dialogTitle, summaryColor = ai.dialogSummary,
+    ) {
         Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) {
-            state.downloadNotice?.let { Text(it, style = MiuixTheme.textStyles.footnote1) }
-            if (state.downloads.isEmpty()) Text(stringResource(R.string.ai_downloads_empty))
+            state.downloadNotice?.let { Text(it, style = MiuixTheme.textStyles.footnote1, color = ai.secondaryText) }
+            if (state.downloads.isEmpty()) Text(stringResource(R.string.ai_downloads_empty), color = ai.secondaryText)
             state.downloads.forEach { download ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(download.name, maxLines = 2)
-                        Text(android.text.format.Formatter.formatFileSize(androidx.compose.ui.platform.LocalContext.current, download.size), style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                        Text(download.name, maxLines = 2, color = ai.content)
+                        Text(android.text.format.Formatter.formatFileSize(androidx.compose.ui.platform.LocalContext.current, download.size), style = MiuixTheme.textStyles.footnote1, color = ai.secondaryText)
                     }
-                    FlatButton(onClick = { downloadToExport = download; exportPicker.launch(download.name) }, enabled = !state.managingDownload) { Text(stringResource(R.string.ai_download_export)) }
+                    FlatButton(onClick = { downloadToExport = download; exportPicker.launch(download.name) }, enabled = !state.managingDownload, contentColor = ai.textButtonContent) { Text(stringResource(R.string.ai_download_export)) }
                     IconButton(onClick = { downloadToDelete = download; showDownloads = false }, enabled = !state.managingDownload) { Icon(MiuixIcons.Delete, stringResource(R.string.action_delete)) }
                 }
             }
@@ -297,19 +294,25 @@ fun AiScreen(viewModel: AiViewModel = viewModel(), onSettingsClick: () -> Unit =
     }
     downloadToDelete?.let { download ->
         fun dismiss() { downloadToDelete = null; showDownloads = true }
-        WindowDialog(show = true, onDismissRequest = ::dismiss, title = stringResource(R.string.ai_download_delete), summary = download.name) {
+        WindowDialog(
+            show = true, onDismissRequest = ::dismiss, title = stringResource(R.string.ai_download_delete), summary = download.name,
+            backgroundColor = ai.dialogBackground, titleColor = ai.dialogTitle, summaryColor = ai.dialogSummary,
+        ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = ::dismiss, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.action_cancel)) }
-                Button(onClick = { viewModel.deleteDownload(download); dismiss() }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.action_delete)) }
+                Button(onClick = ::dismiss, modifier = Modifier.weight(1f), colors = actionColors) { Text(stringResource(R.string.action_cancel)) }
+                Button(onClick = { viewModel.deleteDownload(download); dismiss() }, modifier = Modifier.weight(1f), colors = actionColors) { Text(stringResource(R.string.action_delete)) }
             }
         }
     }
-    if (showHistory) WindowDialog(show = true, onDismissRequest = { showHistory = false }, title = stringResource(R.string.ai_history)) {
+    if (showHistory) WindowDialog(
+        show = true, onDismissRequest = { showHistory = false }, title = stringResource(R.string.ai_history),
+        backgroundColor = ai.dialogBackground, titleColor = ai.dialogTitle, summaryColor = ai.dialogSummary,
+    ) {
         Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) {
-            if (state.conversations.isEmpty()) Text(stringResource(R.string.ai_history_empty))
+            if (state.conversations.isEmpty()) Text(stringResource(R.string.ai_history_empty), color = ai.secondaryText)
             state.conversations.forEach { conversation ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(conversation.title, modifier = Modifier.weight(1f).clickable { followsBottom = true; messagesListState.requestScrollToItem(0); viewModel.selectConversation(conversation.id); showHistory = false }.padding(vertical = 12.dp), maxLines = 2)
+                    Text(conversation.title, modifier = Modifier.weight(1f).clickable { followsBottom = true; messagesListState.requestScrollToItem(0); viewModel.selectConversation(conversation.id); showHistory = false }.padding(vertical = 12.dp), maxLines = 2, color = ai.content)
                     IconButton(onClick = { showHistory = false; pendingDeletion = conversation }) { Icon(MiuixIcons.Delete, stringResource(R.string.action_delete)) }
                 }
             }
@@ -317,27 +320,36 @@ fun AiScreen(viewModel: AiViewModel = viewModel(), onSettingsClick: () -> Unit =
     }
     pendingDeletion?.let { conversation ->
         fun dismiss() { pendingDeletion = null; showHistory = true }
-        WindowDialog(show = true, onDismissRequest = ::dismiss, title = stringResource(R.string.ai_history_delete), summary = conversation.title) {
+        WindowDialog(
+            show = true, onDismissRequest = ::dismiss, title = stringResource(R.string.ai_history_delete), summary = conversation.title,
+            backgroundColor = ai.dialogBackground, titleColor = ai.dialogTitle, summaryColor = ai.dialogSummary,
+        ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = ::dismiss, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.action_cancel)) }
-                Button(onClick = { viewModel.deleteConversation(conversation.id); dismiss() }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.action_delete)) }
+                Button(onClick = ::dismiss, modifier = Modifier.weight(1f), colors = actionColors) { Text(stringResource(R.string.action_cancel)) }
+                Button(onClick = { viewModel.deleteConversation(conversation.id); dismiss() }, modifier = Modifier.weight(1f), colors = actionColors) { Text(stringResource(R.string.action_delete)) }
             }
         }
     }
     state.approval?.let { pending ->
-        WindowDialog(show = true, onDismissRequest = { viewModel.respond(false) }, title = stringResource(R.string.ai_approval), summary = pending.title) {
+        WindowDialog(
+            show = true, onDismissRequest = { viewModel.respond(false) }, title = stringResource(R.string.ai_approval), summary = pending.title,
+            backgroundColor = ai.dialogBackground, titleColor = ai.dialogTitle, summaryColor = ai.dialogSummary,
+        ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(pending.detail, modifier = Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState()))
+                Text(pending.detail, modifier = Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState()), color = ai.content)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { viewModel.respond(false) }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.ai_deny)) }
-                    Button(onClick = { viewModel.respond(true) }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.ai_allow)) }
+                    Button(onClick = { viewModel.respond(false) }, modifier = Modifier.weight(1f), colors = actionColors) { Text(stringResource(R.string.ai_deny)) }
+                    Button(onClick = { viewModel.respond(true) }, modifier = Modifier.weight(1f), colors = actionColors) { Text(stringResource(R.string.ai_allow)) }
                 }
             }
         }
     }
     state.error?.let { error ->
-        WindowDialog(show = true, onDismissRequest = viewModel::dismissError, title = stringResource(R.string.ai_error), summary = error) {
-            Button(onClick = viewModel::dismissError, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_confirm)) }
+        WindowDialog(
+            show = true, onDismissRequest = viewModel::dismissError, title = stringResource(R.string.ai_error), summary = error,
+            backgroundColor = ai.dialogBackground, titleColor = ai.dialogTitle, summaryColor = ai.dialogSummary,
+        ) {
+            Button(onClick = viewModel::dismissError, modifier = Modifier.fillMaxWidth(), colors = actionColors) { Text(stringResource(R.string.action_confirm)) }
         }
     }
 }
@@ -348,6 +360,7 @@ private const val AiBottomKey = "ai-bottom"
 internal fun WorkProcess(messages: List<AiMessage>) {
     val running = messages.any { it.toolStatus == AiToolStatus.Running }
     val hasIssue = messages.any { it.toolStatus == AiToolStatus.Failed || it.toolStatus == AiToolStatus.Interrupted || it.toolStatus == AiToolStatus.Declined }
+    val ai = rememberMiuixAiColors()
     var manualExpanded by rememberSaveable(messages.first().id) { mutableStateOf<Boolean?>(null) }
     val expanded = manualExpanded ?: (running || hasIssue)
     Column(Modifier.fillMaxWidth()) {
@@ -359,11 +372,11 @@ internal fun WorkProcess(messages: List<AiMessage>) {
         ) {
             Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) {
                 if (running) CircularProgressIndicator(size = 16.dp, strokeWidth = 2.dp)
-                else Box(Modifier.size(8.dp).background(if (hasIssue) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onSurfaceVariantSummary, CircleShape))
+                else Box(Modifier.size(8.dp).background(if (hasIssue) MiuixTheme.colorScheme.error else ai.secondaryText, CircleShape))
             }
-            Text(stringResource(R.string.ai_work_process), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MiuixTheme.textStyles.body2)
-            Text(stringResource(R.string.ai_work_steps, messages.size), style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-            Icon(MiuixIcons.ChevronBackward, stringResource(if (expanded) R.string.action_collapse else R.string.action_expand), modifier = Modifier.size(18.dp).rotate(if (expanded) 90f else 270f), tint = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+            Text(stringResource(R.string.ai_work_process), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MiuixTheme.textStyles.body2, color = ai.content)
+            Text(stringResource(R.string.ai_work_steps, messages.size), style = MiuixTheme.textStyles.footnote1, color = ai.secondaryText)
+            Icon(MiuixIcons.ChevronBackward, stringResource(if (expanded) R.string.action_collapse else R.string.action_expand), modifier = Modifier.size(18.dp).rotate(if (expanded) 90f else 270f), tint = ai.secondaryText)
         }
         AnimatedVisibility(visible = expanded) {
             Column(Modifier.fillMaxWidth().padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -410,14 +423,17 @@ private fun ToolStep(message: AiMessage) {
         "upload_local_file" -> stringResource(R.string.ai_tool_local_upload)
         else -> toolName
     }
+    val ai = rememberMiuixAiColors()
+    val cardShape = RoundedCornerShape(AppDimens.ControlRadius)
     Row(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(AppDimens.ControlRadius))
-            .background(MiuixTheme.colorScheme.onBackground.copy(alpha = 0.04f))
+        modifier = Modifier.fillMaxWidth().clip(cardShape)
+            .background(ai.toolCardBackground)
+            .border(1.dp, ai.toolCardBorder, cardShape)
             .clickable { expanded = !expanded }.padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(toolLabel, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, color = MiuixTheme.colorScheme.onBackground, style = MiuixTheme.textStyles.body2)
+        Text(toolLabel, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, color = ai.content, style = MiuixTheme.textStyles.body2)
         message.toolStatus?.let { status ->
             Text(stringResource(when (status) {
                 AiToolStatus.Running -> R.string.ai_running
@@ -425,12 +441,12 @@ private fun ToolStep(message: AiMessage) {
                 AiToolStatus.Failed -> R.string.ai_tool_failed
                 AiToolStatus.Interrupted -> R.string.ai_operation_interrupted
                 AiToolStatus.Declined -> R.string.ai_tool_declined
-            }), maxLines = 1, style = MiuixTheme.textStyles.footnote1, color = if (status == AiToolStatus.Failed || status == AiToolStatus.Interrupted) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onSurfaceVariantSummary)
+            }), maxLines = 1, style = MiuixTheme.textStyles.footnote1, color = if (status == AiToolStatus.Failed || status == AiToolStatus.Interrupted) MiuixTheme.colorScheme.error else ai.secondaryText)
         }
-        Icon(MiuixIcons.ChevronBackward, stringResource(if (expanded) R.string.action_collapse else R.string.action_expand), modifier = Modifier.size(18.dp).rotate(if (expanded) 90f else 270f), tint = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+        Icon(MiuixIcons.ChevronBackward, stringResource(if (expanded) R.string.action_collapse else R.string.action_expand), modifier = Modifier.size(18.dp).rotate(if (expanded) 90f else 270f), tint = ai.secondaryText)
     }
     AnimatedVisibility(visible = expanded) {
-        Text(message.text.substringAfter('\n', ""), modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), color = MiuixTheme.colorScheme.onSurfaceVariantSummary, style = MiuixTheme.textStyles.footnote1)
+        Text(message.text.substringAfter('\n', ""), modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), color = ai.secondaryText, style = MiuixTheme.textStyles.footnote1)
     }
 }
 
@@ -450,10 +466,11 @@ private fun AttachmentThumbnail(uri: android.net.Uri, name: String) {
             }.getOrNull()
         }
     }
+    val ai = rememberMiuixAiColors()
     Box(Modifier.padding(end = 8.dp).size(40.dp).clip(RoundedCornerShape(8.dp))
-        .background(MiuixTheme.colorScheme.onBackground.copy(alpha = 0.06f)), contentAlignment = Alignment.Center) {
+        .background(ai.thumbnailBackground), contentAlignment = Alignment.Center) {
         if (bitmap != null) Image(bitmap!!.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        else Text(stringResource(R.string.ai_file), style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+        else Text(stringResource(R.string.ai_file), style = MiuixTheme.textStyles.footnote1, color = ai.secondaryText)
     }
 }
 
@@ -472,6 +489,10 @@ fun AiSettingsScreen(viewModel: AiViewModel, onDismiss: () -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AiConfigPage(initial: AiConfig, models: List<String>, loading: Boolean, saving: Boolean, onDismiss: () -> Unit, onFetch: (AiConfig) -> Unit, onClearModels: () -> Unit, mcpTesting: Boolean, mcpNotice: String?, mcpNoticeId: String?, mcpToolNames: List<String>, onMcpChanged: () -> Unit, onCloseMcp: () -> Unit, onTestMcp: (McpServerConfig) -> Unit, onSave: (AiConfig) -> Unit) {
+    val ai = rememberMiuixAiColors()
+    val fieldColors = miuixAiTextFieldColors(ai)
+    val actionColors = miuixAiButtonColors(ai)
+    val primaryActionColors = miuixAiButtonColors(ai, primary = true)
     var config by remember(initial) { mutableStateOf(initial) }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -497,16 +518,16 @@ private fun AiConfigPage(initial: AiConfig, models: List<String>, loading: Boole
     LaunchedEffect(models) { if (config.model.isBlank() && models.isNotEmpty()) config = config.copy(model = models.first()) }
     val onBack = { if (!saving) { releaseTemporaryDirectory(); onDismiss() } }
     BackHandler(enabled = !WindowInsets.isImeVisible, onBack = onBack)
-    Column(Modifier.fillMaxSize()) {
-        SmallTopAppBar(title = stringResource(R.string.ai_config), navigationIcon = {
+    Column(Modifier.fillMaxSize().background(ai.screenBackground)) {
+        SmallTopAppBar(title = stringResource(R.string.ai_config), color = ai.screenBackground, navigationIcon = {
             IconButton(onClick = onBack, enabled = !saving) { Icon(MiuixIcons.Back, stringResource(R.string.action_back)) }
         })
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = AppDimens.ScreenPadding, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(AppDimens.CompactGap)) {
-            TextField(value = config.baseUrl, onValueChange = { config = config.copy(baseUrl = it); onClearModels() }, modifier = Modifier.fillMaxWidth(), label = stringResource(R.string.ai_url), singleLine = true, enabled = !saving)
-            TextField(value = config.apiKey, onValueChange = { config = config.copy(apiKey = it); onClearModels() }, modifier = Modifier.fillMaxWidth(), label = stringResource(R.string.ai_key), singleLine = true, enabled = !saving, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), visualTransformation = PasswordVisualTransformation())
-            TextField(value = config.model, onValueChange = { config = config.copy(model = it) }, modifier = Modifier.fillMaxWidth(), label = stringResource(R.string.ai_model), singleLine = true, enabled = !saving)
+            TextField(value = config.baseUrl, onValueChange = { config = config.copy(baseUrl = it); onClearModels() }, modifier = Modifier.fillMaxWidth(), label = stringResource(R.string.ai_url), singleLine = true, enabled = !saving, colors = fieldColors)
+            TextField(value = config.apiKey, onValueChange = { config = config.copy(apiKey = it); onClearModels() }, modifier = Modifier.fillMaxWidth(), label = stringResource(R.string.ai_key), singleLine = true, enabled = !saving, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), visualTransformation = PasswordVisualTransformation(), colors = fieldColors)
+            TextField(value = config.model, onValueChange = { config = config.copy(model = it) }, modifier = Modifier.fillMaxWidth(), label = stringResource(R.string.ai_model), singleLine = true, enabled = !saving, colors = fieldColors)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                FlatButton(onClick = { focusManager.clearFocus(); keyboard?.hide(); onFetch(config) }, enabled = !loading && !saving) { Text(stringResource(if (loading) R.string.ai_running else R.string.ai_models)) }
+                FlatButton(onClick = { focusManager.clearFocus(); keyboard?.hide(); onFetch(config) }, enabled = !loading && !saving, contentColor = ai.textButtonContent) { Text(stringResource(if (loading) R.string.ai_running else R.string.ai_models)) }
                 Spacer(Modifier.weight(1f))
                 PopupAnchor {
                     OverlayDropdownPreference(
@@ -523,7 +544,7 @@ private fun AiConfigPage(initial: AiConfig, models: List<String>, loading: Boole
                     )
                 }
             }
-            if (models.isEmpty()) Text(stringResource(R.string.ai_empty_models), style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+            if (models.isEmpty()) Text(stringResource(R.string.ai_empty_models), style = MiuixTheme.textStyles.footnote1, color = ai.secondaryText)
             PopupAnchor {
                 OverlayDropdownPreference(
                     title = stringResource(R.string.ai_protocol),
@@ -554,7 +575,7 @@ private fun AiConfigPage(initial: AiConfig, models: List<String>, loading: Boole
             )
             if (config.documentTree.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(android.net.Uri.parse(config.documentTree).lastPathSegment.orEmpty(), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                    Text(android.net.Uri.parse(config.documentTree).lastPathSegment.orEmpty(), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MiuixTheme.textStyles.footnote1, color = ai.secondaryText)
                     IconButton(onClick = { releaseTemporaryDirectory(); config = config.copy(documentTree = "") }, enabled = !saving) { Icon(MiuixIcons.Delete, stringResource(R.string.ai_directory_remove)) }
                 }
             }
@@ -563,7 +584,7 @@ private fun AiConfigPage(initial: AiConfig, models: List<String>, loading: Boole
                 title = stringResource(R.string.ai_mcp_title),
                 insideMargin = PaddingValues(0.dp),
                 enabled = !saving,
-                endActions = { Text(stringResource(R.string.ai_mcp_add), color = MiuixTheme.colorScheme.onSurfaceVariantSummary, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                endActions = { Text(stringResource(R.string.ai_mcp_add), color = ai.secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 onClick = { onMcpChanged(); focusManager.clearFocus(); keyboard?.hide(); editingMcp = McpServerConfig() },
             )
             config.mcpServers.forEach { server ->
@@ -586,8 +607,8 @@ private fun AiConfigPage(initial: AiConfig, models: List<String>, loading: Boole
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onBack, enabled = !saving, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.action_cancel)) }
-                Button(onClick = { onSave(config) }, enabled = !saving, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColorsPrimary()) { Text(stringResource(R.string.ai_save)) }
+                Button(onClick = onBack, enabled = !saving, modifier = Modifier.weight(1f), colors = actionColors) { Text(stringResource(R.string.action_cancel)) }
+                Button(onClick = { onSave(config) }, enabled = !saving, modifier = Modifier.weight(1f), colors = primaryActionColors) { Text(stringResource(R.string.ai_save)) }
             }
         }
     }
@@ -625,30 +646,37 @@ private fun McpServerEditor(
     onSave: (McpServerConfig) -> Unit,
     onDelete: () -> Unit,
 ) {
+    val ai = rememberMiuixAiColors()
+    val fieldColors = miuixAiTextFieldColors(ai)
+    val actionColors = miuixAiButtonColors(ai)
+    val primaryActionColors = miuixAiButtonColors(ai, primary = true)
     var draft by remember(initial.id) { mutableStateOf(initial) }
     var invalid by remember(initial.id) { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     fun update(value: McpServerConfig) { draft = value; invalid = false; onChanged() }
-    WindowDialog(show = true, onDismissRequest = onDismiss, title = stringResource(if (isNew) R.string.ai_mcp_add else R.string.ai_mcp_server)) {
+    WindowDialog(
+        show = true, onDismissRequest = onDismiss, title = stringResource(if (isNew) R.string.ai_mcp_add else R.string.ai_mcp_server),
+        backgroundColor = ai.dialogBackground, titleColor = ai.dialogTitle, summaryColor = ai.dialogSummary,
+    ) {
         Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextField(value = draft.name, onValueChange = { update(draft.copy(name = it)) }, modifier = Modifier.fillMaxWidth(), label = stringResource(R.string.ai_mcp_name), singleLine = true, enabled = !testing)
-            TextField(value = draft.url, onValueChange = { update(draft.copy(url = it)) }, modifier = Modifier.fillMaxWidth(), label = stringResource(R.string.ai_mcp_url), singleLine = true, enabled = !testing)
-            TextField(value = draft.token, onValueChange = { update(draft.copy(token = it)) }, modifier = Modifier.fillMaxWidth(), label = stringResource(R.string.ai_mcp_token), singleLine = true, enabled = !testing, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), visualTransformation = PasswordVisualTransformation())
+            TextField(value = draft.name, onValueChange = { update(draft.copy(name = it)) }, modifier = Modifier.fillMaxWidth(), label = stringResource(R.string.ai_mcp_name), singleLine = true, enabled = !testing, colors = fieldColors)
+            TextField(value = draft.url, onValueChange = { update(draft.copy(url = it)) }, modifier = Modifier.fillMaxWidth(), label = stringResource(R.string.ai_mcp_url), singleLine = true, enabled = !testing, colors = fieldColors)
+            TextField(value = draft.token, onValueChange = { update(draft.copy(token = it)) }, modifier = Modifier.fillMaxWidth(), label = stringResource(R.string.ai_mcp_token), singleLine = true, enabled = !testing, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), visualTransformation = PasswordVisualTransformation(), colors = fieldColors)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                FlatButton(onClick = { focusManager.clearFocus(); keyboard?.hide(); onTest(draft.copy(url = draft.url.trim())) }, enabled = !testing) { Text(stringResource(if (testing) R.string.ai_running else R.string.ai_mcp_test)) }
+                FlatButton(onClick = { focusManager.clearFocus(); keyboard?.hide(); onTest(draft.copy(url = draft.url.trim())) }, enabled = !testing, contentColor = ai.textButtonContent) { Text(stringResource(if (testing) R.string.ai_running else R.string.ai_mcp_test)) }
                 Spacer(Modifier.weight(1f))
-                if (!isNew) FlatButton(onClick = onDelete, enabled = !testing) { Text(stringResource(R.string.action_delete)) }
+                if (!isNew) FlatButton(onClick = onDelete, enabled = !testing, contentColor = ai.textButtonContent) { Text(stringResource(R.string.action_delete)) }
             }
             if (invalid) Text(stringResource(R.string.ai_mcp_invalid), color = MiuixTheme.colorScheme.error, style = MiuixTheme.textStyles.footnote1)
-            notice?.let { Text(it, style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary) }
-            if (toolNames.isNotEmpty()) Text(toolNames.joinToString(" · "), style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+            notice?.let { Text(it, style = MiuixTheme.textStyles.footnote1, color = ai.secondaryText) }
+            if (toolNames.isNotEmpty()) Text(toolNames.joinToString(" · "), style = MiuixTheme.textStyles.footnote1, color = ai.secondaryText)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.action_cancel)) }
+                Button(onClick = onDismiss, modifier = Modifier.weight(1f), colors = actionColors) { Text(stringResource(R.string.action_cancel)) }
                 Button(onClick = {
                     val updated = draft.copy(name = draft.name.trim(), url = draft.url.trim())
                     if (updated.name.isBlank() || updated.url.toHttpUrlOrNull() == null) invalid = true else onSave(updated)
-                }, enabled = !testing, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColorsPrimary()) { Text(stringResource(R.string.action_confirm)) }
+                }, enabled = !testing, modifier = Modifier.weight(1f), colors = primaryActionColors) { Text(stringResource(R.string.action_confirm)) }
             }
         }
     }

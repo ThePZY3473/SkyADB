@@ -13,6 +13,7 @@ fun FlatButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     primary: Boolean = false,
+    contentColor: Color? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
     Button(
@@ -22,7 +23,7 @@ fun FlatButton(
         colors = ButtonDefaults.buttonColors(
             color = Color.Transparent,
             disabledColor = Color.Transparent,
-            contentColor = if (primary) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
+            contentColor = contentColor ?: if (primary) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
             disabledContentColor = MiuixTheme.colorScheme.disabledOnSurface,
         ),
         content = content,

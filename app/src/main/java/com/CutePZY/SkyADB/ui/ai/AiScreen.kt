@@ -8,6 +8,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -55,6 +56,7 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -117,11 +119,9 @@ import com.CutePZY.SkyADB.ai.inputLength
 import com.CutePZY.SkyADB.ui.components.AppTopBar
 import com.CutePZY.SkyADB.ui.theme.AppDimens
 import com.swmansion.enriched.markdown.compose.EnrichedMarkdownText
-import com.swmansion.enriched.markdown.compose.markdownStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private const val AiBottomKey = "ai-bottom"
 
@@ -141,6 +141,9 @@ fun AiScreen(
     } else {
         remember { mutableStateOf(viewModel.uiState.value) }
     }
+    val ai = rememberAiColors()
+    val aiFieldColors = aiTextFieldColors()
+    val textButtonColors = aiTextButtonColors(ai)
     val messagesListState = listState ?: rememberLazyListState()
     var showHistory by remember { mutableStateOf(false) }
     var showDownloads by remember { mutableStateOf(false) }
@@ -181,7 +184,7 @@ fun AiScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(ai.screenBackground)
             .windowInsetsPadding(WindowInsets.ime.union(WindowInsets(bottom = bottomPadding))),
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -227,11 +230,11 @@ fun AiScreen(
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (state.historyLoading) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                    CircularProgressIndicator(color = ai.accentText)
                 }
             } else if (state.messages.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.ai_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.ai_empty), color = ai.secondaryText)
                 }
             } else {
                 LazyColumn(
@@ -275,12 +278,13 @@ fun AiScreen(
                         .padding(end = AppDimens.ScreenPadding, bottom = composerPadding + 8.dp)
                         .size(44.dp)
                         .shadow(2.dp, CircleShape)
-                        .background(MaterialTheme.colorScheme.background, CircleShape),
+                        .background(ai.floatingButtonBackground, CircleShape),
                 ) {
                     Icon(
                         Icons.Outlined.ArrowDownward,
                         stringResource(R.string.ai_back_to_latest),
                         modifier = Modifier.size(20.dp),
+                        tint = ai.floatingButtonContent,
                     )
                 }
             }
@@ -296,7 +300,7 @@ fun AiScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                        CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp, color = ai.accentText)
                         Text(
                             state.downloadProgress ?: stringResource(
                                 when {
@@ -307,7 +311,7 @@ fun AiScreen(
                                     else -> R.string.ai_running
                                 }
                             ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = ai.secondaryText,
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
@@ -318,10 +322,10 @@ fun AiScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                        CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp, color = ai.accentText)
                         Text(
                             stringResource(R.string.ai_attachments_loading),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = ai.secondaryText,
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
@@ -338,7 +342,7 @@ fun AiScreen(
                                     .animateItem()
                                     .widthIn(max = 220.dp)
                                     .clip(RoundedCornerShape(AppDimens.ControlRadius))
-                                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                                    .background(ai.attachmentChipBackground)
                                     .padding(start = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -375,13 +379,14 @@ fun AiScreen(
                             .align(Alignment.End)
                             .padding(horizontal = 20.dp),
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (inputSize > AI_INPUT_LIMIT) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (inputSize > AI_INPUT_LIMIT) MaterialTheme.colorScheme.error else ai.secondaryText,
                     )
                 }
                 OutlinedTextField(
                     value = input,
                     onValueChange = viewModel::updateDraft,
                     enabled = !state.historyLoading,
+                    colors = aiFieldColors,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = AppDimens.ScreenPadding, end = AppDimens.ScreenPadding, top = 8.dp, bottom = 12.dp),
@@ -422,7 +427,7 @@ fun AiScreen(
                                     Icon(
                                         Icons.Outlined.Stop,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                        tint = ai.stopControlContent,
                                         modifier = Modifier.size(20.dp),
                                     )
                                 }
@@ -430,7 +435,7 @@ fun AiScreen(
                                 Icon(
                                     Icons.Outlined.ArrowUpward,
                                     stringResource(R.string.ai_send),
-                                    tint = if (canSend) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                                    tint = if (canSend) ai.sendEnabledTint else ai.sendDisabledTint,
                                 )
                             }
                         }
@@ -443,10 +448,13 @@ fun AiScreen(
     if (showDownloads) {
         AlertDialog(
             onDismissRequest = { showDownloads = false },
+            containerColor = ai.dialogBackground,
+            titleContentColor = ai.dialogTitle,
+            textContentColor = ai.dialogSummary,
             title = { Text(stringResource(R.string.ai_downloads)) },
             text = {
                 if (state.downloads.isEmpty()) {
-                    Text(stringResource(R.string.ai_downloads_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.ai_downloads_empty), color = ai.secondaryText)
                 } else {
                     LazyColumn(Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         items(state.downloads, key = { it.file.absolutePath }) { download ->
@@ -456,12 +464,13 @@ fun AiScreen(
                                     Text(
                                         android.text.format.Formatter.formatFileSize(LocalContext.current, download.size),
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = ai.secondaryText,
                                     )
                                 }
                                 TextButton(
                                     onClick = { downloadToExport = download; exportPicker.launch(download.name) },
                                     enabled = !state.managingDownload,
+                                    colors = textButtonColors,
                                 ) {
                                     Text(stringResource(R.string.ai_download_export))
                                 }
@@ -477,7 +486,7 @@ fun AiScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showDownloads = false }) { Text(stringResource(R.string.action_confirm)) }
+                TextButton(onClick = { showDownloads = false }, colors = textButtonColors) { Text(stringResource(R.string.action_confirm)) }
             },
         )
     }
@@ -485,15 +494,18 @@ fun AiScreen(
     downloadToDelete?.let { download ->
         AlertDialog(
             onDismissRequest = { downloadToDelete = null },
+            containerColor = ai.dialogBackground,
+            titleContentColor = ai.dialogTitle,
+            textContentColor = ai.dialogSummary,
             title = { Text(stringResource(R.string.ai_download_delete)) },
             text = { Text(download.name) },
             confirmButton = {
-                TextButton(onClick = { viewModel.deleteDownload(download); downloadToDelete = null }) {
+                TextButton(onClick = { viewModel.deleteDownload(download); downloadToDelete = null }, colors = textButtonColors) {
                     Text(stringResource(R.string.action_delete))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { downloadToDelete = null }) { Text(stringResource(R.string.action_cancel)) }
+                TextButton(onClick = { downloadToDelete = null }, colors = textButtonColors) { Text(stringResource(R.string.action_cancel)) }
             },
         )
     }
@@ -501,10 +513,13 @@ fun AiScreen(
     if (showHistory) {
         AlertDialog(
             onDismissRequest = { showHistory = false },
+            containerColor = ai.dialogBackground,
+            titleContentColor = ai.dialogTitle,
+            textContentColor = ai.dialogSummary,
             title = { Text(stringResource(R.string.ai_history)) },
             text = {
                 if (state.conversations.isEmpty()) {
-                    Text(stringResource(R.string.ai_history_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.ai_history_empty), color = ai.secondaryText)
                 } else {
                     LazyColumn(Modifier.heightIn(max = 360.dp)) {
                         items(state.conversations, key = { it.id }) { conversation ->
@@ -532,7 +547,7 @@ fun AiScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showHistory = false }) { Text(stringResource(R.string.action_confirm)) }
+                TextButton(onClick = { showHistory = false }, colors = textButtonColors) { Text(stringResource(R.string.action_confirm)) }
             },
         )
     }
@@ -540,15 +555,18 @@ fun AiScreen(
     pendingDeletion?.let { conversation ->
         AlertDialog(
             onDismissRequest = { pendingDeletion = null },
+            containerColor = ai.dialogBackground,
+            titleContentColor = ai.dialogTitle,
+            textContentColor = ai.dialogSummary,
             title = { Text(stringResource(R.string.ai_history_delete)) },
             text = { Text(conversation.title) },
             confirmButton = {
-                TextButton(onClick = { viewModel.deleteConversation(conversation.id); pendingDeletion = null }) {
+                TextButton(onClick = { viewModel.deleteConversation(conversation.id); pendingDeletion = null }, colors = textButtonColors) {
                     Text(stringResource(R.string.action_delete))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDeletion = null }) { Text(stringResource(R.string.action_cancel)) }
+                TextButton(onClick = { pendingDeletion = null }, colors = textButtonColors) { Text(stringResource(R.string.action_cancel)) }
             },
         )
     }
@@ -556,18 +574,21 @@ fun AiScreen(
     state.approval?.let { pending ->
         AlertDialog(
             onDismissRequest = { viewModel.respond(false) },
+            containerColor = ai.dialogBackground,
+            titleContentColor = ai.dialogTitle,
+            textContentColor = ai.dialogSummary,
             title = { Text(stringResource(R.string.ai_approval)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(pending.title, style = MaterialTheme.typography.titleSmall)
-                    Text(pending.detail, style = MaterialTheme.typography.bodySmall)
+                    Text(pending.title, style = MaterialTheme.typography.titleSmall, color = ai.dialogTitle)
+                    Text(pending.detail, style = MaterialTheme.typography.bodySmall, color = ai.dialogSummary)
                 }
             },
             confirmButton = {
-                TextButton(onClick = { viewModel.respond(true) }) { Text(stringResource(R.string.ai_allow)) }
+                TextButton(onClick = { viewModel.respond(true) }, colors = textButtonColors) { Text(stringResource(R.string.ai_allow)) }
             },
             dismissButton = {
-                TextButton(onClick = { viewModel.respond(false) }) { Text(stringResource(R.string.ai_deny)) }
+                TextButton(onClick = { viewModel.respond(false) }, colors = textButtonColors) { Text(stringResource(R.string.ai_deny)) }
             },
         )
     }
@@ -575,10 +596,13 @@ fun AiScreen(
     state.error?.let { error ->
         AlertDialog(
             onDismissRequest = viewModel::dismissError,
+            containerColor = ai.dialogBackground,
+            titleContentColor = ai.dialogTitle,
+            textContentColor = ai.dialogSummary,
             title = { Text(stringResource(R.string.ai_error)) },
             text = { Text(error) },
             confirmButton = {
-                TextButton(onClick = viewModel::dismissError) { Text(stringResource(R.string.action_confirm)) }
+                TextButton(onClick = viewModel::dismissError, colors = textButtonColors) { Text(stringResource(R.string.action_confirm)) }
             },
         )
     }
@@ -592,6 +616,7 @@ private fun MaterialMessage(
     lastMessageId: String?,
     onLinkClick: (String) -> Unit,
 ) {
+    val ai = rememberAiColors()
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = if (message.role == "user") Alignment.End else Alignment.Start,
@@ -601,20 +626,7 @@ private fun MaterialMessage(
                 val streaming = visible && phase == AiRunPhase.Answering && message.id == lastMessageId
                 val displayed = smoothStreamingText(message.id, message.text, streaming)
                 val renderText = remember(displayed) { separateMarkdownTables(displayed) }
-                val color = MaterialTheme.colorScheme.onBackground
-                val accent = MaterialTheme.colorScheme.primary
-                val messageMarkdownStyle = remember(color, accent) {
-                    markdownStyle {
-                        paragraph { this.color = color }
-                        h1 { this.color = color }
-                        h2 { this.color = color }
-                        h3 { this.color = color }
-                        h4 { this.color = color }
-                        h5 { this.color = color }
-                        h6 { this.color = color }
-                        link { this.color = accent }
-                    }
-                }
+                val messageMarkdownStyle = rememberAiMarkdownStyle(ai)
                 EnrichedMarkdownText(
                     markdown = renderText,
                     style = messageMarkdownStyle,
@@ -626,7 +638,7 @@ private fun MaterialMessage(
                     modifier = Modifier
                         .widthIn(max = 320.dp)
                         .clip(RoundedCornerShape(18.dp))
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
+                        .background(ai.userBubbleBackground)
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
@@ -645,7 +657,7 @@ private fun MaterialMessage(
                                         attachment.name,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = ai.secondaryText,
                                         style = MaterialTheme.typography.bodySmall,
                                     )
                                 }
@@ -656,14 +668,14 @@ private fun MaterialMessage(
                             message.attachmentName,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = ai.secondaryText,
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
-                    if (message.text.isNotBlank()) Text(message.text)
+                    if (message.text.isNotBlank()) Text(message.text, color = ai.userBubbleContent)
                 }
             }
-            else -> Text(message.text)
+            else -> Text(message.text, color = ai.content)
         }
     }
 }
@@ -674,6 +686,7 @@ private fun MaterialWorkProcess(messages: List<AiMessage>) {
     val hasIssue = messages.any {
         it.toolStatus == AiToolStatus.Failed || it.toolStatus == AiToolStatus.Interrupted || it.toolStatus == AiToolStatus.Declined
     }
+    val ai = rememberAiColors()
     var manualExpanded by rememberSaveable(messages.first().id) { mutableStateOf<Boolean?>(null) }
     val expanded = manualExpanded ?: (running || hasIssue)
     Column(Modifier.fillMaxWidth()) {
@@ -688,13 +701,13 @@ private fun MaterialWorkProcess(messages: List<AiMessage>) {
         ) {
             Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) {
                 if (running) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = ai.accentText)
                 } else {
                     Box(
                         Modifier
                             .size(8.dp)
                             .background(
-                                if (hasIssue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                                if (hasIssue) MaterialTheme.colorScheme.error else ai.secondaryText,
                                 CircleShape,
                             ),
                     )
@@ -706,17 +719,18 @@ private fun MaterialWorkProcess(messages: List<AiMessage>) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyMedium,
+                color = ai.content,
             )
             Text(
                 stringResource(R.string.ai_work_steps, messages.size),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = ai.secondaryText,
             )
             Icon(
                 if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
                 stringResource(if (expanded) R.string.action_collapse else R.string.action_expand),
                 modifier = Modifier.size(18.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = ai.secondaryText,
             )
         }
         AnimatedVisibility(visible = expanded) {
@@ -769,12 +783,15 @@ private fun ToolStep(message: AiMessage) {
         "upload_local_file" -> stringResource(R.string.ai_tool_local_upload)
         else -> toolName
     }
+    val ai = rememberAiColors()
+    val cardShape = RoundedCornerShape(AppDimens.ControlRadius)
     Column(Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(AppDimens.ControlRadius))
-                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f))
+                .clip(cardShape)
+                .background(ai.toolCardBackground)
+                .border(1.dp, ai.toolCardBorder, cardShape)
                 .clickable { expanded = !expanded }
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -786,6 +803,7 @@ private fun ToolStep(message: AiMessage) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyMedium,
+                color = ai.content,
             )
             message.toolStatus?.let { status ->
                 Text(
@@ -803,7 +821,7 @@ private fun ToolStep(message: AiMessage) {
                     color = if (status == AiToolStatus.Failed || status == AiToolStatus.Interrupted) {
                         MaterialTheme.colorScheme.error
                     } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                        ai.secondaryText
                     },
                 )
             }
@@ -811,7 +829,7 @@ private fun ToolStep(message: AiMessage) {
                 if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
                 stringResource(if (expanded) R.string.action_collapse else R.string.action_expand),
                 modifier = Modifier.size(18.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = ai.secondaryText,
             )
         }
         AnimatedVisibility(visible = expanded) {
@@ -820,7 +838,7 @@ private fun ToolStep(message: AiMessage) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 8.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = ai.secondaryText,
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -845,12 +863,13 @@ private fun AttachmentThumbnail(uri: Uri, name: String) {
             }.getOrNull()
         }
     }
+    val ai = rememberAiColors()
     Box(
         modifier = Modifier
             .padding(end = 8.dp)
             .size(40.dp)
             .clip(RoundedCornerShape(8.dp))
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)),
+            .background(ai.thumbnailBackground),
         contentAlignment = Alignment.Center,
     ) {
         if (bitmap != null) {
@@ -864,7 +883,7 @@ private fun AttachmentThumbnail(uri: Uri, name: String) {
             Text(
                 stringResource(R.string.ai_file),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = ai.secondaryText,
             )
         }
     }
@@ -920,6 +939,11 @@ private fun MaterialAiConfigPage(
     onTestMcp: (McpServerConfig) -> Unit,
     onSave: (AiConfig) -> Unit,
 ) {
+    val ai = rememberAiColors()
+    val fieldColors = aiTextFieldColors()
+    val textButtonColors = aiTextButtonColors(ai)
+    val outlinedButtonColors = aiOutlinedButtonColors(ai)
+    val primaryButtonColors = aiPrimaryButtonColors(ai)
     var config by remember(initial) { mutableStateOf(initial) }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -967,7 +991,7 @@ private fun MaterialAiConfigPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(ai.screenBackground)
             .windowInsetsPadding(WindowInsets.ime.union(WindowInsets(bottom = bottomPadding))),
     ) {
         AppTopBar(
@@ -992,6 +1016,7 @@ private fun MaterialAiConfigPage(
                 label = { Text(stringResource(R.string.ai_url)) },
                 singleLine = true,
                 enabled = !saving,
+                colors = fieldColors,
             )
             OutlinedTextField(
                 value = config.apiKey,
@@ -1002,6 +1027,7 @@ private fun MaterialAiConfigPage(
                 enabled = !saving,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 visualTransformation = PasswordVisualTransformation(),
+                colors = fieldColors,
             )
             OutlinedTextField(
                 value = config.model,
@@ -1010,9 +1036,14 @@ private fun MaterialAiConfigPage(
                 label = { Text(stringResource(R.string.ai_model)) },
                 singleLine = true,
                 enabled = !saving,
+                colors = fieldColors,
             )
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { focusManager.clearFocus(); keyboard?.hide(); onFetch(config) }, enabled = !loading && !saving) {
+                TextButton(
+                    onClick = { focusManager.clearFocus(); keyboard?.hide(); onFetch(config) },
+                    enabled = !loading && !saving,
+                    colors = textButtonColors,
+                ) {
                     Text(stringResource(if (loading) R.string.ai_running else R.string.ai_models))
                 }
                 Spacer(Modifier.weight(1f))
@@ -1020,6 +1051,7 @@ private fun MaterialAiConfigPage(
                     OutlinedButton(
                         onClick = { focusManager.clearFocus(); keyboard?.hide(); modelMenu = true },
                         enabled = !loading && !saving && models.isNotEmpty(),
+                        colors = outlinedButtonColors,
                     ) {
                         Text(stringResource(R.string.ai_model_list))
                     }
@@ -1037,7 +1069,7 @@ private fun MaterialAiConfigPage(
                 Text(
                     stringResource(R.string.ai_empty_models),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = ai.secondaryText,
                 )
             }
             Box {
@@ -1045,6 +1077,7 @@ private fun MaterialAiConfigPage(
                     onClick = { focusManager.clearFocus(); keyboard?.hide(); protocolMenu = true },
                     enabled = !saving,
                     modifier = Modifier.fillMaxWidth(),
+                    colors = outlinedButtonColors,
                 ) {
                     Text(
                         "${stringResource(R.string.ai_protocol)}: " + if (config.responses) "Responses" else "Chat Completions",
@@ -1070,6 +1103,7 @@ private fun MaterialAiConfigPage(
                     onClick = { focusManager.clearFocus(); keyboard?.hide(); executionMenu = true },
                     enabled = !saving,
                     modifier = Modifier.fillMaxWidth(),
+                    colors = outlinedButtonColors,
                 ) {
                     Text(
                         "${stringResource(R.string.ai_execution_mode)}: " + stringResource(
@@ -1096,6 +1130,7 @@ private fun MaterialAiConfigPage(
                 onClick = { focusManager.clearFocus(); keyboard?.hide(); directoryPicker.launch(null) },
                 enabled = !saving,
                 modifier = Modifier.fillMaxWidth(),
+                colors = outlinedButtonColors,
             ) {
                 Text(
                     stringResource(if (config.documentTree.isEmpty()) R.string.ai_directory_choose else R.string.ai_directory_change),
@@ -1112,7 +1147,7 @@ private fun MaterialAiConfigPage(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = ai.secondaryText,
                     )
                     IconButton(
                         onClick = { releaseTemporaryDirectory(); config = config.copy(documentTree = "") },
@@ -1138,6 +1173,7 @@ private fun MaterialAiConfigPage(
                 TextButton(
                     onClick = { onMcpChanged(); focusManager.clearFocus(); keyboard?.hide(); editingMcp = McpServerConfig() },
                     enabled = !saving,
+                    colors = textButtonColors,
                 ) {
                     Text(stringResource(R.string.ai_mcp_add))
                 }
@@ -1172,13 +1208,19 @@ private fun MaterialAiConfigPage(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onBack, enabled = !saving, modifier = Modifier.weight(1f)) {
+                OutlinedButton(
+                    onClick = onBack,
+                    enabled = !saving,
+                    modifier = Modifier.weight(1f),
+                    colors = outlinedButtonColors,
+                ) {
                     Text(stringResource(R.string.action_cancel))
                 }
-                androidx.compose.material3.Button(
+                Button(
                     onClick = { onSave(config) },
                     enabled = !saving,
                     modifier = Modifier.weight(1f),
+                    colors = primaryButtonColors,
                 ) {
                     Text(stringResource(R.string.ai_save))
                 }
@@ -1227,6 +1269,9 @@ private fun McpServerEditor(
     onSave: (McpServerConfig) -> Unit,
     onDelete: () -> Unit,
 ) {
+    val ai = rememberAiColors()
+    val fieldColors = aiTextFieldColors()
+    val textButtonColors = aiTextButtonColors(ai)
     var draft by remember(initial.id) { mutableStateOf(initial) }
     var invalid by remember(initial.id) { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
@@ -1238,6 +1283,9 @@ private fun McpServerEditor(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = ai.dialogBackground,
+        titleContentColor = ai.dialogTitle,
+        textContentColor = ai.dialogSummary,
         title = { Text(stringResource(if (isNew) R.string.ai_mcp_add else R.string.ai_mcp_server)) },
         text = {
             Column(
@@ -1253,6 +1301,7 @@ private fun McpServerEditor(
                     label = { Text(stringResource(R.string.ai_mcp_name)) },
                     singleLine = true,
                     enabled = !testing,
+                    colors = fieldColors,
                 )
                 OutlinedTextField(
                     value = draft.url,
@@ -1261,6 +1310,7 @@ private fun McpServerEditor(
                     label = { Text(stringResource(R.string.ai_mcp_url)) },
                     singleLine = true,
                     enabled = !testing,
+                    colors = fieldColors,
                 )
                 OutlinedTextField(
                     value = draft.token,
@@ -1271,17 +1321,19 @@ private fun McpServerEditor(
                     enabled = !testing,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     visualTransformation = PasswordVisualTransformation(),
+                    colors = fieldColors,
                 )
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(
                         onClick = { focusManager.clearFocus(); keyboard?.hide(); onTest(draft.copy(url = draft.url.trim())) },
                         enabled = !testing,
+                        colors = textButtonColors,
                     ) {
                         Text(stringResource(if (testing) R.string.ai_running else R.string.ai_mcp_test))
                     }
                     Spacer(Modifier.weight(1f))
                     if (!isNew) {
-                        TextButton(onClick = onDelete, enabled = !testing) {
+                        TextButton(onClick = onDelete, enabled = !testing, colors = textButtonColors) {
                             Text(stringResource(R.string.action_delete))
                         }
                     }
@@ -1294,13 +1346,13 @@ private fun McpServerEditor(
                     )
                 }
                 notice?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = ai.secondaryText)
                 }
                 if (toolNames.isNotEmpty()) {
                     Text(
                         toolNames.joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = ai.secondaryText,
                     )
                 }
             }
@@ -1312,12 +1364,13 @@ private fun McpServerEditor(
                     if (updated.name.isBlank() || updated.url.toHttpUrlOrNull() == null) invalid = true else onSave(updated)
                 },
                 enabled = !testing,
+                colors = textButtonColors,
             ) {
                 Text(stringResource(R.string.action_confirm))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+            TextButton(onClick = onDismiss, colors = textButtonColors) { Text(stringResource(R.string.action_cancel)) }
         },
     )
 }
