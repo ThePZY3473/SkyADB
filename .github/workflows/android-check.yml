@@ -39,9 +39,12 @@ jobs:
       - name: 配置 Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: 安装 Android SDK 组件
+      - name: 安装 Android SDK 组件与内嵌工具构建依赖
         run: |
-          sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y patchelf
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "cmake;3.22.1" "ndk;27.2.12479018"
 
       - name: 配置 Gradle
         uses: gradle/actions/setup-gradle@v6
@@ -133,11 +136,11 @@ jobs:
           echo "available=true" >> "${GITHUB_OUTPUT}"
 
       - name: 运行单元测试
-        run: bash ./gradlew testDebugUnitTest
+        run: bash ./gradlew testDebugUnitTest -PskyAbi=arm64-v8a
 
       - name: 运行 Android Lint
         continue-on-error: true
-        run: bash ./gradlew lintDebug
+        run: bash ./gradlew lintDebug -PskyAbi=arm64-v8a
 
       - name: 构建 Debug APK
         env:
@@ -147,7 +150,7 @@ jobs:
           KEY_ALIAS: ${{ steps.signing.outputs.available == 'true' && secrets.KEY_ALIAS || '' }}
           KEY_STORE_PASSWORD: ${{ steps.signing.outputs.available == 'true' && secrets.KEY_STORE_PASSWORD || '' }}
           KEY_PASSWORD: ${{ steps.signing.outputs.available == 'true' && secrets.KEY_PASSWORD || '' }}
-        run: bash ./gradlew assembleDebug
+        run: bash ./gradlew assembleDebug -PskyAbi=arm64-v8a
 
       - name: 校验 APK 版本与签名
         if: steps.signing.outputs.available == 'true'
