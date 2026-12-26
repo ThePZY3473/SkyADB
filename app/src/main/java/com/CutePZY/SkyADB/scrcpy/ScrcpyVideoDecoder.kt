@@ -3,7 +3,6 @@ package com.CutePZY.SkyADB.scrcpy
 import android.media.MediaCodec
 import android.media.MediaFormat
 import android.view.Surface
-import com.flyfishxu.kadb.stream.AdbStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.atomic.AtomicLong
@@ -14,7 +13,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 class ScrcpyVideoDecoder(
-    private val stream: AdbStream,
+    private val stream: MirrorStream,
     private val codecId: Int,
     surface: Surface,
     private val onVideoSize: (Int, Int) -> Unit,

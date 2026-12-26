@@ -1,10 +1,9 @@
 package com.CutePZY.SkyADB.scrcpy
 
 import android.view.KeyEvent
-import com.flyfishxu.kadb.stream.AdbStream
 
 class ScrcpyControlClient(
-    private val stream: AdbStream,
+    private val stream: MirrorStream,
 ) {
     private val lock = Any()
 

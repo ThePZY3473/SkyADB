@@ -5,8 +5,14 @@ import com.CutePZY.SkyADB.adb.AdbHostCommandRunner
 import com.CutePZY.SkyADB.adb.KadbManager
 import com.CutePZY.SkyADB.adb.FastbootOtgManager
 import com.CutePZY.SkyADB.ai.AgentSessions
+import com.CutePZY.SkyADB.data.AdbRuntime
 import com.CutePZY.SkyADB.data.AppSettingsStore
 import com.CutePZY.SkyADB.data.RecentDeviceStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import com.CutePZY.SkyADB.discovery.AndroidAdbMdnsDiscovery
 import com.CutePZY.SkyADB.discovery.AdbMdnsDiscovery
 import com.CutePZY.SkyADB.discovery.LanAdbScanner
@@ -23,6 +29,7 @@ import com.CutePZY.SkyADB.usb.UsbOtgActions
 
 object AppServices {
     private var appContext: Context? = null
+    private var runtimeSettingsJob: Job? = null
 
     val context: Context
         get() = requireNotNull(appContext) { "AppServices 尚未初始化 Context" }
@@ -75,5 +82,13 @@ object AppServices {
 
     fun initialize(context: Context) {
         appContext = context.applicationContext
+        if (runtimeSettingsJob == null) {
+            // 尽早把持久化的实现模式/adb server 端口同步到全局运行态，供各调用点同步读取。
+            runtimeSettingsJob = CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                settingsStore.settings.collect { settings ->
+                    AdbRuntime.update(settings)
+                }
+            }
+        }
     }
 }

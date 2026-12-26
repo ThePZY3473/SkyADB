@@ -25,11 +25,13 @@ import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Videocam
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import com.CutePZY.SkyADB.ui.components.AppTopBar as TopAppBar
@@ -53,6 +55,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.CutePZY.SkyADB.data.AdbImplementation
 import com.CutePZY.SkyADB.data.ThemeMode
 import com.CutePZY.SkyADB.data.UiStyle
 import com.CutePZY.SkyADB.net.GitHubMirror
@@ -92,6 +95,8 @@ fun SettingsScreen(
         onCameraFpsChanged = viewModel::onCameraFpsChanged,
         onCameraBitrateMbpsChanged = viewModel::onCameraBitrateMbpsChanged,
         onStatusRefreshIntervalChanged = viewModel::onStatusRefreshIntervalChanged,
+        onAdbImplementationChanged = viewModel::onAdbImplementationChanged,
+        onAdbServerPortChanged = viewModel::onAdbServerPortChanged,
         onLanguageSelected = viewModel::onLanguageSelected,
         onClearRecentDevicesClicked = viewModel::onClearRecentDevicesClicked,
         onDiagnosticsClick = onDiagnosticsClick,
@@ -125,6 +130,8 @@ private fun SettingsContent(
     onCameraFpsChanged: (String) -> Unit,
     onCameraBitrateMbpsChanged: (String) -> Unit,
     onStatusRefreshIntervalChanged: (String) -> Unit,
+    onAdbImplementationChanged: (AdbImplementation) -> Unit,
+    onAdbServerPortChanged: (String) -> Unit,
     onLanguageSelected: (AppLanguage) -> Unit,
     onClearRecentDevicesClicked: () -> Unit,
     onDiagnosticsClick: () -> Unit,
@@ -141,6 +148,7 @@ private fun SettingsContent(
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     var currentLanguage by remember(configuration) { mutableStateOf(AppLanguage.current()) }
+    var pendingAdbImplementation by remember { mutableStateOf<AdbImplementation?>(null) }
     val currentVersionLabel = stringResource(R.string.settings_update_current_version, uiState.currentVersion)
     val updateStatusText = when (val status = uiState.updateStatus) {
         UpdateCheckStatus.Idle -> currentVersionLabel
@@ -171,6 +179,56 @@ private fun SettingsContent(
         ) {
             item {
                 SettingGroupCard {
+                    SettingBlock(
+                        icon = Icons.Outlined.SettingsEthernet,
+                        title = stringResource(R.string.settings_adb_implementation_title),
+                        description = stringResource(R.string.settings_adb_implementation_desc),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.settings_adb_original_switch_title),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                Text(
+                                    text = stringResource(R.string.settings_adb_original_switch_desc),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                            Switch(
+                                checked = uiState.adbImplementation == AdbImplementation.OriginalAdb,
+                                onCheckedChange = { checked ->
+                                    val target = if (checked) {
+                                        AdbImplementation.OriginalAdb
+                                    } else {
+                                        AdbImplementation.Kadb
+                                    }
+                                    if (target != uiState.adbImplementation) pendingAdbImplementation = target
+                                },
+                            )
+                        }
+                    }
+                    SettingBlock(
+                        icon = Icons.Outlined.SettingsEthernet,
+                        title = stringResource(R.string.settings_adb_server_port_title),
+                        description = stringResource(R.string.settings_adb_server_port_desc),
+                    ) {
+                        OutlinedTextField(
+                            modifier = Modifier.fillMaxWidth(),
+                            value = uiState.adbServerPort,
+                            onValueChange = onAdbServerPortChanged,
+                            singleLine = true,
+                            enabled = uiState.adbImplementation == AdbImplementation.OriginalAdb,
+                            suffix = { Text(stringResource(R.string.unit_port)) },
+                            isError = uiState.adbServerPortError != null,
+                            supportingText = uiState.adbServerPortError?.let { { Text(it) } },
+                        )
+                    }
                     SettingBlock(
                         icon = Icons.Outlined.SettingsEthernet,
                         title = stringResource(R.string.settings_default_port_title),
@@ -578,6 +636,39 @@ private fun SettingsContent(
                 }
             }
         }
+
+        pendingAdbImplementation?.let { target ->
+            AlertDialog(
+                onDismissRequest = { pendingAdbImplementation = null },
+                title = { Text(stringResource(R.string.settings_adb_switch_confirm_title)) },
+                text = {
+                    Text(
+                        stringResource(
+                            if (target == AdbImplementation.OriginalAdb) {
+                                R.string.settings_adb_switch_confirm_message_to_original
+                            } else {
+                                R.string.settings_adb_switch_confirm_message_to_kadb
+                            },
+                        ),
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            pendingAdbImplementation = null
+                            onAdbImplementationChanged(target)
+                        },
+                    ) {
+                        Text(stringResource(R.string.settings_adb_switch_confirm_action))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingAdbImplementation = null }) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                },
+            )
+        }
     }
 }
 
@@ -638,6 +729,8 @@ private fun SettingsContentPreview() {
             onCameraFpsChanged = {},
             onCameraBitrateMbpsChanged = {},
             onStatusRefreshIntervalChanged = {},
+            onAdbImplementationChanged = {},
+            onAdbServerPortChanged = {},
             onLanguageSelected = {},
             onClearRecentDevicesClicked = {},
             onDiagnosticsClick = {},

@@ -5,7 +5,6 @@ import android.media.AudioFormat
 import android.media.AudioTrack
 import android.media.MediaCodec
 import android.media.MediaFormat
-import com.flyfishxu.kadb.stream.AdbStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlinx.coroutines.Dispatchers
@@ -15,7 +14,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /** Independent codec callbacks and direct PCM buffers; no per-frame PCM array copy. */
-class ScrcpyAudioDecoder(private val stream: AdbStream, private val codecId: Int) {
+class ScrcpyAudioDecoder(private val stream: MirrorStream, private val codecId: Int) {
     @Volatile private var running = true
     private var pump: MediaCodecPump? = null
     private var track: AudioTrack? = null

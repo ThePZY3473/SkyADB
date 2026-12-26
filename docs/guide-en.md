@@ -43,15 +43,16 @@ This is the English edition of the SkyADB user guide ([Chinese version](guide.md
 ---
 ## 1. Installation and Updates
 
-- Go to the [Releases page](https://github.com/ThePZY3473/SkyADB/releases/latest) to download the latest `SkyADB-{version}-release.apk`. After installation, the app is shown as `SkyADB(CutePZY fork)` on the home screen.
-- Each Release comes with a matching `.sha256` file, and the checksum is also written in the Release notes. After downloading, run:
+- Go to the [Releases page](https://github.com/ThePZY3473/SkyADB/releases/latest) to download the latest `SkyADB-{version}-release.apk` (universal package with arm64-v8a, armeabi-v7a, x86_64 and x86), or pick the smaller `SkyADB-{version}-release-{abi}.apk` matching your device ABI. After installation, the app is shown as `SkyADB(CutePZY fork)` on the home screen.
+- Every release file (the universal package and the four ABI packages) comes with a matching `.sha256` file, and the checksums are also written in the Release notes. After downloading, run:
 
 ```bash
 sha256sum -c SkyADB-{version}-release.apk.sha256
+# Same for ABI packages, e.g. SkyADB-{version}-release-arm64-v8a.apk.sha256
 ```
 
 - Releases from v1.0.2 onward include the checksum file.
-- In-app updates: go to Settings → Check for updates to check for the latest version. When a new version is found, you can download and install it directly in the app.
+- In-app updates: go to Settings → Check for updates to check for the latest version. When a new version is found, you can download and install it directly in the app; downloads match the ABI package in `Build.SUPPORTED_ABIS` order and fall back to the universal package when nothing matches.
 - Update checks, APK downloads, and online fetching of this guide all use the GitHub mirror you configure in Settings (see section 8.4). When no mirror is configured, GitHub official addresses are accessed directly.
 
 ### Scope
@@ -76,6 +77,13 @@ You can connect using any of the following methods on the home screen:
 7. **Connection sharing**: generate a QR code for the current connection address so other devices can scan it and run the corresponding `adb connect`.
 
 > Tip: first enable Developer options → USB debugging / Wireless debugging on the target device. On Android 11 and later, wireless debugging pairing or QR code connection is recommended.
+
+### USB OTG Authorization and Original Mode
+
+- **Authorization flow**: the first time you connect an ADB or Fastboot device over USB OTG, the system shows a USB permission request. Check "always allow" and confirm, and later connections to the same device do not ask again. If no prompt appears or the connection fails, replug the cable, make sure Developer options → USB debugging is enabled on the target device and that this host is allowed, and accept the system dialog.
+- **Original adb / fastboot mode** (enable it in Settings → ADB / Fastboot implementation): the app uses the bundled Termux `android-tools` 37.0.1 (AOSP platform-tools `adb` / `fastboot` and their dependency libraries). For USB OTG, the app opens the device with `UsbManager` and hands the fd to the bundled binaries; wireless connections use a local `adb server`. Switching the implementation disconnects the current device and clears running tasks, so reconnect afterward.
+- **Differences and limits**: original mode supports only the single current device; extra ADB sessions (such as the AI tool `adb_connect`) are disabled with a message. All ADB and Fastboot operations (connect/pair, shell, file management, app management, screenshots, screen mirroring and camera, Fastboot actions, AI tools) go through the external binaries; local firmware ZIP parsing still happens in the UI. Original fastboot does not support the in-house `upload` operation; use `fetch` for partition pulls in AI tools. Screen mirroring and camera rely on `adb shell`, `adb forward` and scrcpy-server, so connect a device over USB or wireless first.
+- **Relationship with Termux**: the bundled binaries come from Termux's `android-tools` package, are downloaded and verified by the app at build time, and ship with their own dependency libraries. You do not need the Termux app installed or access to its private directories. If you already use Termux, you can still run adb manually with `termux-usb`; however, this app manages its connections and server lifecycle itself, and if it shares a port with Termux's adb server (default 5037) they may interfere with each other, so change the in-app ADB server port to avoid conflicts.
 
 ---
 
@@ -253,6 +261,9 @@ The host-side ADB Shell entry is not affected by this parsing and still supports
 - Theme mode (Follow system / Light / Dark), Language (Follow system / Simplified Chinese / Traditional Chinese / English).
 - Interface style (Material3 / Miuix, Material3 by default): switch at any time; takes effect immediately, and both interfaces share all features and settings.
 - Mirror quality (Smooth / Balanced / HD / Custom), Camera quality (resolution / frame rate / bitrate).
+- **ADB / Fastboot implementation**: built-in kadb and the in-house Fastboot module are used by default. Turning on "Use original adb / fastboot" and confirming switches both ADB and Fastboot and disconnects the current device; switching back to built-in stops the external adb server. Material3 and Miuix behave identically.
+- **ADB server port** (original mode only): defaults to 5037 and accepts 1024–65535; invalid input is flagged immediately and not saved. Saving automatically stops the server on the old port and starts it on the new port, so all connections must be re-established; in built-in mode the field is disabled or hidden.
+- **ADB server status bar on the Device page**: in original mode the top of the Device page shows "Running normally / Not running" live, with Restart, Stop and Start buttons from right to left. Stop disconnects all external connections, Restart equals stop then start, and the state refreshes periodically. Built-in mode only shows "Running normally".
 
 ### 8.2 Updates and Diagnostics
 
@@ -358,8 +369,9 @@ Send an email to `CutePZY@qq.com`, or long-press Contact on the Settings page to
 ## 11. Build and Development
 
 ```bash
-# Requires JDK 17+ and the Android SDK
-./gradlew assembleRelease
+# Requires JDK 21, the Android SDK, Python 3, patchelf, CMake 3.22.1 and NDK 27.2.12479018
+./gradlew assembleRelease                       # universal package (all four ABIs)
+./gradlew assembleRelease -PskyAbi=arm64-v8a    # single-ABI arm64-v8a package
 ```
 
 CI automatically runs unit tests, Lint, and a Debug build on push / PR. The build check reads the version from the GitHub latest Release automatically (for example `v1.0.2` maps to `versionName` 1.0.2 and `versionCode` 100029, and `v1.0.2-English-fix` maps to `versionName` 1.0.2-English-fix and `versionCode` 100029; if reading fails, it falls back to the latest git tag) and injects it into the build. When the repository secrets `SIGNING_KEY_BASE64`, `KEY_ALIAS`, `KEY_STORE_PASSWORD`, and `KEY_PASSWORD` are configured, the Debug APK is signed with the release signing key (PRs from forks that cannot read secrets fall back to the default Debug signature). Release and beta builds are triggered manually by maintainers through the release workflows: the tag format is `v<major>.<minor>.<patch>` with an optional `-custom-suffix` (for example `v1.0.2-English-fix`); do not include `-beta` for beta builds because the workflow appends it automatically. `versionName` includes the custom suffix, while `versionCode` is still calculated from the base version, so different tags sharing the same base version also share the same `versionCode`; increment the base version when an in-app upgrade is required.
@@ -374,9 +386,11 @@ export KEY_PASSWORD=password
 ./gradlew assembleRelease
 ```
 
-The repository contains two Gradle modules, `:app` and `:fastboot`. Tech stack: Kotlin, Jetpack Compose + Material 3, Navigation Compose, Lifecycle ViewModel + StateFlow, Kotlin Coroutines / Flow, DataStore Preferences, Kadb 2.1.5, kadb-mdns 2.1.4, scrcpy-server 5.0.1, bundled `:fastboot` module (fastboot-kt v1.0.3, ported from the upstream USB OTG Fastboot implementation), OkHttp 5.5.0 / Okio 3.18.2, CameraX (QR scanning camera), ZXing (QR parsing), Timber, JUnit.
+The repository contains two Gradle modules, `:app` and `:fastboot`. Tech stack: Kotlin, Jetpack Compose + Material 3, Navigation Compose, Lifecycle ViewModel + StateFlow, Kotlin Coroutines / Flow, DataStore Preferences, Kadb 2.1.5, kadb-mdns 2.1.4, embedded Termux android-tools 37.0.1 (AOSP platform-tools adb / fastboot), scrcpy-server 5.0.1, bundled `:fastboot` module (fastboot-kt v1.0.3, ported from the upstream USB OTG Fastboot implementation), OkHttp 5.5.0 / Okio 3.18.2, CameraX (QR scanning camera), ZXing (QR parsing), Timber, JUnit.
 
 The target-device app name / icon probe `src/probe/java/SkyAppsProbe.java` is compiled and converted to `assets/probe/classes.dex` during the build (using the Android SDK's `d8`); no manual generation is required.
+
+The bundled original adb / fastboot binaries are never committed to Git. The `fetchAndroidTools` build task reads `scripts/android-tools.lock.json` (pinned versions and SHA-256 for Termux `android-tools` 37.0.1 and its dependency closure), downloads and verifies packages from the official Termux repository, then uses `patchelf` to rename dependency libraries to `libskyadb_dep_*.so`, rewrite NEEDED/SONAME and RPATH, and writes them to `jniLibs/<abi>/` (`libskyadb_adb.so`, `libskyadb_fastboot.so` and dependencies) plus `assets/external-tools/LICENSE.txt`. Regenerate the lock file with `python3 scripts/update_android_tools_lock.py`; the download cache defaults to `~/.cache/skyadb-android-tools` (override with `-PskyToolsCache=...`). The USB fd bootstrap library `libskyadb_usb_shim.so` is compiled from `app/src/main/cpp/usb_fd_shim.c` with CMake/NDK; it receives the USB device fd from the in-app `UsbFdBroker` and exports it as `TERMUX_USB_FD`. Without an NDK locally, pass `-PskyUsbShim=false` to skip this library (USB OTG in original mode will then be unavailable and report a message). Each Release publishes the universal `SkyADB-<version>-<channel>.apk` and the `SkyADB-<version>-<channel>-{arm64-v8a,armeabi-v7a,x86_64,x86}.apk` packages with matching `.sha256` files; in-app updates match ABI packages in `Build.SUPPORTED_ABIS` order and fall back to the universal package when nothing matches.
 
 Declared file `scrcpy-server-v5.0.1` (`assets/scrcpy/`) SHA-256: `764eb6f79811d5211fe9df341120882ba9994c7a61b897d7bf3fb662e53bc536`.
 
@@ -387,6 +401,8 @@ Declared file `scrcpy-server-v5.0.1` (`assets/scrcpy/`) SHA-256: `764eb6f79811d5
 - [Kadb](https://github.com/flyfishxu/Kadb)
 - [scrcpy](https://github.com/Genymobile/scrcpy)
 - [ZXing](https://github.com/zxing/zxing)
+- [Termux packages (android-tools / AOSP platform-tools)](https://github.com/termux/termux-packages)
+- [Android Open Source Project platform-tools](https://android.googlesource.com/platform/system/core/)
 
 This project is released under the **GNU General Public License v3.0** (GPL-3.0), SPDX identifier: `GPL-3.0-only`.
 

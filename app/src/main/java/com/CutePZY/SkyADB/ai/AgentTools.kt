@@ -54,7 +54,7 @@ internal object AgentTools {
     suspend fun capture(id: String, activeToken: Any?): DeviceHandle {
         val manager = AppServices.agentSessions.resolve(id)
         val token = requireNotNull(manager.sessionToken()) { "ADB device is not connected: $id" }
-        if (id == "active") check(token === activeToken) { "ADB session changed" }
+        if (id == "active") check(token == activeToken) { "ADB session changed" }
         return DeviceHandle(manager, token, manager.currentEndpoint() ?: id)
     }
     private suspend fun <T> onDevice(id: String, handles: Map<String, DeviceHandle>, block: suspend (KadbManager) -> T): T {

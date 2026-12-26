@@ -6,6 +6,7 @@ import com.flyfishxu.kadb.Kadb
 import com.flyfishxu.kadb.usb.KadbUsb
 import com.CutePZY.SkyADB.AppServices
 import com.CutePZY.SkyADB.R
+import com.CutePZY.SkyADB.data.AdbRuntime
 import com.CutePZY.SkyADB.i18n.appString
 import com.CutePZY.SkyADB.model.AdbOperationResult
 import com.CutePZY.SkyADB.model.AppInfo
@@ -13,6 +14,9 @@ import com.CutePZY.SkyADB.model.DeviceInfo
 import com.CutePZY.SkyADB.model.RemoteFileEntry
 import com.CutePZY.SkyADB.model.ShellCommandResult
 import com.CutePZY.SkyADB.model.operationCatching
+import com.CutePZY.SkyADB.scrcpy.KadbMirrorTransport
+import com.CutePZY.SkyADB.scrcpy.MirrorTransport
+import com.CutePZY.SkyADB.scrcpy.OriginalMirrorTransport
 import java.io.File
 import java.net.SocketTimeoutException
 import kotlinx.coroutines.CoroutineScope
@@ -56,16 +60,20 @@ class KadbManager {
     @Volatile private var sessionKind: AdbSessionKind = AdbSessionKind.None
 
     /** AI 工具侧持有的当前会话标识，避免主会话切换后误操作旧连接。 */
-    internal fun sessionToken(): Any? = activeKadb
+    internal fun sessionToken(): Any? =
+        if (AdbRuntime.isOriginal) OriginalAdbManager.sessionToken() else activeKadb
 
-    internal fun isConnected(): Boolean = activeKadb?.connectionCheck() == true
+    internal fun isConnected(): Boolean =
+        if (AdbRuntime.isOriginal) OriginalAdbManager.isConnected() else activeKadb?.connectionCheck() == true
 
     /** 在同一主会话锁内执行操作，sessionMutex 防止中途被其他连接/断开替换。 */
-    internal suspend fun <T> withSession(token: Any, action: suspend () -> T): T =
-        sessionMutex.withLock {
+    internal suspend fun <T> withSession(token: Any, action: suspend () -> T): T {
+        if (AdbRuntime.isOriginal) return OriginalAdbManager.withSession(token, action)
+        return sessionMutex.withLock {
             check(activeKadb === token) { "ADB session changed" }
             action()
         }
+    }
 
     suspend fun connect(
         host: String,
@@ -74,6 +82,7 @@ class KadbManager {
         socketTimeoutMillis: Int = 30_000,
     ): AdbOperationResult<String> =
         withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.connect(host, port, connectTimeoutMillis, socketTimeoutMillis)
             sessionMutex.withLock {
                 disconnectAdbOnlyLocked()
                 openKadbSessionLocked(
@@ -126,6 +135,7 @@ class KadbManager {
         socketTimeoutMillis: Int = 30_000,
     ): AdbOperationResult<String> =
         withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.connectUsb(usbManager, device, connectTimeoutMillis, socketTimeoutMillis)
             sessionMutex.withLock {
                 disconnectLocked()
                 operationCatching {
@@ -186,6 +196,7 @@ class KadbManager {
      * 切换成功后设备会断开当前会话，调用方需自行等待并重连。
      */
     suspend fun enableTcpIp(port: Int): AdbOperationResult<String> = withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.enableTcpIp(port)
         val kadb = activeKadb
             ?: return@withContext AdbOperationResult.Failure(
                 message = appString(R.string.kadb_not_connected),
@@ -218,6 +229,7 @@ class KadbManager {
      * 部分指令（如 reboot）会让设备立即断开，可能读不到回复。
      */
     suspend fun hostService(service: String): AdbOperationResult<String> = withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.hostService(service)
         val kadb = activeKadb
             ?: return@withContext AdbOperationResult.Failure(
                 message = appString(R.string.kadb_not_connected),
@@ -244,6 +256,7 @@ class KadbManager {
 
     /** 发送 `adb reboot [mode]` 等价指令。 */
     suspend fun reboot(mode: String = ""): AdbOperationResult<String> {
+        if (AdbRuntime.isOriginal) return OriginalAdbManager.reboot(mode)
         val suffix = mode.trim().lowercase()
         val allowed = setOf("", "bootloader", "recovery", "fastboot", "sideload", "sideload-auto-reboot")
         if (suffix !in allowed) {
@@ -262,6 +275,7 @@ class KadbManager {
         name: String = "sky adb",
     ): AdbOperationResult<Unit> =
         withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.pair(host, port, pairingCode, name)
             operationCatching {
                 Kadb.pair(host, port, pairingCode, name)
                 AdbOperationResult.Success(Unit)
@@ -282,6 +296,7 @@ class KadbManager {
         timeoutMillis: Long? = 30_000,
     ): AdbOperationResult<ShellCommandResult> =
         withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.shell(command, maxOutputBytes, timeoutMillis)
             val client = activeKadb ?: return@withContext AdbOperationResult.Failure(
                 appString(R.string.kadb_not_connected), appString(R.string.kadb_connect_before_shell_suggestion),
             )
@@ -378,6 +393,7 @@ class KadbManager {
 
     suspend fun fetchDeviceInfo(): AdbOperationResult<DeviceInfo> =
         withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.fetchDeviceInfo()
             val kadb =
                 activeKadb
                     ?: return@withContext AdbOperationResult.Failure(
@@ -422,6 +438,7 @@ class KadbManager {
         onProgress: ((transferred: Long, total: Long) -> Unit)? = null,
     ): AdbOperationResult<Unit> =
         withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.install(apkFile, onProgress)
             val kadb =
                 activeKadb
                     ?: return@withContext AdbOperationResult.Failure(
@@ -457,6 +474,7 @@ class KadbManager {
 
     suspend fun uninstall(packageName: String): AdbOperationResult<Unit> =
         withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.uninstall(packageName)
             val kadb =
                 activeKadb
                     ?: return@withContext AdbOperationResult.Failure(
@@ -479,6 +497,7 @@ class KadbManager {
 
     suspend fun forceStopApp(packageName: String): AdbOperationResult<Unit> =
         withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.forceStopApp(packageName)
             val result = shell("am force-stop ${shellQuote(packageName)}")
             when (result) {
                 is AdbOperationResult.Success -> {
@@ -500,6 +519,7 @@ class KadbManager {
 
     suspend fun launchApp(packageName: String): AdbOperationResult<Unit> =
         withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.launchApp(packageName)
             val result = shell("monkey -p ${shellQuote(packageName)} 1")
             when (result) {
                 is AdbOperationResult.Success -> {
@@ -521,6 +541,7 @@ class KadbManager {
 
     suspend fun setAppEnabled(packageName: String, enabled: Boolean): AdbOperationResult<Unit> =
         withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.setAppEnabled(packageName, enabled)
             val command =
                 if (enabled) {
                     "pm enable ${shellQuote(packageName)}"
@@ -579,6 +600,7 @@ class KadbManager {
 
     suspend fun exportAppApk(packageName: String, localFile: File): AdbOperationResult<File> =
         withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.exportAppApk(packageName, localFile)
             val pathResult =
                 when (val result = shell("pm path ${shellQuote(packageName)}")) {
                     is AdbOperationResult.Failure -> return@withContext result
@@ -615,6 +637,7 @@ class KadbManager {
 
     suspend fun listPackages(): AdbOperationResult<List<AppInfo>> =
         withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.listPackages()
             val kadb =
                 activeKadb
                     ?: return@withContext AdbOperationResult.Failure(
@@ -650,6 +673,7 @@ class KadbManager {
 
     suspend fun listFiles(remotePath: String): AdbOperationResult<List<RemoteFileEntry>> =
         withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.listFiles(remotePath)
             val client =
                 activeKadb
                     ?: return@withContext AdbOperationResult.Failure(
@@ -700,6 +724,7 @@ class KadbManager {
 
     suspend fun makeDirectory(remotePath: String): AdbOperationResult<Unit> =
         withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.makeDirectory(remotePath)
             when (val result = shell("mkdir ${shellQuote(remotePath)}")) {
                 is AdbOperationResult.Failure -> result
                 is AdbOperationResult.Success -> {
@@ -720,6 +745,7 @@ class KadbManager {
 
     suspend fun makeDirectories(remotePath: String): AdbOperationResult<Unit> =
         withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.makeDirectories(remotePath)
             when (val result = shell("mkdir -p ${shellQuote(remotePath)}")) {
                 is AdbOperationResult.Failure -> result
                 is AdbOperationResult.Success -> {
@@ -740,6 +766,7 @@ class KadbManager {
 
     suspend fun deleteFile(remotePath: String, isDirectory: Boolean): AdbOperationResult<Unit> =
         withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.deleteFile(remotePath, isDirectory)
             val command =
                 if (isDirectory) "rmdir ${shellQuote(remotePath)}"
                 else "rm -f ${shellQuote(remotePath)}"
@@ -763,6 +790,7 @@ class KadbManager {
 
     suspend fun renameFile(remotePath: String, newName: String): AdbOperationResult<Unit> =
         withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.renameFile(remotePath, newName)
             val parent =
                 remotePath.trimEnd('/').substringBeforeLast('/', missingDelimiterValue = "/")
             val target = if (parent == "/") "/$newName" else "$parent/$newName"
@@ -790,6 +818,7 @@ class KadbManager {
         onProgress: ((transferred: Long, total: Long) -> Unit)? = null,
     ): AdbOperationResult<Unit> =
         withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.push(localFile, remotePath, onProgress)
             val kadb =
                 activeKadb
                     ?: return@withContext AdbOperationResult.Failure(
@@ -830,6 +859,7 @@ class KadbManager {
 
     suspend fun pull(remotePath: String, localFile: File): AdbOperationResult<Unit> =
         withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.pull(remotePath, localFile)
             val kadb =
                 activeKadb
                     ?: return@withContext AdbOperationResult.Failure(
@@ -852,6 +882,7 @@ class KadbManager {
 
     suspend fun captureScreenshot(localFile: File): AdbOperationResult<File> =
         withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.captureScreenshot(localFile)
             val remotePath =
                 "/sdcard/Download/adb-manager-screenshot-${System.currentTimeMillis()}.png"
             when (val captureResult = shell("screencap -p $remotePath")) {
@@ -879,6 +910,7 @@ class KadbManager {
 
     suspend fun disconnect() =
         withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.disconnect()
             sessionMutex.withLock { disconnectLocked() }
         }
 
@@ -898,9 +930,11 @@ class KadbManager {
         }
     }
 
-    fun sessionKind(): AdbSessionKind = sessionKind
+    fun sessionKind(): AdbSessionKind =
+        if (AdbRuntime.isOriginal) OriginalAdbManager.sessionKind() else sessionKind
 
     fun isActiveUsbDevice(deviceName: String): Boolean {
+        if (AdbRuntime.isOriginal) return OriginalAdbManager.isActiveUsbDevice(deviceName)
         return when (sessionKind) {
             AdbSessionKind.UsbAdb -> activeEndpoint == "usb-otg:$deviceName"
             AdbSessionKind.UsbFastboot -> activeEndpoint == "fastboot:$deviceName"
@@ -911,6 +945,7 @@ class KadbManager {
 
     suspend fun markUsbFastbootSession(deviceName: String) =
         withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.markUsbFastbootSession(deviceName)
             sessionMutex.withLock {
                 disconnectAdbOnlyLocked()
                 activeEndpoint = "fastboot:$deviceName"
@@ -920,6 +955,7 @@ class KadbManager {
 
     suspend fun clearUsbFastbootSession() =
         withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.clearUsbFastbootSession()
             sessionMutex.withLock {
                 if (sessionKind == AdbSessionKind.UsbFastboot) {
                     activeEndpoint = null
@@ -928,7 +964,8 @@ class KadbManager {
             }
         }
 
-    fun currentEndpoint(): String? = activeEndpoint
+    fun currentEndpoint(): String? =
+        if (AdbRuntime.isOriginal) OriginalAdbManager.currentEndpoint() else activeEndpoint
 
     /** Android 11+（API 30）才支持官方音频转发。 */
     suspend fun currentDeviceSdkInt(): Int? =
@@ -946,7 +983,16 @@ class KadbManager {
         }
 
     /** Kadb 2.1.5 multiplexes video/audio/control on the existing WiFi or USB transport. */
-    suspend fun mirrorClient(): AdbOperationResult<Kadb> = sessionMutex.withLock {
+    suspend fun mirrorClient(): AdbOperationResult<MirrorTransport> = sessionMutex.withLock {
+        if (AdbRuntime.isOriginal) {
+            if (!OriginalAdbManager.isConnected() || OriginalAdbManager.sessionKind() == AdbSessionKind.UsbFastboot) {
+                return@withLock AdbOperationResult.Failure(
+                    message = appString(R.string.kadb_not_connected),
+                    suggestion = appString(R.string.kadb_connect_before_mirror_suggestion),
+                )
+            }
+            return@withLock AdbOperationResult.Success(OriginalMirrorTransport(AppServices.context))
+        }
         val client = activeKadb
         if (client == null) {
             AdbOperationResult.Failure(
@@ -954,7 +1000,7 @@ class KadbManager {
                 suggestion = appString(R.string.kadb_connect_before_mirror_suggestion),
             )
         } else {
-            AdbOperationResult.Success(client)
+            AdbOperationResult.Success(KadbMirrorTransport(client))
         }
     }
 

@@ -1,7 +1,6 @@
 package com.CutePZY.SkyADB.scrcpy
 
 import android.content.Context
-import com.flyfishxu.kadb.Kadb
 import okio.source
 
 class ScrcpyServerManager(
@@ -11,10 +10,10 @@ class ScrcpyServerManager(
      * 推送服务端 JAR 到设备上该会话独有的远端路径并返回该路径。
      * 使用按 scid 唯一的路径，保证双摄/多会话并发时互不覆盖。
      */
-    fun pushServer(kadb: Kadb, scid: UInt): String {
+    fun pushServer(transport: MirrorTransport, scid: UInt): String {
         val remotePath = ScrcpyConstants.serverRemotePath(scid)
         context.assets.open(ScrcpyConstants.ServerAssetPath).use { input ->
-            kadb.push(
+            transport.pushServer(
                 input.source(),
                 remotePath,
                 420,

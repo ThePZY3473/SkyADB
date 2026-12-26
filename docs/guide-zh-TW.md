@@ -43,15 +43,16 @@ SkyADB(CutePZY fork) 是一款在 Android 手機上執行的 ADB 偵錯與裝置
 ---
 ## 1. 安裝與更新
 
-- 前往 [Releases 頁面](https://github.com/ThePZY3473/SkyADB/releases/latest) 下載最新的 `SkyADB-{版本}-release.apk`，安裝後桌面顯示名為 `SkyADB(CutePZY fork)`。
-- 每個 Release 附帶同名 `.sha256` 校驗檔案，校驗值同時寫在 Release 說明中。下載後可執行：
+- 前往 [Releases 頁面](https://github.com/ThePZY3473/SkyADB/releases/latest) 下載最新的 `SkyADB-{版本}-release.apk`（通用包，包含 arm64-v8a、armeabi-v7a、x86_64、x86 四個 ABI），或依裝置 ABI 選擇體積較小的 `SkyADB-{版本}-release-{abi}.apk`。安裝後桌面顯示名為 `SkyADB(CutePZY fork)`。
+- 每個發布檔案（通用包與四個 ABI 包）都附帶同名 `.sha256` 校驗檔案，校驗值同時寫在 Release 說明中。下載後執行：
 
 ```bash
 sha256sum -c SkyADB-{版本}-release.apk.sha256
+# ABI 包同理，例如 SkyADB-{版本}-release-arm64-v8a.apk.sha256
 ```
 
 - 從 v1.0.2 起的 Release 附帶校驗檔案。
-- 應用程式內更新：在「設定 → 檢查更新」檢查最新版本，發現新版本後可直接在應用程式內下載並安裝。
+- 應用程式內更新：在「設定 → 檢查更新」檢查最新版本，發現新版本後可直接在應用程式內下載並安裝；下載時會依 `Build.SUPPORTED_ABIS` 順序比對對應的 ABI 包，沒有符合項目時回退通用包。
 - 更新檢查、APK 下載與本指南的線上取得均會使用你在設定中填寫的 GitHub 鏡像站（見第 8.4 節）；未填寫鏡像站時直接存取 GitHub 官方網址。
 
 ### 執行範圍
@@ -76,6 +77,13 @@ sha256sum -c SkyADB-{版本}-release.apk.sha256
 7. **連線分享**：為目前連線位址產生 QR Code，其他裝置掃碼即可執行對應的 `adb connect`。
 
 > 提示：先在目標裝置開啟「開發者選項 → USB 偵錯 / 無線偵錯」。Android 11 以上建議使用無線偵錯配對或掃碼連線。
+
+### USB OTG 授權與原版模式
+
+- **授權流程**：首次透過 USB OTG 連線 ADB 或 Fastboot 時，系統會跳出 USB 權限請求；勾選信任並允許後，後續連線同一裝置無需再次授權。若未跳出或連線失敗，請重新插拔傳輸線，確認目標裝置已開啟「開發者選項 → USB 偵錯」並允許本機偵錯，或在系統彈窗中允許存取。
+- **原版 adb / fastboot 模式**（在「設定 → ADB / Fastboot 實作」中開啟）：應用程式使用隨安裝包內嵌的 Termux `android-tools` 37.0.1（AOSP platform-tools `adb` / `fastboot` 及其相依程式庫）。透過 USB OTG 連線時，應用程式經 `UsbManager` 開啟裝置並把 fd 交給內嵌二進位檔；無線連線使用本機 `adb server`。切換實作模式會中斷目前連線並清理正在執行的任務，完成後需要重新連線裝置。
+- **差異與限制**：原版模式僅支援單一目前裝置，附加 ADB 多工作階段（例如 AI 工具的 `adb_connect`）會被停用並提示；ADB 與 Fastboot 的全部指令（連線/配對、Shell、檔案管理、應用程式管理、截圖、螢幕鏡射與攝影機、Fastboot 操作、AI 工具）都走外部二進位檔，韌體 ZIP 的本機解析仍由介面完成。原版 fastboot 不支援自研的 `upload` 操作，AI 工具拉取分割區請改用 `fetch`。螢幕鏡射與攝影機依賴 `adb shell`、`adb forward` 與 scrcpy-server，需要先透過 USB 或無線連線裝置。
+- **與 Termux 的關係**：內嵌二進位檔來源為 Termux 的 `android-tools` 套件，由應用程式自行下載、校驗並攜帶相依程式庫執行，不需要安裝 Termux 應用程式或存取 Termux 私有目錄。若你已使用 Termux，也可以繼續用 `termux-usb` 等方式手動執行 adb；但本應用程式的連線與 server 生命週期由應用程式內自行管理，若與 Termux 的 adb server 使用相同連接埠（預設 5037）可能相互影響，建議修改應用程式內的 ADB Server 連接埠避開。
 
 ---
 
@@ -253,6 +261,9 @@ ADB Shell（主機側）入口不受上述解析影響，仍支援第 9 節列�
 - 主題模式（跟隨系統 / 淺色 / 深色）、語言（跟隨系統 / 簡體中文 / 繁體中文 / English）。
 - 介面風格（Material3 / Miuix，預設 Material3）：可隨時切換，切換後立即生效；兩套介面共享全部功能與設定。
 - 螢幕鏡射畫質（流暢 / 均衡 / 高畫質 / 自訂）、攝影機畫質（解析度 / 影格率 / 位元速率）。
+- **ADB / Fastboot 實作**：預設使用內建 kadb 與自研 Fastboot；開啟「使用原版 adb / fastboot」並確認後會同時切換 ADB 與 Fastboot、中斷目前連線；切回內建模式會終止外部 adb server。Material3 與 Miuix 兩套介面行為一致。
+- **ADB Server 連接埠**（僅原版模式）：預設 5037，可填 1024～65535；非法輸入會即時提示且不儲存。儲存後應用程式會自動終止舊連接埠 server 並在新連接埠重新啟動，所有連線需要重新建立；內建模式下該輸入框會反灰或隱藏。
+- **裝置頁 ADB Server 狀態列**：原版模式下裝置頁頂部即時顯示「正常執行中 / 未啟動」，由右至左提供「重新啟動」「終止」「啟動」三個操作；終止會中斷全部外部連線，重新啟動等同於先終止再啟動，狀態會定時重新整理。內建模式僅顯示「正常執行中」。
 
 ### 8.2 更新與診斷
 
@@ -358,8 +369,9 @@ ADB Shell 頁面與一般 Shell 頁面佈局一致：輸入指令執行，檢視
 ## 11. 建置與開發
 
 ```bash
-# 使用 JDK 17+ 與 Android SDK
-./gradlew assembleRelease
+# 需要 JDK 21、Android SDK、Python 3、patchelf、CMake 3.22.1 與 NDK 27.2.12479018
+./gradlew assembleRelease                       # 通用包（含四個 ABI）
+./gradlew assembleRelease -PskyAbi=arm64-v8a    # 僅建置 arm64-v8a 單 ABI 包
 ```
 
 CI 會在 push / PR 時自動執行單元測試、Lint 與 Debug 建置。建置校驗會自動讀取 GitHub latest Release 的版本號（例如 `v1.0.2` 對應 `versionName` 1.0.2、`versionCode` 100029，`v1.0.2-English-fix` 對應 `versionName` 1.0.2-English-fix、`versionCode` 100029；讀取失敗時回退到最新 git 標籤），並注入建置；當儲存庫 secrets 中設定了 `SIGNING_KEY_BASE64`、`KEY_ALIAS`、`KEY_STORE_PASSWORD`、`KEY_PASSWORD` 時，Debug APK 會使用發布簽名金鑰簽署（fork 儲存庫的 PR 無法讀取 secrets 時回退為預設 Debug 簽名）。正式版與測試版由維護者手動觸發發布流程：標籤格式為 `v主.次.修`，可附加 `-自訂後綴`（例如 `v1.0.2-English-fix`）；測試版無需填寫 `-beta`，流程會自動附加。`versionName` 會包含自訂後綴，而 `versionCode` 仍依基礎版本號計算，因此相同基礎版本的不同標籤共用 `versionCode`，需要應用程式內升級時請遞增基礎版本號。
@@ -376,9 +388,11 @@ export KEY_PASSWORD=password
 
 儲存庫包含 `:app` 與 `:fastboot` 兩個 Gradle 模組。
 
-技術棧：Kotlin、Jetpack Compose + Material 3、Navigation Compose、Lifecycle ViewModel + StateFlow、Kotlin Coroutines / Flow、DataStore Preferences、Kadb 2.1.5、kadb-mdns 2.1.4、scrcpy-server 5.0.1、內建 `:fastboot` 模組（fastboot-kt v1.0.3，移植自上游的 USB OTG Fastboot 實作）、OkHttp 5.5.0 / Okio 3.18.2、CameraX（掃描相機）、ZXing（QR Code 解析）、Timber、JUnit。
+技術棧：Kotlin、Jetpack Compose + Material 3、Navigation Compose、Lifecycle ViewModel + StateFlow、Kotlin Coroutines / Flow、DataStore Preferences、Kadb 2.1.5、kadb-mdns 2.1.4、內嵌 Termux android-tools 37.0.1（AOSP platform-tools adb / fastboot）、scrcpy-server 5.0.1、內建 `:fastboot` 模組（fastboot-kt v1.0.3，移植自上游的 USB OTG Fastboot 實作）、OkHttp 5.5.0 / Okio 3.18.2、CameraX（掃描相機）、ZXing（QR Code 解析）、Timber、JUnit。
 
 目標裝置應用程式名稱 / 圖示探針 `src/probe/java/SkyAppsProbe.java` 會在建置時自動編譯並轉為 `assets/probe/classes.dex`（使用 Android SDK 的 `d8`），無需手動產生。
+
+內嵌原版 adb / fastboot 不在 Git 中提交二進位檔：建置任務 `fetchAndroidTools` 讀取 `scripts/android-tools.lock.json`（Termux `android-tools` 37.0.1 及其相依閉包的固定版本與 SHA-256），從 Termux 官方儲存庫下載並校驗後，用 `patchelf` 將相依程式庫改名為 `libskyadb_dep_*.so`、重寫 NEEDED/SONAME 與 RPATH，輸出到 `jniLibs/<abi>/`（`libskyadb_adb.so`、`libskyadb_fastboot.so` 與相依程式庫）以及 `assets/external-tools/LICENSE.txt`。可用 `python3 scripts/update_android_tools_lock.py` 更新鎖定檔；下載快取預設位於 `~/.cache/skyadb-android-tools`（可用 `-PskyToolsCache=...` 覆寫）。USB fd 引導程式庫 `libskyadb_usb_shim.so` 由 `app/src/main/cpp/usb_fd_shim.c` 經 CMake/NDK 編譯，負責從應用程式內的 `UsbFdBroker` 接收 USB 裝置 fd 並寫入 `TERMUX_USB_FD`；本機沒有 NDK 時可用 `-PskyUsbShim=false` 跳過該程式庫（此時原版模式 USB OTG 不可用並會提示）。Release 同時發布通用包 `SkyADB-<版本>-<通道>.apk` 與 `SkyADB-<版本>-<通道>-{arm64-v8a,armeabi-v7a,x86_64,x86}.apk` 及各自 `.sha256`；應用程式內更新依 `Build.SUPPORTED_ABIS` 順序比對 ABI 包，沒有符合項目時回退通用包。
 
 宣告檔案 `scrcpy-server-v5.0.1`（`assets/scrcpy/`）SHA-256：`764eb6f79811d5211fe9df341120882ba9994c7a61b897d7bf3fb662e53bc536`。
 
@@ -389,6 +403,8 @@ export KEY_PASSWORD=password
 - [Kadb](https://github.com/flyfishxu/Kadb)
 - [scrcpy](https://github.com/Genymobile/scrcpy)
 - [ZXing](https://github.com/zxing/zxing)
+- [Termux packages (android-tools / AOSP platform-tools)](https://github.com/termux/termux-packages)
+- [Android Open Source Project platform-tools](https://android.googlesource.com/platform/system/core/)
 
 本專案依 **GNU General Public License v3.0**（GPL-3.0）發布，SPDX 識別碼：`GPL-3.0-only`。
 

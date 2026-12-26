@@ -43,15 +43,16 @@ SkyADB(CutePZY fork) 是一款运行在 Android 手机上的 ADB 调试与设备
 ---
 ## 1. 安装与更新
 
-- 前往 [Releases 页面](https://github.com/ThePZY3473/SkyADB/releases/latest) 下载最新的 `SkyADB-{版本}-release.apk`，安装后桌面显示名为 `SkyADB(CutePZY fork)`。
-- 每个 Release 附带同名 `.sha256` 校验文件，校验值同时写在 Release 说明中。下载后可执行：
+- 前往 [Releases 页面](https://github.com/ThePZY3473/SkyADB/releases/latest) 下载最新的 `SkyADB-{版本}-release.apk`（通用包，包含 arm64-v8a、armeabi-v7a、x86_64、x86 四个 ABI），或按设备 ABI 选择体积更小的 `SkyADB-{版本}-release-{abi}.apk`。安装后桌面显示名为 `SkyADB(CutePZY fork)`。
+- 每个发布文件（通用包与四个 ABI 包）都附带同名 `.sha256` 校验文件，校验值同时写在 Release 说明中。下载后执行：
 
 ```bash
 sha256sum -c SkyADB-{版本}-release.apk.sha256
+# ABI 包同理，例如 SkyADB-{版本}-release-arm64-v8a.apk.sha256
 ```
 
 - 从 v1.0.2 起的 Release 附带校验文件。
-- 应用内更新：在「设置 → 检查更新」检查最新版本，发现新版本后可直接在应用内下载并安装。
+- 应用内更新：在「设置 → 检查更新」检查最新版本，发现新版本后可直接在应用内下载并安装；下载时会按 `Build.SUPPORTED_ABIS` 顺序匹配对应的 ABI 包，没有匹配时回退通用包。
 - 更新检查、APK 下载与本文档的在线获取均会使用你在设置中填写的 GitHub 镜像站（见第 8.4 节）；未填写镜像站时直接访问 GitHub 官方地址。
 
 ### 运行范围
@@ -76,6 +77,13 @@ sha256sum -c SkyADB-{版本}-release.apk.sha256
 7. **连接分享**：为当前连接地址生成二维码，其他设备扫码即可执行对应的 `adb connect`。
 
 > 提示：先在目标设备打开「开发者选项 → USB 调试 / 无线调试」。Android 11 及以上推荐使用无线调试配对或扫码连接。
+
+### USB OTG 授权与原版模式
+
+- **授权流程**：首次通过 USB OTG 连接 ADB 或 Fastboot 时，系统会弹出 USB 权限请求；勾选信任并允许后，后续连接同一设备无需再次授权。若未弹出或连接失败，请重新插拔数据线，确认目标设备已开启「开发者选项 → USB 调试」并允许本机调试，或在系统弹窗中允许访问。
+- **原版 adb / fastboot 模式**（在「设置 → ADB / Fastboot 实现」中开启）：应用使用随安装包内嵌的 Termux `android-tools` 37.0.1（AOSP platform-tools `adb` / `fastboot` 及其依赖库）。通过 USB OTG 连接时，应用经 `UsbManager` 打开设备并把 fd 交给内嵌二进制；无线连接使用本机 `adb server`。切换实现模式会断开当前连接并清理正在运行的任务，完成后需要重新连接设备。
+- **差异与限制**：原版模式只支持单台当前设备，附加 ADB 多会话（例如 AI 工具的 `adb_connect`）会被禁用并提示；ADB 与 Fastboot 的全部命令（连接/配对、Shell、文件管理、应用管理、截图、屏幕镜像与摄像头、Fastboot 操作、AI 工具）都走外部二进制，固件 ZIP 的本地解析仍由界面完成。原版 fastboot 不支持自研的 `upload` 操作，AI 工具拉取分区请改用 `fetch`。屏幕镜像与摄像头依赖 `adb shell`、`adb forward` 与 scrcpy-server，需要先通过 USB 或无线连接设备。
+- **与 Termux 的关系**：内嵌二进制来源于 Termux 的 `android-tools` 包，由应用自行下载、校验并携带依赖库运行，不需要安装 Termux 应用或访问 Termux 私有目录。如果你已使用 Termux，也可以继续用 `termux-usb` 等方式手动运行 adb；但本应用的连接与 server 生命周期由应用内自行管理，若与 Termux 的 adb server 使用同一端口（默认 5037）可能相互影响，建议修改应用内的 ADB Server 端口避开。
 
 ---
 
@@ -253,6 +261,9 @@ ADB Shell（主机侧）入口不受上述解析影响，仍支持第 9 节列�
 - 主题模式（跟随系统 / 浅色 / 深色）、语言（跟随系统 / 简体中文 / 繁體中文 / English）。
 - 界面风格（Material3 / Miuix，默认 Material3）：可随时切换，切换后立即生效；两套界面共享全部功能与设置。
 - 镜像画质（流畅 / 均衡 / 高清 / 自定义）、摄像头画质（分辨率 / 帧率 / 码率）。
+- **ADB / Fastboot 实现**：默认使用内置 kadb 与自研 Fastboot；打开「使用原版 adb / fastboot」并确认后会同时切换 ADB 与 Fastboot、断开当前连接；切回内置模式会终止外部 adb server。Material3 与 Miuix 两套界面行为一致。
+- **ADB Server 端口**（仅原版模式）：默认 5037，可填 1024～65535；非法输入会即时提示且不保存。保存后应用会自动终止旧端口 server 并在新端口重新启动，所有连接需要重新建立；内置模式下该输入框置灰或隐藏。
+- **设备页 ADB Server 状态栏**：原版模式下设备页顶部实时显示「正常运行中 / 未启动」，从右往左提供「重新启动」「终止」「启动」三个操作；终止会断开全部外部连接，重新启动等价于先终止再启动，状态会定时刷新。内置模式仅显示「正常运行中」。
 
 ### 8.2 更新与诊断
 
@@ -358,8 +369,9 @@ ADB Shell 页面与普通 Shell 页面布局一致：输入命令执行，查看
 ## 11. 构建与开发
 
 ```bash
-# 使用 JDK 17+ 与 Android SDK
-./gradlew assembleRelease
+# 需要 JDK 21、Android SDK、Python 3、patchelf、CMake 3.22.1 与 NDK 27.2.12479018
+./gradlew assembleRelease                       # 通用包（含四个 ABI）
+./gradlew assembleRelease -PskyAbi=arm64-v8a    # 仅构建 arm64-v8a 单 ABI 包
 ```
 
 CI 会在 push / PR 时自动执行单元测试、Lint 与 Debug 构建。构建校验会自动读取 GitHub latest Release 的版本号（例如 `v1.0.2` 对应 `versionName` 1.0.2、`versionCode` 100029，`v1.0.2-English-fix` 对应 `versionName` 1.0.2-English-fix、`versionCode` 100029；读取失败时回退到最新 git 标签），并注入构建；当仓库 secrets 中配置了 `SIGNING_KEY_BASE64`、`KEY_ALIAS`、`KEY_STORE_PASSWORD`、`KEY_PASSWORD` 时，Debug APK 会使用发布签名密钥签名（fork 仓库的 PR 无法读取 secrets 时回退默认 Debug 签名）。正式版与测试版由维护者手动触发发布流水线：标签格式为 `v主.次.修`，可附加 `-自定义后缀`（例如 `v1.0.2-English-fix`）；测试版无需填写 `-beta`，流水线会自动追加。`versionName` 会包含自定义后缀，而 `versionCode` 仍按基础版本号计算，因此同一基础版本的不同标签共享 `versionCode`，需要应用内升级时请递增基础版本号。
@@ -376,9 +388,11 @@ export KEY_PASSWORD=password
 
 仓库包含 `:app` 与 `:fastboot` 两个 Gradle 模块。
 
-技术栈：Kotlin、Jetpack Compose + Material 3、Navigation Compose、Lifecycle ViewModel + StateFlow、Kotlin Coroutines / Flow、DataStore Preferences、Kadb 2.1.5、kadb-mdns 2.1.4、scrcpy-server 5.0.1、内置 `:fastboot` 模块（fastboot-kt v1.0.3，移植自上游的 USB OTG Fastboot 实现）、OkHttp 5.5.0 / Okio 3.18.2、CameraX（扫码相机）、ZXing（二维码解析）、Timber、JUnit。
+技术栈：Kotlin、Jetpack Compose + Material 3、Navigation Compose、Lifecycle ViewModel + StateFlow、Kotlin Coroutines / Flow、DataStore Preferences、Kadb 2.1.5、kadb-mdns 2.1.4、内嵌 Termux android-tools 37.0.1（AOSP platform-tools adb / fastboot）、scrcpy-server 5.0.1、内置 `:fastboot` 模块（fastboot-kt v1.0.3，移植自上游的 USB OTG Fastboot 实现）、OkHttp 5.5.0 / Okio 3.18.2、CameraX（扫码相机）、ZXing（二维码解析）、Timber、JUnit。
 
 目标设备应用名称 / 图标探针 `src/probe/java/SkyAppsProbe.java` 会在构建时自动编译并转为 `assets/probe/classes.dex`（使用 Android SDK 的 `d8`），无需手动生成。
+
+内嵌原版 adb / fastboot 不在 Git 中提交二进制：构建任务 `fetchAndroidTools` 读取 `scripts/android-tools.lock.json`（Termux `android-tools` 37.0.1 及其依赖闭包的固定版本与 SHA-256），从 Termux 官方仓库下载并校验后，用 `patchelf` 将依赖库改名为 `libskyadb_dep_*.so`、重写 NEEDED/SONAME 与 RPATH，输出到 `jniLibs/<abi>/`（`libskyadb_adb.so`、`libskyadb_fastboot.so` 与依赖库）以及 `assets/external-tools/LICENSE.txt`。可用 `python3 scripts/update_android_tools_lock.py` 更新锁文件；下载缓存默认位于 `~/.cache/skyadb-android-tools`（可用 `-PskyToolsCache=...` 覆盖）。USB fd 引导库 `libskyadb_usb_shim.so` 由 `app/src/main/cpp/usb_fd_shim.c` 经 CMake/NDK 编译，负责从应用内的 `UsbFdBroker` 接收 USB 设备 fd 并写入 `TERMUX_USB_FD`；本地没有 NDK 时可用 `-PskyUsbShim=false` 跳过该库（此时原版模式 USB OTG 不可用并会给出提示）。Release 同时发布通用包 `SkyADB-<版本>-<渠道>.apk` 与 `SkyADB-<版本>-<渠道>-{arm64-v8a,armeabi-v7a,x86_64,x86}.apk` 及各自 `.sha256`；应用内更新按 `Build.SUPPORTED_ABIS` 顺序匹配 ABI 包，没有匹配时回退通用包。
 
 声明文件 `scrcpy-server-v5.0.1`（`assets/scrcpy/`）SHA-256：`764eb6f79811d5211fe9df341120882ba9994c7a61b897d7bf3fb662e53bc536`。
 
@@ -389,6 +403,8 @@ export KEY_PASSWORD=password
 - [Kadb](https://github.com/flyfishxu/Kadb)
 - [scrcpy](https://github.com/Genymobile/scrcpy)
 - [ZXing](https://github.com/zxing/zxing)
+- [Termux packages (android-tools / AOSP platform-tools)](https://github.com/termux/termux-packages)
+- [Android Open Source Project platform-tools](https://android.googlesource.com/platform/system/core/)
 
 本项目遵循 **GNU General Public License v3.0**（GPL-3.0）发布，SPDX 标识：`GPL-3.0-only`。
 

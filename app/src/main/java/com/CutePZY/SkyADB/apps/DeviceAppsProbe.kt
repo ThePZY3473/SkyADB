@@ -5,11 +5,11 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
 import android.util.LruCache
-import com.flyfishxu.kadb.Kadb
-import com.flyfishxu.kadb.stream.AdbStream
 import com.CutePZY.SkyADB.adb.KadbManager
 import com.CutePZY.SkyADB.model.AdbOperationResult
 import com.CutePZY.SkyADB.model.AppInfo
+import com.CutePZY.SkyADB.scrcpy.MirrorStream
+import com.CutePZY.SkyADB.scrcpy.MirrorTransport
 import com.CutePZY.SkyADB.scrcpy.ScrcpyConstants
 import java.io.EOFException
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +20,7 @@ import kotlinx.coroutines.withContext
 import okio.source
 
 /** 应用管理页面生命周期内常驻的目标设备端探针进程。 */
-internal class DeviceAppsProbe private constructor(private val stream: AdbStream) {
+internal class DeviceAppsProbe private constructor(private val stream: MirrorStream) {
     private val commands = Mutex()
     private val icons = object : LruCache<String, Bitmap>(4 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
@@ -96,8 +96,8 @@ internal class DeviceAppsProbe private constructor(private val stream: AdbStream
         suspend fun open(context: Context, manager: KadbManager): DeviceAppsProbe =
             withContext(Dispatchers.IO + NonCancellable) {
                 owner.lock()
-                var client: Kadb? = null
-                var stream: AdbStream? = null
+                var client: MirrorTransport? = null
+                var stream: MirrorStream? = null
                 try {
                     val activeClient = when (val result = manager.mirrorClient()) {
                         is AdbOperationResult.Success -> result.data
@@ -105,10 +105,10 @@ internal class DeviceAppsProbe private constructor(private val stream: AdbStream
                     }
                     client = activeClient
                     context.assets.open("probe/classes.dex").use {
-                        activeClient.push(it.source(), DEX, 420, System.currentTimeMillis())
+                        activeClient.pushServer(it.source(), DEX, 420, System.currentTimeMillis())
                     }
                     context.assets.open(ScrcpyConstants.ServerAssetPath).use {
-                        activeClient.push(it.source(), SERVER, 420, System.currentTimeMillis())
+                        activeClient.pushServer(it.source(), SERVER, 420, System.currentTimeMillis())
                     }
                     val command = "trap 'rm -f $DEX $SERVER' EXIT; CLASSPATH=$DEX:$SERVER app_process / SkyAppsProbe"
                     val activeStream = activeClient.open("shell:$command")
@@ -117,7 +117,6 @@ internal class DeviceAppsProbe private constructor(private val stream: AdbStream
                     DeviceAppsProbe(activeStream)
                 } catch (error: Throwable) {
                     runCatching { stream?.close() }
-                    if (client != null) runCatching { client.shell("rm -f $DEX $SERVER") }
                     owner.unlock()
                     throw error
                 }

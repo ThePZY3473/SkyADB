@@ -54,7 +54,7 @@ class CameraRepository(
         operationCatching {
             ScrcpySession.start(
                 context = context,
-                kadb = kadb,
+                transport = kadb,
                 surface = surface,
                 options = ScrcpyOptions(
                     maxSize = quality.width,

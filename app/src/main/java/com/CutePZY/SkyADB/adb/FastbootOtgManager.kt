@@ -3,6 +3,7 @@ package com.CutePZY.SkyADB.adb
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import com.CutePZY.SkyADB.R
+import com.CutePZY.SkyADB.data.AdbRuntime
 import com.CutePZY.SkyADB.i18n.appString
 import com.CutePZY.SkyADB.model.AdbOperationResult
 import com.CutePZY.SkyADB.model.FastbootDeviceSummary
@@ -24,6 +25,7 @@ class FastbootOtgManager {
     @Volatile private var sessionId: String? = null
 
     suspend fun connect(usbManager: UsbManager, device: UsbDevice): AdbOperationResult<String> = withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalFastbootManager.connect(usbManager, device)
         mutex.withLock {
             disconnectLocked()
             val iface = AndroidUsbInterface.findFastbootInterface(device)
@@ -57,6 +59,7 @@ class FastbootOtgManager {
     private fun currentContextCheck() { operationContext?.ensureActive() }
 
     suspend fun sendCommand(command: String): AdbOperationResult<String> = withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalFastbootManager.sendCommand(command)
         mutex.withLock {
             val conn = connection ?: return@withLock notConnected()
             operationContext = currentCoroutineContext()
@@ -87,6 +90,7 @@ class FastbootOtgManager {
     }
 
     suspend fun readSummary(): AdbOperationResult<FastbootDeviceSummary> = withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalFastbootManager.readSummary()
         mutex.withLock {
             val conn = connection ?: return@withLock notConnected()
             operationContext = currentCoroutineContext()
@@ -109,6 +113,7 @@ class FastbootOtgManager {
         action: String, partition: String, stream: FileInputStream, size: Long, maxChunkSize: Long?,
         expectedSession: String, onProgress: (Long, Long) -> Unit,
     ): AdbOperationResult<String> = withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalFastbootManager.image(action, partition, stream, size, maxChunkSize, expectedSession, onProgress)
         mutex.withLock {
             val conn = connection ?: return@withLock notConnected()
             if (sessionId != expectedSession) return@withLock AdbOperationResult.Failure(
@@ -146,6 +151,7 @@ class FastbootOtgManager {
     }
 
     suspend fun pull(action: String, partition: String, file: File, expectedSession: String, onProgress: (Long, Long) -> Unit): AdbOperationResult<String> = withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) return@withContext OriginalFastbootManager.pull(action, partition, file, expectedSession, onProgress)
         mutex.withLock {
             val conn = connection ?: return@withLock notConnected()
             if (sessionId != expectedSession) return@withLock AdbOperationResult.Failure(
@@ -177,8 +183,16 @@ class FastbootOtgManager {
     }
 
     private fun notConnected() = AdbOperationResult.Failure(appString(R.string.fastboot_not_connected), appString(R.string.fastboot_connect_via_usb_otg_suggestion))
-    suspend fun disconnect() = withContext(Dispatchers.IO) { mutex.withLock { disconnectLocked() } }
+    suspend fun disconnect() = withContext(Dispatchers.IO) {
+        if (AdbRuntime.isOriginal) {
+            OriginalFastbootManager.disconnect()
+            return@withContext
+        }
+        mutex.withLock { disconnectLocked() }
+    }
     private fun disconnectLocked() { runCatching { connection?.close() }; connection = null; channel = null; activeDeviceName = null; sessionId = null }
-    fun currentDeviceName(): String? = activeDeviceName
-    fun currentSessionId(): String? = sessionId
+    fun currentDeviceName(): String? =
+        if (AdbRuntime.isOriginal) OriginalFastbootManager.currentDeviceName() else activeDeviceName
+    fun currentSessionId(): String? =
+        if (AdbRuntime.isOriginal) OriginalFastbootManager.currentSessionId() else sessionId
 }

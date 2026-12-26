@@ -72,7 +72,7 @@ class ScrcpyRepository(
                         val created =
                             ScrcpySession.start(
                                 context = context,
-                                kadb = kadb,
+                                transport = kadb,
                                 surface = surface,
                                 options = options,
                                 audioEnabled = effectiveAudioEnabled,

@@ -116,6 +116,7 @@ jobs:
             echo "tag=${TAG}"
             echo "version=${VERSION}"
             echo "version_code=${VERSION_CODE}"
+            echo "apk_stem=SkyADB-${VERSION_BASE}${SUFFIX}-${CHANNEL}"
             echo "apk_name=SkyADB-${VERSION_BASE}${SUFFIX}-${CHANNEL}.apk"
           } >> "${GITHUB_OUTPUT}"
 
@@ -128,9 +129,12 @@ jobs:
       - name: 配置 Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: 安装 Android SDK 组件
+      - name: 安装 Android SDK 组件与内嵌工具构建依赖
         run: |
-          sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y patchelf
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "cmake;3.22.1" "ndk;27.2.12479018"
 
       - name: 配置 Gradle
         uses: gradle/actions/setup-gradle@v6
@@ -166,15 +170,45 @@ jobs:
       - name: 运行 Android Lint
         run: bash ./gradlew lintRelease
 
-      - name: 构建 Release APK
+      - name: 构建通用包与四个 ABI 的 Release APK
         env:
           VERSION_NAME: ${{ steps.version.outputs.version }}
           VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          APK_STEM: ${{ steps.version.outputs.apk_stem }}
+          APK_NAME: ${{ steps.version.outputs.apk_name }}
           SIGNING_STORE_FILE: ${{ runner.temp }}/signing/release.jks
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: bash ./gradlew assembleRelease
+        run: |
+          set -euo pipefail
+          DIST="${RUNNER_TEMP}/dist"
+          rm -rf "${DIST}"
+          mkdir -p "${DIST}"
+          collect_apk() {
+            local target="$1"
+            local src
+            src="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -n 1)"
+            if [[ -z "${src}" || ! -f "${src}" ]]; then
+              echo "未找到 Release APK 产物：${target}" >&2
+              exit 1
+            fi
+            cp "${src}" "${DIST}/${target}"
+          }
+          for abi in arm64-v8a armeabi-v7a x86_64 x86; do
+            echo "::group::构建 ABI 包 ${abi}"
+            rm -rf app/build/outputs/apk/release
+            bash ./gradlew assembleRelease -PskyAbi="${abi}" --console=plain
+            collect_apk "${APK_STEM}-${abi}.apk"
+            echo "::endgroup::"
+          done
+          echo "::group::构建通用包"
+          rm -rf app/build/outputs/apk/release
+          bash ./gradlew assembleRelease --console=plain
+          collect_apk "${APK_NAME}"
+          echo "::endgroup::"
+          (cd "${DIST}" && for apk in *.apk; do sha256sum "${apk}" > "${apk}.sha256"; done)
+          ls -lh "${DIST}"
 
       - name: 上传测试与 Lint 报告
         if: always()
@@ -194,17 +228,14 @@ jobs:
           APK_NAME: ${{ steps.version.outputs.apk_name }}
         run: |
           set -euo pipefail
-          APK_SRC="$(find app/build/outputs/apk/release -name '*.apk' | head -n 1)"
-          if [[ -z "${APK_SRC}" ]]; then
-            echo "未找到 Release APK 产物。" >&2
+          DIST="${RUNNER_TEMP}/dist"
+          shopt -s nullglob
+          APKS=("${DIST}"/*.apk)
+          CHECKSUMS=("${DIST}"/*.sha256)
+          if [[ ${#APKS[@]} -eq 0 || ${#APKS[@]} -ne ${#CHECKSUMS[@]} ]]; then
+            echo "Release APK 或校验文件不完整。" >&2
             exit 1
           fi
-
-          OUT_DIR="$(mktemp -d)"
-          APK="${OUT_DIR}/${APK_NAME}"
-          cp "${APK_SRC}" "${APK}"
-          (cd "${OUT_DIR}" && sha256sum "${APK_NAME}" > "${APK_NAME}.sha256")
-          SHA256="$(cut -d ' ' -f 1 "${APK}.sha256")"
 
           PREV_TAG="$(git tag --list 'v*' --sort=-v:refname | grep -Fx -v "${TAG}" | head -n 1 || true)"
           if [[ -n "${PREV_TAG}" ]]; then
@@ -223,19 +254,25 @@ jobs:
             CHANGELOG="- 本次发布未检测到新的提交记录。"
           fi
 
-          NOTES="${OUT_DIR}/notes.md"
+          NOTES="${DIST}/notes.md"
           {
             echo "## ${NOTES_TITLE}"
             echo
             echo "${CHANGELOG}"
             echo
+            echo "### 下载文件"
+            echo
+            echo "- \`${APK_NAME}\`：通用包（包含 arm64-v8a、armeabi-v7a、x86_64、x86 四个 ABI，体积较大）。"
+            echo "- \`SkyADB-<版本>-<渠道>-arm64-v8a.apk\`、\`-armeabi-v7a.apk\`、\`-x86_64.apk\`、\`-x86.apk\`：按设备 ABI 精简的安装包。"
+            echo "- 应用内更新会按设备 ABI 自动选择对应安装包；没有匹配项时回退通用包。"
+            echo
             echo "### 文件校验"
             echo
             echo '```'
-            echo "${SHA256}  ${APK_NAME}"
+            (cd "${DIST}" && for apk in *.apk; do sha256sum "${apk}"; done)
             echo '```'
             echo
-            echo "下载后可用 \`sha256sum -c ${APK_NAME}.sha256\` 核对。"
+            echo "下载后可在文件所在目录执行 \`sha256sum -c <APK 文件名>.sha256\` 核对。"
           } > "${NOTES}"
 
           FLAGS=()
@@ -248,9 +285,9 @@ jobs:
               --title "SkyADB ${TAG}" \
               --notes-file "${NOTES}" \
               ${FLAGS[@]+"${FLAGS[@]}"}
-            gh release upload "${TAG}" "${APK}" "${APK}.sha256" --clobber
+            gh release upload "${TAG}" "${APKS[@]}" "${CHECKSUMS[@]}" --clobber
           else
-            gh release create "${TAG}" "${APK}" "${APK}.sha256" \
+            gh release create "${TAG}" "${APKS[@]}" "${CHECKSUMS[@]}" \
               --title "SkyADB ${TAG}" \
               --notes-file "${NOTES}" \
               ${FLAGS[@]+"${FLAGS[@]}"}
@@ -261,7 +298,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: apk-${{ steps.version.outputs.tag }}
-          path: app/build/outputs/apk/release/*.apk
+          path: |
+            ${{ runner.temp }}/dist/*.apk
+            ${{ runner.temp }}/dist/*.sha256
           if-no-files-found: ignore
 
       - name: 清理临时签名材料

@@ -2,8 +2,6 @@ package com.CutePZY.SkyADB.scrcpy
 
 import android.content.Context
 import android.view.Surface
-import com.flyfishxu.kadb.Kadb
-import com.flyfishxu.kadb.stream.AdbStream
 import com.CutePZY.SkyADB.R
 import com.CutePZY.SkyADB.i18n.appString
 import java.io.EOFException
@@ -22,9 +20,9 @@ import kotlinx.coroutines.withContext
 
 class ScrcpySession
 private constructor(
-    private val serverStream: AdbStream,
-    private val controlStream: AdbStream,
-    private val pendingAudioStream: AdbStream?,
+    private val serverStream: MirrorStream,
+    private val controlStream: MirrorStream,
+    private val pendingAudioStream: MirrorStream?,
     val controlClient: ScrcpyControlClient,
     private val decoder: ScrcpyVideoDecoder,
     private val scope: CoroutineScope,
@@ -122,7 +120,7 @@ private constructor(
 
         suspend fun start(
             context: Context,
-            kadb: Kadb,
+            transport: MirrorTransport,
             surface: Surface,
             options: ScrcpyOptions = ScrcpyOptions(),
             audioEnabled: Boolean,
@@ -136,7 +134,7 @@ private constructor(
                 val logs = ArrayDeque<String>()
                 val scid = generateScid()
                 // 每个会话使用独立 JAR 路径，双摄并发时互不覆盖。
-                val serverPath = serverManager.pushServer(kadb, scid)
+                val serverPath = serverManager.pushServer(transport, scid)
                 val socketName = "scrcpy_${ScrcpyConstants.formatScid(scid)}"
                 val serverCommand =
                     if (cameraOptions != null) {
@@ -144,21 +142,21 @@ private constructor(
                     } else {
                         serverManager.buildStartCommand(scid, options, audioEnabled, serverPath)
                     }
-                val opened = mutableListOf<AdbStream>()
+                val opened = mutableListOf<MirrorStream>()
                 var transferred = false
                 try {
                     val serverStream =
-                        kadb.open("shell:$serverCommand 2>&1").also { opened += it }
+                        transport.open("shell:$serverCommand 2>&1").also { opened += it }
 
                     // 官方顺序：video → audio → control；dummy byte 仅第一路。
                     val videoStream =
-                        openLocalAbstractWithRetry(kadb, socketName, expectDummyByte = true).also {
+                        openLocalAbstractWithRetry(transport, socketName, expectDummyByte = true).also {
                             opened += it
                         }
                     val audioStream =
                         if (audioEnabled) {
                             openLocalAbstractWithRetry(
-                                    kadb,
+                                    transport,
                                     socketName,
                                     expectDummyByte = false,
                                 )
@@ -167,7 +165,7 @@ private constructor(
                             null
                         }
                     val controlStream =
-                        openLocalAbstractWithRetry(kadb, socketName, expectDummyByte = false).also {
+                        openLocalAbstractWithRetry(transport, socketName, expectDummyByte = false).also {
                             opened += it
                         }
 
@@ -209,15 +207,15 @@ private constructor(
         }
 
         private suspend fun openLocalAbstractWithRetry(
-            kadb: Kadb,
+            transport: MirrorTransport,
             socketName: String,
             expectDummyByte: Boolean,
-        ): AdbStream {
+        ): MirrorStream {
             var lastError: Throwable? = null
             repeat(ScrcpyConstants.ConnectRetryCount) {
-                var pending: AdbStream? = null
+                var pending: MirrorStream? = null
                 try {
-                    val stream = kadb.open("localabstract:$socketName")
+                    val stream = transport.open("localabstract:$socketName")
                     pending = stream
                     if (expectDummyByte) {
                         val dummy = stream.source.readByte().toInt()
@@ -237,7 +235,7 @@ private constructor(
             )
         }
 
-        private fun skipDeviceName(stream: AdbStream) {
+        private fun skipDeviceName(stream: MirrorStream) {
             stream.source.skip(ScrcpyProtocol.DeviceNameLength.toLong())
         }
     }

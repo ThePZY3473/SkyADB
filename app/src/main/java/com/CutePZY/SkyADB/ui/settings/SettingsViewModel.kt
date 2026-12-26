@@ -9,7 +9,15 @@ import android.provider.Settings
 import com.CutePZY.SkyADB.AppServices
 import com.CutePZY.SkyADB.BuildConfig
 import com.CutePZY.SkyADB.R
+import com.CutePZY.SkyADB.data.AdbImplementation
+import com.CutePZY.SkyADB.data.AdbRuntime
+import com.CutePZY.SkyADB.data.AdbServerPortMax
+import com.CutePZY.SkyADB.data.AdbServerPortMin
 import com.CutePZY.SkyADB.data.AppSettingsStore
+import com.CutePZY.SkyADB.data.DefaultAdbServerPort
+import com.CutePZY.SkyADB.adb.AdbServerManager
+import com.CutePZY.SkyADB.model.AdbOperationResult
+import android.os.Build
 import com.CutePZY.SkyADB.data.RecentDeviceStore
 import com.CutePZY.SkyADB.data.ThemeMode
 import com.CutePZY.SkyADB.data.UiStyle
@@ -24,6 +32,8 @@ import com.CutePZY.SkyADB.validation.NetworkInputValidator
 import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -63,6 +73,9 @@ data class SettingsUiState(
     val cameraFpsError: String? = null,
     val cameraBitrateError: String? = null,
     val statusRefreshIntervalError: String? = null,
+    val adbImplementation: AdbImplementation = AdbImplementation.Kadb,
+    val adbServerPort: String = DefaultAdbServerPort.toString(),
+    val adbServerPortError: String? = null,
     val githubMirror: String = "",
     val githubMirrorError: String? = null,
     val mirrorWebTemplate: String = GitHubMirror.DefaultWebTemplate,
@@ -79,6 +92,8 @@ class SettingsViewModel(
     private val state = MutableStateFlow(SettingsUiState())
     val uiState: StateFlow<SettingsUiState> = state.asStateFlow()
     private var defaultScanRangeSaved = false
+    private var adbServerPortJob: Job? = null
+    private var adbImplementationJob: Job? = null
     private val httpClient = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(10, TimeUnit.SECONDS)
@@ -105,6 +120,8 @@ class SettingsViewModel(
                     cameraFps = settings.cameraFps.toString(),
                     cameraBitrateMbps = settings.cameraBitrateMbps.toString(),
                     statusRefreshIntervalMs = settings.statusRefreshIntervalMs.toString(),
+                    adbImplementation = settings.adbImplementation,
+                    adbServerPort = settings.adbServerPort.toString(),
                     githubMirror = settings.githubMirror,
                     mirrorWebTemplate = settings.mirrorWebTemplate,
                     mirrorApiTemplate = settings.mirrorApiTemplate,
@@ -186,6 +203,59 @@ class SettingsViewModel(
         state.value = state.value.copy(uiStyle = uiStyle)
         viewModelScope.launch {
             settingsStore.updateUiStyle(uiStyle)
+        }
+    }
+
+    /**
+     * 切换 ADB/Fastboot 实现。旧模式的连接与外部 adb server 会先被清理，
+     * 切换完成后由用户重新连接设备（原版模式显示“未启动”，由用户手动启动 server）。
+     */
+    fun onAdbImplementationChanged(implementation: AdbImplementation) {
+        if (state.value.adbImplementation == implementation) return
+        state.value = state.value.copy(adbImplementation = implementation)
+        adbImplementationJob?.cancel()
+        adbImplementationJob = viewModelScope.launch {
+            val previous = AdbRuntime.state.value.implementation
+            withContext(Dispatchers.IO) {
+                runCatching { AppServices.adbRepository.disconnect() }
+                if (previous == AdbImplementation.OriginalAdb) {
+                    runCatching { AdbServerManager.kill(AppServices.context, AdbRuntime.serverPort) }
+                }
+            }
+            settingsStore.updateAdbImplementation(implementation)
+        }
+    }
+
+    /** adb server 端口：输入过程只校验，防抖后保存；原版模式下保存后自动重启 server。 */
+    fun onAdbServerPortChanged(value: String) {
+        val filtered = value.filter { it.isDigit() }.take(5)
+        val port = filtered.toIntOrNull()
+        val error = when {
+            filtered.isBlank() -> appString(R.string.settings_adb_server_port_required)
+            port == null || port !in AdbServerPortMin..AdbServerPortMax ->
+                appString(R.string.settings_adb_server_port_range, AdbServerPortMin, AdbServerPortMax)
+            else -> null
+        }
+        state.value = state.value.copy(adbServerPort = filtered, adbServerPortError = error)
+        adbServerPortJob?.cancel()
+        if (port == null || error != null) return
+        adbServerPortJob = viewModelScope.launch {
+            delay(700)
+            val previousPort = AdbRuntime.serverPort
+            if (previousPort == port) return@launch
+            if (AdbRuntime.state.value.implementation == AdbImplementation.OriginalAdb) {
+                // 修改端口后自动重启 server；所有连接需要重新建立。
+                val result = withContext(Dispatchers.IO) {
+                    runCatching { AppServices.adbRepository.disconnect() }
+                    AdbServerManager.restartOnPortChange(AppServices.context, port, previousPort)
+                }
+                settingsStore.updateAdbServerPort(port)
+                if (result is AdbOperationResult.Failure) {
+                    state.value = state.value.copy(adbServerPortError = result.message)
+                }
+            } else {
+                settingsStore.updateAdbServerPort(port)
+            }
         }
     }
 
@@ -408,6 +478,7 @@ class SettingsViewModel(
         if (state.value.updateDownload is UpdateDownloadStatus.Downloading) return
         state.value = state.value.copy(updateDownload = UpdateDownloadStatus.Downloading(0f))
         viewModelScope.launch {
+            var preferredAssetName: String? = null
             val apkUrl = withContext(Dispatchers.IO) {
                 val settings = settingsStore.settings.first()
                 val checkUrl = GitHubMirror.rewrite(
@@ -432,14 +503,17 @@ class SettingsViewModel(
                         if (!response.isSuccessful) error("HTTP ${response.code}")
                         val json = JSONObject(response.body.string().orEmpty())
                         val assets = json.optJSONArray("assets")
-                        val rawUrl = (0 until (assets?.length() ?: 0)).asSequence()
+                        val apkAssets = (0 until (assets?.length() ?: 0)).asSequence()
                             .map { assets!!.getJSONObject(it) }
                             .mapNotNull { obj ->
-                                obj.optString("name").takeIf { it.endsWith(".apk", ignoreCase = true) }
-                                    ?.let { obj.optString("browser_download_url") }
+                                val name = obj.optString("name")
+                                val url = obj.optString("browser_download_url")
+                                if (name.endsWith(".apk", ignoreCase = true) && url.isNotBlank()) (name to url) else null
                             }
-                            .firstOrNull()
-                            ?: fallbackApkUrl(latestVersion)
+                            .toList()
+                        val selected = selectUpdateAsset(latestVersion, apkAssets, Build.SUPPORTED_ABIS.toList())
+                        val rawUrl = selected?.second ?: fallbackApkUrl(latestVersion)
+                        selected?.first?.let { preferredAssetName = it }
                         GitHubMirror.rewrite(
                             rawUrl,
                             settings.githubMirror,
@@ -451,7 +525,7 @@ class SettingsViewModel(
             }
             val result = AppServices.downloadManager.download(
                 url = apkUrl,
-                preferredFileName = "SkyADB-$latestVersion-release.apk",
+                preferredFileName = preferredAssetName ?: defaultUpdateAssetName(latestVersion),
                 onProgress = { task ->
                     state.value = state.value.copy(
                         updateDownload = UpdateDownloadStatus.Downloading(task.progress.coerceIn(0f, 1f)),
@@ -508,9 +582,9 @@ class SettingsViewModel(
         }
     }
 
-    /** 兜底构造 GitHub Releases 的 APK 下载地址。 */
+    /** 兜底构造 GitHub Releases 的 APK 下载地址（优先通用包）。 */
     private fun fallbackApkUrl(version: String): String =
-        "https://github.com/ThePZY3473/SkyADB/releases/download/v$version/SkyADB-$version-release.apk"
+        "https://github.com/ThePZY3473/SkyADB/releases/download/v$version/${defaultUpdateAssetName(version)}"
 
     /**
      * 简单版本号比较：按 '.' 分段比较数字，candidate > current 返回 true。
@@ -645,6 +719,45 @@ sealed interface UpdateDownloadStatus {
     data class Downloading(val progress: Float) : UpdateDownloadStatus
     data class Downloaded(val localPath: String) : UpdateDownloadStatus
     data object Failed : UpdateDownloadStatus
+}
+
+/**
+ * 按 Build.SUPPORTED_ABIS 顺序从 Release assets 中挑选匹配的 ABI 包；
+ * 没有匹配的 ABI 包时回退通用包；再没有则返回任意 APK。
+ *
+ * 命名约定：SkyADB-<版本>-<渠道>[-<abi>].apk，测试版渠道为 beta。
+ */
+internal fun selectUpdateAsset(
+    latestVersion: String,
+    assets: List<Pair<String, String>>,
+    supportedAbis: List<String>,
+): Pair<String, String>? {
+    val betaBase = latestVersion.removeSuffix("-beta")
+    val isBetaVersion = latestVersion != betaBase
+    val prefixes = if (isBetaVersion) {
+        listOf("SkyADB-$betaBase-beta")
+    } else {
+        listOf("SkyADB-$latestVersion-release")
+    }
+    val apks = assets.filter { it.first.endsWith(".apk", ignoreCase = true) && it.second.isNotBlank() }
+    for (abi in supportedAbis) {
+        val match = apks.firstOrNull { (name, _) ->
+            prefixes.any { prefix -> name.equals("$prefix-$abi.apk", ignoreCase = true) }
+        }
+        if (match != null) return match
+    }
+    val universal = apks.firstOrNull { (name, _) ->
+        prefixes.any { prefix -> name.equals("$prefix.apk", ignoreCase = true) }
+    }
+    if (universal != null) return universal
+    // 兼容旧发布命名：SkyADB-<版本>-release.apk
+    return apks.firstOrNull { (name, _) -> name.equals("SkyADB-$latestVersion-release.apk", ignoreCase = true) }
+        ?: apks.firstOrNull()
+}
+
+internal fun defaultUpdateAssetName(latestVersion: String): String {
+    val betaBase = latestVersion.removeSuffix("-beta")
+    return if (latestVersion != betaBase) "SkyADB-$betaBase-beta.apk" else "SkyADB-$latestVersion-release.apk"
 }
 
 private const val UpdateCheckUrl = "https://api.github.com/repos/ThePZY3473/SkyADB/releases/latest"

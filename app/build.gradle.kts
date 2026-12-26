@@ -4,9 +4,48 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// 内置原版 adb/fastboot 的目标 ABI：-PskyAbi=<abi> 构建单 ABI 包，未指定时为包含四个 ABI 的通用包。
+val supportedSkyAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+val targetSkyAbi = providers.gradleProperty("skyAbi").orNull?.trim()?.takeIf { it.isNotEmpty() }
+val targetSkyAbis = if (targetSkyAbi != null) {
+    if (targetSkyAbi !in supportedSkyAbis) {
+        throw GradleException("不支持的 skyAbi：$targetSkyAbi（可选：${supportedSkyAbis.joinToString()}）")
+    }
+    listOf(targetSkyAbi)
+} else {
+    supportedSkyAbis
+}
+val skyAbiDirName = targetSkyAbi ?: "universal"
+val externalToolsDir = layout.buildDirectory.dir("generated/androidTools/$skyAbiDirName")
+val fetchAndroidTools = tasks.register<Exec>("fetchAndroidTools") {
+    group = "build setup"
+    description = "下载、校验并改写内嵌的原版 adb/fastboot 二进制（目标 ABI：${targetSkyAbis.joinToString()}）"
+    val script = rootProject.file("scripts/fetch_android_tools.py")
+    val lockFile = rootProject.file("scripts/android-tools.lock.json")
+    val cacheDir = providers.gradleProperty("skyToolsCache").orNull?.takeIf { it.isNotBlank() }
+        ?: File(System.getProperty("user.home"), ".cache/skyadb-android-tools").absolutePath
+    val abiArg = targetSkyAbi ?: "all"
+    inputs.file(script)
+    inputs.file(lockFile)
+    inputs.property("abiArg", abiArg)
+    outputs.dir(externalToolsDir.map { it.dir("jniLibs") })
+    outputs.dir(externalToolsDir.map { it.dir("assets") })
+    commandLine(
+        "python3",
+        script.absolutePath,
+        "--lock", lockFile.absolutePath,
+        "--abi", abiArg,
+        "--out", externalToolsDir.get().asFile.absolutePath,
+        "--cache", cacheDir,
+        "--notice-dir", externalToolsDir.get().dir("assets").asFile.absolutePath,
+    )
+}
+
 android {
     namespace = "com.CutePZY.SkyADB"
     compileSdk = 37
+    // 与 USB fd 引导 shim 的 CMake/NDK 构建保持一致；CI 会预先安装该 NDK 版本。
+    ndkVersion = "27.2.12479018"
     val ciVersionCode = providers.environmentVariable("VERSION_CODE").map { it.toInt() }.orNull
     val ciVersionName = providers.environmentVariable("VERSION_NAME").orNull
     val signingStoreFile = providers.environmentVariable("SIGNING_STORE_FILE").orNull
@@ -25,6 +64,21 @@ android {
         versionCode = ciVersionCode ?: 1000
         versionName = ciVersionName ?: "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        ndk {
+            // 通用包包含全部四个 ABI，单 ABI 包仅包含目标 ABI。
+            abiFilters += targetSkyAbis
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            // 仅用于编译 USB fd 引导库 libskyadb_usb_shim.so；
+            // 本地无 NDK 时可传 -PskyUsbShim=false 跳过。
+            if (providers.gradleProperty("skyUsbShim").orNull != "false") {
+                path = file("src/main/cpp/CMakeLists.txt")
+                version = "3.22.1"
+            }
+        }
     }
 
     signingConfigs {
@@ -73,6 +127,12 @@ android {
             excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
             merges += "META-INF/LICENSE.md"
         }
+        jniLibs {
+            // 外部 adb/fastboot 需要从只读的 nativeLibraryDir 直接执行，必须解压到磁盘。
+            useLegacyPackaging = true
+            // 已由 patchelf 处理过的 ELF 保持原样，避免 strip 影响依赖库加载。
+            keepDebugSymbols += "**/libskyadb_*.so"
+        }
     }
 
     compileOptions {
@@ -117,7 +177,18 @@ val dexAppProbe = tasks.register<JavaExec>("dexAppProbe") {
     }
 }
 android.sourceSets.getByName("main").assets.directories.add(probeAssets.get().asFile.absolutePath)
-tasks.named("preBuild").configure { dependsOn(dexAppProbe) }
+android.sourceSets.getByName("main").jniLibs.srcDir(externalToolsDir.get().dir("jniLibs").asFile.absolutePath)
+android.sourceSets.getByName("main").assets.srcDir(externalToolsDir.get().dir("assets").asFile.absolutePath)
+tasks.named("preBuild").configure {
+    dependsOn(dexAppProbe)
+    dependsOn(fetchAndroidTools)
+}
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") }.configureEach {
+    dependsOn(fetchAndroidTools)
+}
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
+    dependsOn(fetchAndroidTools)
+}
 
 dependencies {
     implementation(libs.miuix.ui)

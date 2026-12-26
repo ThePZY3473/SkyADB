@@ -49,6 +49,8 @@ data class AppSettings(
     val shellFavorites: List<String> = emptyList(),
     val adbShellHistory: List<String> = emptyList(),
     val adbShellFavorites: List<String> = emptyList(),
+    val adbImplementation: AdbImplementation = AdbImplementation.Kadb,
+    val adbServerPort: Int = DefaultAdbServerPort,
 ) {
     val mirrorCustomMaxSize: Int
         get() = parseResolutionSize(mirrorCustomResolution, MirrorDefaultMaxSize)
@@ -104,6 +106,12 @@ class AppSettingsStore(context: Context) {
                 shellFavorites = decodeList(preferences[Keys.ShellFavorites]),
                 adbShellHistory = decodeList(preferences[Keys.AdbShellHistory]),
                 adbShellFavorites = decodeList(preferences[Keys.AdbShellFavorites]),
+                adbImplementation = AdbImplementation.entries.firstOrNull {
+                    it.name == preferences[Keys.AdbImplementation]
+                } ?: AdbImplementation.Kadb,
+                adbServerPort = (preferences[Keys.AdbServerPort] ?: DefaultAdbServerPort)
+                    .takeIf { it in AdbServerPortMin..AdbServerPortMax }
+                    ?: DefaultAdbServerPort,
             )
         }
 
@@ -239,6 +247,19 @@ class AppSettingsStore(context: Context) {
         }
     }
 
+    suspend fun updateAdbImplementation(implementation: AdbImplementation) {
+        dataStore.edit { preferences ->
+            preferences[Keys.AdbImplementation] = implementation.name
+        }
+    }
+
+    suspend fun updateAdbServerPort(port: Int) {
+        if (port !in AdbServerPortMin..AdbServerPortMax) return
+        dataStore.edit { preferences ->
+            preferences[Keys.AdbServerPort] = port
+        }
+    }
+
     private fun encodeList(items: List<String>): String = items.joinToString(ListSeparator)
 
     private fun decodeList(raw: String?): List<String> =
@@ -270,5 +291,7 @@ class AppSettingsStore(context: Context) {
         val ShellFavorites = stringPreferencesKey("shell_favorites")
         val AdbShellHistory = stringPreferencesKey("adb_shell_history")
         val AdbShellFavorites = stringPreferencesKey("adb_shell_favorites")
+        val AdbImplementation = stringPreferencesKey("adb_implementation")
+        val AdbServerPort = intPreferencesKey("adb_server_port")
     }
 }

@@ -15,6 +15,12 @@ class AgentSessions(private val primary: KadbManager) {
     private val devices = linkedMapOf<String, Device>()
 
     suspend fun connect(id: String, host: String, port: Int): AdbOperationResult<Device> = mutex.withLock {
+        if (com.CutePZY.SkyADB.data.AdbRuntime.isOriginal) {
+            return@withLock AdbOperationResult.Failure(
+                message = "External adb mode supports only the active ADB device",
+                suggestion = "Disconnect the current device, then use adb_connect to connect another device.",
+            )
+        }
         require(id.matches(Regex("[A-Za-z0-9_-]{1,32}")) && id !in setOf("active", "app", "authorized")) { "Invalid or reserved device ID" }
         require(host.isNotBlank() && host.length <= 255 && port in 1..65535) { "Invalid ADB endpoint" }
         val endpoint = "$host:$port"

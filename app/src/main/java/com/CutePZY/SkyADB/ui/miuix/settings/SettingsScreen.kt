@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.CutePZY.SkyADB.R
+import com.CutePZY.SkyADB.data.AdbImplementation
 import com.CutePZY.SkyADB.data.ThemeMode
 import com.CutePZY.SkyADB.data.UiStyle
 import com.CutePZY.SkyADB.i18n.AppLanguage
@@ -57,6 +58,7 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Clear
@@ -75,6 +77,7 @@ import top.yukonga.miuix.kmp.icon.extended.Tune
 import top.yukonga.miuix.kmp.icon.extended.Update
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.window.WindowDialog
 
 @Composable
 fun SettingsScreen(
@@ -104,6 +107,8 @@ fun SettingsScreen(
         onCameraFpsChanged = viewModel::onCameraFpsChanged,
         onCameraBitrateMbpsChanged = viewModel::onCameraBitrateMbpsChanged,
         onStatusRefreshIntervalChanged = viewModel::onStatusRefreshIntervalChanged,
+        onAdbImplementationChanged = viewModel::onAdbImplementationChanged,
+        onAdbServerPortChanged = viewModel::onAdbServerPortChanged,
         onLanguageSelected = viewModel::onLanguageSelected,
         onClearRecentDevicesClicked = viewModel::onClearRecentDevicesClicked,
         onDiagnosticsClick = onDiagnosticsClick,
@@ -137,6 +142,8 @@ private fun MiuixSettingsContent(
     onCameraFpsChanged: (String) -> Unit,
     onCameraBitrateMbpsChanged: (String) -> Unit,
     onStatusRefreshIntervalChanged: (String) -> Unit,
+    onAdbImplementationChanged: (AdbImplementation) -> Unit,
+    onAdbServerPortChanged: (String) -> Unit,
     onLanguageSelected: (AppLanguage) -> Unit,
     onClearRecentDevicesClicked: () -> Unit,
     onDiagnosticsClick: () -> Unit,
@@ -154,6 +161,7 @@ private fun MiuixSettingsContent(
     val configuration = LocalConfiguration.current
     var currentLanguage by remember(configuration) { mutableStateOf(AppLanguage.current()) }
     var advancedMirrorExpanded by rememberSaveable { mutableStateOf(false) }
+    var pendingAdbImplementation by remember { mutableStateOf<AdbImplementation?>(null) }
     val currentVersionLabel = stringResource(R.string.settings_update_current_version, uiState.currentVersion)
     val updateStatusText = when (val status = uiState.updateStatus) {
         UpdateCheckStatus.Idle -> currentVersionLabel
@@ -182,6 +190,54 @@ private fun MiuixSettingsContent(
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            item {
+                SettingCard {
+                    SettingHeader(
+                        icon = MiuixIcons.Settings,
+                        title = stringResource(R.string.settings_adb_implementation_title),
+                        description = stringResource(R.string.settings_adb_implementation_desc),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_adb_original_switch_title),
+                                style = MiuixTheme.textStyles.body1,
+                            )
+                            MiuixHintText(stringResource(R.string.settings_adb_original_switch_desc))
+                        }
+                        Switch(
+                            checked = uiState.adbImplementation == AdbImplementation.OriginalAdb,
+                            onCheckedChange = { checked ->
+                                val target = if (checked) {
+                                    AdbImplementation.OriginalAdb
+                                } else {
+                                    AdbImplementation.Kadb
+                                }
+                                if (target != uiState.adbImplementation) pendingAdbImplementation = target
+                            },
+                        )
+                    }
+                    if (uiState.adbImplementation == AdbImplementation.OriginalAdb) {
+                        SettingHeader(
+                            icon = MiuixIcons.Link,
+                            title = stringResource(R.string.settings_adb_server_port_title),
+                            description = stringResource(R.string.settings_adb_server_port_desc),
+                        )
+                        SettingTextField(
+                            value = uiState.adbServerPort,
+                            onValueChange = onAdbServerPortChanged,
+                            error = uiState.adbServerPortError,
+                            suffix = stringResource(R.string.unit_port),
+                            keyboardType = KeyboardType.Number,
+                        )
+                    }
+                }
+            }
+
             item {
                 SettingCard {
                     SettingHeader(
@@ -535,6 +591,40 @@ private fun MiuixSettingsContent(
                             ).show()
                         },
                     )
+                }
+            }
+        }
+
+        pendingAdbImplementation?.let { target ->
+            WindowDialog(
+                show = true,
+                onDismissRequest = { pendingAdbImplementation = null },
+                title = stringResource(R.string.settings_adb_switch_confirm_title),
+                summary = stringResource(
+                    if (target == AdbImplementation.OriginalAdb) {
+                        R.string.settings_adb_switch_confirm_message_to_original
+                    } else {
+                        R.string.settings_adb_switch_confirm_message_to_kadb
+                    },
+                ),
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { pendingAdbImplementation = null },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                    Button(
+                        onClick = {
+                            pendingAdbImplementation = null
+                            onAdbImplementationChanged(target)
+                        },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColorsPrimary(),
+                    ) {
+                        Text(stringResource(R.string.settings_adb_switch_confirm_action))
+                    }
                 }
             }
         }
