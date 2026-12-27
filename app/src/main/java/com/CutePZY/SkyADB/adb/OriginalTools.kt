@@ -1,6 +1,8 @@
 package com.CutePZY.SkyADB.adb
 
 import android.content.Context
+import android.os.Build
+import androidx.annotation.RequiresApi
 import com.CutePZY.SkyADB.R
 import com.CutePZY.SkyADB.i18n.appString
 import java.io.File
@@ -11,6 +13,64 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
+
+/**
+ * 等待子进程结束，兼容 Android 7（API 24/25）。
+ *
+ * 带超时的 `Process.waitFor(long, TimeUnit)` 从 Android 8.0（API 26）才提供，
+ * 在 Android 7 上直接调用会抛 `NoSuchMethodError` 导致崩溃；
+ * 旧系统改为轮询 `exitValue()` 实现超时等待。
+ */
+internal fun Process.waitForCompat(timeoutMillis: Long, timeUnit: TimeUnit): Boolean {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        return waitForApi26(timeoutMillis, timeUnit)
+    }
+    val deadline = System.nanoTime() + timeUnit.toNanos(timeoutMillis.coerceAtLeast(0L))
+    while (true) {
+        if (!isAliveCompat()) return true
+        if (System.nanoTime() - deadline >= 0L) return false
+        try {
+            Thread.sleep(25L)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            return !isAliveCompat()
+        }
+    }
+}
+
+/** 判断子进程是否仍在运行，兼容 Android 7（API 24/25，没有 `Process.isAlive()`）。 */
+internal fun Process.isAliveCompat(): Boolean {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        return isAliveApi26()
+    }
+    return try {
+        exitValue()
+        false
+    } catch (_: IllegalThreadStateException) {
+        true
+    }
+}
+
+/** 强制结束子进程，兼容 Android 7（API 24/25）；旧系统没有 `destroyForcibly()`，退回 `destroy()`。 */
+internal fun Process.destroyForciblyCompat() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        destroyForciblyApi26()
+    } else {
+        destroy()
+    }
+}
+
+@RequiresApi(Build.VERSION_CODES.O)
+private fun Process.waitForApi26(timeoutMillis: Long, timeUnit: TimeUnit): Boolean =
+    waitFor(timeoutMillis.coerceAtLeast(0L), timeUnit)
+
+@RequiresApi(Build.VERSION_CODES.O)
+private fun Process.isAliveApi26(): Boolean = isAlive
+
+@RequiresApi(Build.VERSION_CODES.O)
+private fun Process.destroyForciblyApi26() {
+    destroyForcibly()
+}
 
 /** 外部命令执行结果（合并编码后的标准输出与标准错误）。 */
 internal data class ProcessOutput(
@@ -176,7 +236,7 @@ internal object OriginalTools {
                 System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(it.coerceAtLeast(1))
             }
             while (true) {
-                if (process.waitFor(50, TimeUnit.MILLISECONDS)) break
+                if (process.waitForCompat(50, TimeUnit.MILLISECONDS)) break
                 currentCoroutineContext().ensureActive()
                 if (deadlineNanos != null && System.nanoTime() >= deadlineNanos) {
                     timedOut = true
@@ -196,7 +256,7 @@ internal object OriginalTools {
                 )
             }
         } finally {
-            if (process.isAlive) destroyProcess(process)
+            if (process.isAliveCompat()) destroyProcess(process)
             runCatching { process.inputStream.close() }
             runCatching { process.errorStream.close() }
         }
@@ -204,10 +264,10 @@ internal object OriginalTools {
 
     private fun destroyProcess(process: Process) {
         runCatching { process.destroy() }
-        runCatching { process.waitFor(500, TimeUnit.MILLISECONDS) }
-        if (process.isAlive) {
-            runCatching { process.destroyForcibly() }
-            runCatching { process.waitFor(200, TimeUnit.MILLISECONDS) }
+        runCatching { process.waitForCompat(500, TimeUnit.MILLISECONDS) }
+        if (process.isAliveCompat()) {
+            runCatching { process.destroyForciblyCompat() }
+            runCatching { process.waitForCompat(200, TimeUnit.MILLISECONDS) }
         }
     }
 
@@ -270,11 +330,11 @@ internal object OriginalTools {
                 process.waitFor()
                 true
             } else {
-                process.waitFor(timeoutMillis.coerceAtLeast(1), TimeUnit.MILLISECONDS)
+                process.waitForCompat(timeoutMillis.coerceAtLeast(1), TimeUnit.MILLISECONDS)
             }
             if (!finished) {
                 process.destroy()
-                runCatching { process.waitFor(500, TimeUnit.MILLISECONDS) }
+                runCatching { process.waitForCompat(500, TimeUnit.MILLISECONDS) }
                 outThread.join(300)
                 errThread.join(300)
                 ProcessOutput(-1, synchronized(stdout) { stdout.toString() }, synchronized(stderr) { stderr.toString() }, timedOut = true)
@@ -284,7 +344,7 @@ internal object OriginalTools {
                 ProcessOutput(process.exitValue(), synchronized(stdout) { stdout.toString() }, synchronized(stderr) { stderr.toString() })
             }
         } finally {
-            if (process.isAlive) destroyProcess(process)
+            if (process.isAliveCompat()) destroyProcess(process)
         }
     }
 }

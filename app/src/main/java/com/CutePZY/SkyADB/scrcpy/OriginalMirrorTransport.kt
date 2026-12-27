@@ -4,6 +4,9 @@ import android.content.Context
 import com.CutePZY.SkyADB.R
 import com.CutePZY.SkyADB.adb.OriginalAdbManager
 import com.CutePZY.SkyADB.adb.OriginalTools
+import com.CutePZY.SkyADB.adb.destroyForciblyCompat
+import com.CutePZY.SkyADB.adb.isAliveCompat
+import com.CutePZY.SkyADB.adb.waitForCompat
 import com.CutePZY.SkyADB.data.AdbRuntime
 import com.CutePZY.SkyADB.i18n.appString
 import java.io.File
@@ -49,13 +52,13 @@ internal class OriginalMirrorTransport(
         val process = startProcess(args, mergeError = true)
         return try {
             val output = process.inputStream.bufferedReader().use { it.readText() }
-            if (!process.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
-                process.destroyForcibly()
+            if (!process.waitForCompat(timeoutSeconds, TimeUnit.SECONDS)) {
+                process.destroyForciblyCompat()
                 return 124 to output.trim()
             }
             process.exitValue() to output.trim()
         } finally {
-            if (process.isAlive) process.destroy()
+            if (process.isAliveCompat()) process.destroy()
         }
     }
 
