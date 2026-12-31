@@ -6,6 +6,8 @@ import android.hardware.usb.UsbDeviceConnection
 import android.hardware.usb.UsbManager
 import android.net.LocalServerSocket
 import android.net.LocalSocket
+import android.net.LocalSocketAddress
+import android.util.Log
 import com.CutePZY.SkyADB.R
 import com.CutePZY.SkyADB.i18n.appString
 import com.CutePZY.SkyADB.model.AdbOperationResult
@@ -23,6 +25,7 @@ import kotlin.concurrent.thread
  * libusb 包装逻辑直接使用，从而在非 root 设备上使用外部 adb/fastboot。
  */
 internal object UsbFdBroker {
+    private const val Tag = "SkyAdbUsbFd"
     private const val ShimLibraryName = "libskyadb_usb_shim.so"
 
     @Volatile private var server: LocalServerSocket? = null
@@ -30,6 +33,13 @@ internal object UsbFdBroker {
     @Volatile private var socketFile: File? = null
     private val running = AtomicBoolean(false)
     private var acceptThread: Thread? = null
+
+    // JNI 发送 fd 不依赖反射与隐藏 API；加载失败时回退到旧的反射实现。
+    private val nativeLoaded: Boolean by lazy {
+        runCatching { System.loadLibrary("skyadb_usb_shim") }
+            .onFailure { Log.w(Tag, "load usb fd shim for native fd sending failed", it) }
+            .isSuccess
+    }
 
     fun isShimAvailable(context: Context): Boolean =
         File(context.applicationInfo.nativeLibraryDir, ShimLibraryName).isFile
@@ -52,7 +62,8 @@ internal object UsbFdBroker {
         stop()
         val opened = try {
             usbManager.openDevice(device)
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            Log.w(Tag, "open usb device failed: ${device.deviceName}", error)
             null
         } ?: return AdbOperationResult.Failure(
             message = appString(R.string.usb_cannot_open_device),
@@ -63,10 +74,12 @@ internal object UsbFdBroker {
             delete()
         }
         val localServer = try {
-            // LocalServerSocket(String) 使用抽象命名空间的 Unix 域套接字；
-            // 以 "@" 开头明确指定抽象名称，C shim 会去掉 "@" 后按抽象命名空间连接。
-            LocalServerSocket("@${path.absolutePath}")
+            // 使用文件系统命名空间的 Unix 域套接字：套接字文件位于应用私有目录，
+            // 由目录权限限制其他应用访问，子进程（同 uid）按路径直接 connect。
+            val address = LocalSocketAddress(path.absolutePath, LocalSocketAddress.Namespace.FILESYSTEM)
+            LocalServerSocket(address)
         } catch (error: Exception) {
+            Log.w(Tag, "create usb fd broker socket failed: ${path.absolutePath}", error)
             opened.close()
             return AdbOperationResult.Failure(
                 message = appString(R.string.usb_cannot_open_device),
@@ -82,7 +95,8 @@ internal object UsbFdBroker {
             while (running.get()) {
                 val client: LocalSocket = try {
                     localServer.accept()
-                } catch (_: Exception) {
+                } catch (error: Exception) {
+                    if (running.get()) Log.w(Tag, "accept usb fd client failed", error)
                     break
                 }
                 sendFd(client, opened)
@@ -94,11 +108,39 @@ internal object UsbFdBroker {
 
     private fun sendFd(client: LocalSocket, connection: UsbDeviceConnection) {
         try {
-            // LocalSocket#setFileDescriptorsForSend 是 Android 框架隐藏 API，
-            // 发送端在 close/flush 时通过 SCM_RIGHTS 把 fd 传给对端。
-            // UsbDeviceConnection#getFileDescriptor 返回原始 int fd，需包装成 FileDescriptor。
+            // UsbDeviceConnection#getFileDescriptor 返回原始 int fd。
             val rawFd = connection.fileDescriptor
-            if (rawFd < 0) return
+            if (rawFd < 0) {
+                Log.w(Tag, "usb device fd is invalid: $rawFd")
+                return
+            }
+            val sent = sendFdNative(client, rawFd) || sendFdByReflection(client, rawFd)
+            if (!sent) {
+                Log.w(Tag, "failed to send usb fd to adb/fastboot client")
+            }
+        } catch (error: Throwable) {
+            Log.w(Tag, "send usb fd failed", error)
+        } finally {
+            runCatching { client.close() }
+        }
+    }
+
+    private fun sendFdNative(client: LocalSocket, rawFd: Int): Boolean {
+        if (!nativeLoaded) return false
+        return try {
+            // native 实现直接对 LocalSocket 的 fd 调用 sendmsg(SCM_RIGHTS)，
+            // 不通过反射调用 setFileDescriptorsForSend 等隐藏 API。
+            trySendFdNative(client.fileDescriptor, rawFd)
+        } catch (error: Throwable) {
+            Log.w(Tag, "native usb fd send failed, falling back to reflection", error)
+            false
+        }
+    }
+
+    private fun sendFdByReflection(client: LocalSocket, rawFd: Int): Boolean {
+        return try {
+            // 兼容旧实现：LocalSocket#setFileDescriptorsForSend 是 Android 框架隐藏 API，
+            // 发送端在 close/flush 时通过 SCM_RIGHTS 把 fd 传给对端。
             val descriptor = FileDescriptor()
             val fdField = FileDescriptor::class.java.getDeclaredField("descriptor").apply { isAccessible = true }
             fdField.setInt(descriptor, rawFd)
@@ -109,12 +151,14 @@ internal object UsbFdBroker {
             method.invoke(client, arrayOf(descriptor))
             client.outputStream.write(1)
             client.outputStream.flush()
-        } catch (_: Throwable) {
-            // 单个客户端传递失败不影响后续 adb client 进程重试。
-        } finally {
-            runCatching { client.close() }
+            true
+        } catch (error: Throwable) {
+            Log.w(Tag, "reflection usb fd send failed", error)
+            false
         }
     }
+
+    private external fun trySendFdNative(socketFd: FileDescriptor, usbFd: Int): Boolean
 
     fun stop() {
         running.set(false)

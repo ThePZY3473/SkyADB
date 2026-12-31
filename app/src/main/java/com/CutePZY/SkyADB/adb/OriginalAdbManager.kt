@@ -151,12 +151,14 @@ internal object OriginalAdbManager {
                 return@withLock started as AdbOperationResult.Failure
             }
             try {
-                // 先确保 server 已用带 shim 的环境启动；新启动的 server 才会加载 USB shim。
-                runCatching { adb(listOf("kill-server"), timeoutMillis = 8_000) }
+                // 先确保旧 server 已退出，再用带 shim 的环境启动新 server；否则新 client 会复用
+                // 没有继承 USB fd 的旧 server，导致 USB 设备始终无法被发现。
+                val shimEnv = UsbFdBroker.shimEnv(AppServices.context)
+                stopAdbServerForUsb(shimEnv)
                 val deadline = System.currentTimeMillis() + maxOf(connectTimeoutMillis, 15_000).toLong() + 30_000
                 var found: String? = null
                 while (System.currentTimeMillis() < deadline) {
-                    val devices = adb(listOf("devices"), timeoutMillis = 15_000, extraEnv = UsbFdBroker.shimEnv(AppServices.context))
+                    val devices = adb(listOf("devices"), timeoutMillis = 15_000, extraEnv = shimEnv)
                     val candidate = parseUsbSerial(devices.stdout)
                     if (candidate != null) {
                         found = candidate
@@ -193,6 +195,27 @@ internal object OriginalAdbManager {
                 )
             }
         }
+    }
+
+    /** 确保旧的 adb server 已退出；仅 kill-server 返回 0 时端口仍可能短暂占用。 */
+    private suspend fun stopAdbServerForUsb(shimEnv: Map<String, String>) {
+        repeat(3) {
+            runCatching { adb(listOf("kill-server"), timeoutMillis = 8_000, extraEnv = shimEnv) }
+            val deadline = System.currentTimeMillis() + 2_500
+            while (System.currentTimeMillis() < deadline && isAdbServerPortOpen()) {
+                Thread.sleep(100)
+            }
+            if (!isAdbServerPortOpen()) return
+        }
+    }
+
+    private fun isAdbServerPortOpen(): Boolean = try {
+        java.net.Socket().use { socket ->
+            socket.connect(java.net.InetSocketAddress("127.0.0.1", AdbRuntime.serverPort), 200)
+            true
+        }
+    } catch (_: Exception) {
+        false
     }
 
     private fun parseUsbSerial(output: String): String? {
