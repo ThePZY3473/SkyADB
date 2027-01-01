@@ -35,6 +35,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import okio.sink
 import okio.source
 
 enum class AdbSessionKind {
@@ -877,9 +878,13 @@ class KadbManager {
                 }
         }
 
-    suspend fun pull(remotePath: String, localFile: File): AdbOperationResult<Unit> =
+    suspend fun pull(
+        remotePath: String,
+        localFile: File,
+        onProgress: ((transferred: Long, total: Long) -> Unit)? = null,
+    ): AdbOperationResult<Unit> =
         withContext(Dispatchers.IO) {
-        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.pull(remotePath, localFile)
+        if (AdbRuntime.isOriginal) return@withContext OriginalAdbManager.pull(remotePath, localFile, onProgress)
             val kadb =
                 activeKadb
                     ?: return@withContext AdbOperationResult.Failure(
@@ -888,7 +893,14 @@ class KadbManager {
                     )
 
             operationCatching {
-                kadb.pull(localFile, remotePath)
+                localFile.parentFile?.mkdirs()
+                if (onProgress == null) {
+                    kadb.pull(localFile, remotePath)
+                } else {
+                    localFile.sink().use { raw ->
+                        kadb.pull(CountingSink(raw, 0L, onProgress), remotePath)
+                    }
+                }
                 AdbOperationResult.Success(Unit)
             }
                 .getOrElse { error ->

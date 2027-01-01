@@ -1226,13 +1226,18 @@ class FileTransferViewModel(
         val localRoot = File(localDir)
         val dest = File(localRoot, entry.name)
         withContext(Dispatchers.IO) { localRoot.mkdirs() }
-        onProgress(counter.bytesDone, entry.name, false)
+        val startBytes = counter.bytesDone
+        onProgress(startBytes, entry.name, false)
         // 先写入同目录临时文件，再原子替换目标；失败不会留下半成品或破坏已有文件。
         val staging = withContext(Dispatchers.IO) {
             File.createTempFile(".skyadb-", ".part", localRoot)
         }
         try {
-            when (val result = adbRepository.pull(entry.path, staging)) {
+            when (
+                val result = adbRepository.pull(entry.path, staging) { transferred, _ ->
+                    onProgress(startBytes + transferred, entry.name, false)
+                }
+            ) {
                 is AdbOperationResult.Success -> {
                     coroutineContext.ensureActive()
                     withContext(Dispatchers.IO) {

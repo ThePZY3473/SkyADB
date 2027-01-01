@@ -93,7 +93,11 @@ interface AdbRepository {
         remotePath: String,
         onProgress: ((transferred: Long, total: Long) -> Unit)? = null,
     ): AdbOperationResult<Unit>
-    suspend fun pull(remotePath: String, localFile: File): AdbOperationResult<Unit>
+    suspend fun pull(
+        remotePath: String,
+        localFile: File,
+        onProgress: ((transferred: Long, total: Long) -> Unit)? = null,
+    ): AdbOperationResult<Unit>
     suspend fun captureScreenshot(localFile: File): AdbOperationResult<File>
     suspend fun disconnect()
     fun sessionKind(): AdbSessionKind
@@ -515,8 +519,12 @@ class DefaultAdbRepository(
             .logFailure(DiagnosticModule.Files, appString(R.string.diag_op_push_file), remotePath)
     }
 
-    override suspend fun pull(remotePath: String, localFile: File): AdbOperationResult<Unit> {
-        return kadbManager.pull(remotePath, localFile)
+    override suspend fun pull(
+        remotePath: String,
+        localFile: File,
+        onProgress: ((transferred: Long, total: Long) -> Unit)?,
+    ): AdbOperationResult<Unit> {
+        return kadbManager.pull(remotePath, localFile, onProgress)
             .logFailure(DiagnosticModule.Files, appString(R.string.diag_op_pull_file), remotePath)
     }
 

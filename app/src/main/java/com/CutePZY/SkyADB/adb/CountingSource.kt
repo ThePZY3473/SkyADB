@@ -2,6 +2,7 @@ package com.CutePZY.SkyADB.adb
 
 import com.CutePZY.SkyADB.model.OperationStatus
 import okio.Buffer
+import okio.Sink
 import okio.Source
 import okio.Timeout
 
@@ -29,6 +30,41 @@ class CountingSource(
         }
         return read
     }
+
+    override fun close() = delegate.close()
+
+    override fun timeout(): Timeout = delegate.timeout()
+
+    private companion object {
+        const val ProgressUpdateIntervalMillis = 150L
+    }
+}
+
+/**
+ * 统计已写字节并节流回调，供 Kadb pull 的 Sink 重载使用。
+ */
+class CountingSink(
+    private val delegate: Sink,
+    private val totalBytes: Long,
+    private val onProgress: (transferred: Long, total: Long) -> Unit,
+) : Sink {
+    private var transferred = 0L
+    private var lastProgressAt = 0L
+
+    override fun write(source: Buffer, byteCount: Long) {
+        delegate.write(source, byteCount)
+        if (byteCount > 0L) {
+            transferred += byteCount
+            val now = System.currentTimeMillis()
+            val finished = totalBytes > 0L && transferred >= totalBytes
+            if (finished || now - lastProgressAt >= ProgressUpdateIntervalMillis) {
+                lastProgressAt = now
+                onProgress(transferred, totalBytes)
+            }
+        }
+    }
+
+    override fun flush() = delegate.flush()
 
     override fun close() = delegate.close()
 

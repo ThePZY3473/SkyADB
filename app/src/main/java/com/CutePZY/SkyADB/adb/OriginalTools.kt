@@ -6,8 +6,10 @@ import androidx.annotation.RequiresApi
 import com.CutePZY.SkyADB.R
 import com.CutePZY.SkyADB.i18n.appString
 import java.io.File
+import java.io.FileOutputStream
 import java.io.InputStream
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -176,6 +178,122 @@ internal object OriginalTools {
             maxOutputBytes = maxOutputBytes,
             onOutput = onOutput,
         )
+    }
+
+    /**
+     * 流式执行内置 adb 并把 stdout 原样写入 [outputFile]，用于二进制文件拉取。
+     *
+     * 与 [streamAdb] 不同，stdout 不做文本解码与长度截断，而是按字节写入文件并通过
+     * [onBytes] 回报累计字节数；stderr 仍按文本收集用于错误提示。
+     */
+    suspend fun streamAdbToFile(
+        context: Context,
+        serverPort: Int,
+        args: List<String>,
+        outputFile: File,
+        timeoutMillis: Long? = null,
+        onBytes: ((transferred: Long) -> Unit)? = null,
+    ): ProcessOutput = withContext(Dispatchers.IO) {
+        val executable = adbExecutable(context)
+            ?: return@withContext ProcessOutput(127, "", appString(R.string.adb_external_tools_missing))
+        outputFile.parentFile?.mkdirs()
+        val builder = ProcessBuilder(listOf(executable.absolutePath) + args)
+        builder.environment().apply { putAll(environment(context, serverPort)) }
+        builder.redirectErrorStream(false)
+        val process = try {
+            builder.start()
+        } catch (error: Exception) {
+            return@withContext ProcessOutput(126, "", error.message.orEmpty())
+        }
+        val stderr = StringBuilder()
+        val lock = Any()
+        val transferred = AtomicLong(0L)
+        var copyError: Throwable? = null
+        val errThread = Thread {
+            runCatching {
+                process.errorStream.bufferedReader(Charsets.UTF_8).use { reader ->
+                    val buffer = CharArray(4096)
+                    while (true) {
+                        val count = reader.read(buffer)
+                        if (count < 0) break
+                        synchronized(lock) {
+                            val room = (DefaultMaxOutputChars - stderr.length).coerceAtLeast(0)
+                            if (room > 0) stderr.append(buffer, 0, minOf(room, count))
+                        }
+                    }
+                }
+            }
+        }.apply {
+            isDaemon = true
+            start()
+        }
+        val outThread = Thread {
+            runCatching {
+                process.inputStream.use { input ->
+                    FileOutputStream(outputFile).use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        var lastNotifyAt = 0L
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            output.write(buffer, 0, count)
+                            val done = transferred.addAndGet(count.toLong())
+                            val now = System.currentTimeMillis()
+                            if (onBytes != null && now - lastNotifyAt >= 150L) {
+                                lastNotifyAt = now
+                                runCatching { onBytes.invoke(done) }
+                            }
+                        }
+                        output.flush()
+                        onBytes?.let { callback -> runCatching { callback.invoke(transferred.get()) } }
+                    }
+                }
+            }.onFailure { copyError = it }
+        }.apply {
+            isDaemon = true
+            start()
+        }
+        var timedOut = false
+        try {
+            val deadlineNanos = timeoutMillis?.let {
+                System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(it.coerceAtLeast(1))
+            }
+            while (true) {
+                if (process.waitForCompat(50, TimeUnit.MILLISECONDS)) break
+                currentCoroutineContext().ensureActive()
+                if (deadlineNanos != null && System.nanoTime() >= deadlineNanos) {
+                    timedOut = true
+                    destroyProcess(process)
+                    break
+                }
+            }
+            outThread.join(5000)
+            if (outThread.isAlive) {
+                runCatching { process.inputStream.close() }
+                outThread.join(500)
+            }
+            errThread.join(1000)
+            val stderrText = synchronized(lock) { stderr.toString() }
+            val error = copyError
+            if (error != null || outThread.isAlive) {
+                val message = listOf(stderrText.trim(), error?.message.orEmpty())
+                    .filter { it.isNotEmpty() }
+                    .joinToString("\n")
+                    .ifBlank { "output stream did not complete" }
+                ProcessOutput(1, "", message)
+            } else {
+                ProcessOutput(
+                    exitCode = if (timedOut) -1 else process.exitValue(),
+                    stdout = "",
+                    stderr = stderrText,
+                    timedOut = timedOut,
+                )
+            }
+        } finally {
+            if (process.isAliveCompat()) destroyProcess(process)
+            runCatching { process.inputStream.close() }
+            runCatching { process.errorStream.close() }
+        }
     }
 
     private suspend fun streamProcess(

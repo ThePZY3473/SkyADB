@@ -700,17 +700,45 @@ internal object OriginalAdbManager {
         }
     }
 
-    suspend fun pull(remotePath: String, localFile: File): AdbOperationResult<Unit> {
-        if (serial == null) {
+    suspend fun pull(
+        remotePath: String,
+        localFile: File,
+        onProgress: ((transferred: Long, total: Long) -> Unit)? = null,
+    ): AdbOperationResult<Unit> {
+        val target = serial
+        if (target == null) {
             return AdbOperationResult.Failure(
                 message = appString(R.string.kadb_not_connected),
                 suggestion = appString(R.string.kadb_connect_before_pull_suggestion),
             )
         }
         localFile.parentFile?.mkdirs()
+        onProgress?.invoke(0L, 0L)
+        // 优先使用 exec-out cat 流式写入本地文件，以便按真实字节数回报进度。
+        val streaming = OriginalTools.streamAdbToFile(
+            context = AppServices.context,
+            serverPort = AdbRuntime.serverPort,
+            args = listOf("-s", target, "exec-out", "cat ${shellQuote(remotePath)}"),
+            outputFile = localFile,
+            timeoutMillis = 1_800_000,
+            onBytes = { transferred -> onProgress?.invoke(transferred, 0L) },
+        )
+        val streamingErrorText = streaming.stderr
+        val streamingFailed = streaming.timedOut || streaming.exitCode != 0 ||
+            Regex("(?i)(no such file|permission denied|is a directory|not a regular file)")
+                .containsMatchIn(streamingErrorText)
+        if (!streamingFailed && localFile.exists()) {
+            val size = localFile.length()
+            onProgress?.invoke(size, size)
+            return AdbOperationResult.Success(Unit)
+        }
+        // 部分旧设备不支持 exec-out 时回退到传统 adb pull。
+        localFile.delete()
         val output = deviceAdb(listOf("pull", remotePath, localFile.absolutePath), timeoutMillis = 1_800_000)
-        val text = output.combined
+        val text = output.combined.ifBlank { streamingErrorText }
         return if (output.exitCode == 0 && !Regex("(?i)(error:|failed to pull|no such file|remote object).*").containsMatchIn(text) && localFile.exists()) {
+            val size = localFile.length()
+            onProgress?.invoke(size, size)
             AdbOperationResult.Success(Unit)
         } else {
             AdbOperationResult.Failure(
